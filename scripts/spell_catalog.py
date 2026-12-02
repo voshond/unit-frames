@@ -109,9 +109,9 @@ def download(pin, source=None):
 def validate_download(name, build, headers):
     responses = re.split(r"(?=HTTP/\S+ \d{3})", headers)
     final = responses[-1]
-    expected = f'{name}.{build}.csv'
-    disposition = re.search(r"^content-disposition:\s*(.+)$", final, re.I | re.M)
-    if not disposition or f'filename="{expected}"' not in disposition[1]:
+    expected = f"{name}.{build}.csv"
+    filename = re.search(r"""^content-disposition:.*?\bfilename=["']?([^"';\s]+)""", final, re.I | re.M)
+    if not filename or filename[1] != expected:
         raise ValueError(f"{name}: server did not confirm the requested build {build}")
 
 
