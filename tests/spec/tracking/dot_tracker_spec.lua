@@ -430,6 +430,120 @@ describe("DoT tracker #dots", function()
 		end)
 	end)
 
+	describe("nameplates", function()
+		local function ShowPlate(token, guid)
+			Mock.guids[token], Mock.plates[token] = guid, token
+			Mock.FireEvent("NAME_PLATE_UNIT_ADDED", token)
+		end
+		local function HidePlate(token)
+			Mock.FireEvent("NAME_PLATE_UNIT_REMOVED", token)
+			Mock.guids[token], Mock.plates[token] = nil, nil
+		end
+		-- A secret-GUID mob shown by `token`, made the target.
+		local function TargetPlate(token)
+			Mock.plates.target = token
+			Target(Mock.Secret("Creature-" .. token))
+		end
+
+		it("matches ticks on a dotted mob that is only on a nameplate, and shows them on retargeting", function()
+			Learn(1, 10); ShowPlate("nameplate1", "A"); Target("A"); Cast(1); Target("B")
+			Advance(3); Hit(10, 32, "", "nameplate1"); Advance(3); Hit(10, 32, "", "nameplate1")
+			assert.equals(2, Count("TICK Corruption"))
+			assert.equals("20 dmg", MarkerOn("A"))
+			Target("A")
+			assert.equals("20 dmg from 1 DoT(s)", Marker())
+			Advance(3); Hit(10, 32)
+			assert.equals("10 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("drops a never-ticking DoT on a plated mob, but keeps one whose plate went away", function()
+			Learn(1, 10); ShowPlate("nameplate1", "A"); Target("A"); Cast(1); Target("B"); Advance(7)
+			assert.is_true(Logged("DROP Corruption"))
+			log = {}
+			Target("A"); Cast(1); Target("B"); HidePlate("nameplate1"); Advance(9.5)
+			assert.equals("10 dmg", MarkerOn("A"))
+			assert.is_false(Logged("DROP"))
+		end)
+
+		it("keeps mobs with secret GUIDs apart by nameplate token", function()
+			Learn(1, 10)
+			ShowPlate("nameplate1", Mock.Secret("Creature-1")); ShowPlate("nameplate2", Mock.Secret("Creature-2"))
+			TargetPlate("nameplate1")
+			assert.equals("plate:nameplate1", tracker:KeyFor("target"))
+			Cast(1); Advance(1); TargetPlate("nameplate2"); Cast(1)
+			Advance(2); Hit(10, 32, "", "nameplate1")
+			Advance(1); Hit(10, 32, "", "nameplate2"); Hit(10, 32)
+			assert.equals(2, Count("TICK Corruption"))
+			assert.equals("30 dmg", MarkerOn("plate:nameplate1"))
+			assert.equals("30 dmg from 1 DoT(s)", Marker())
+			TargetPlate("nameplate1")
+			assert.equals("30 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("never leaks a removed or reused plate's DoTs to the next mob on its token", function()
+			Learn(1, 10); ShowPlate("nameplate1", Mock.Secret("Creature-1")); TargetPlate("nameplate1"); Cast(1)
+			Mock.plates.target = nil; Target("B"); changes = {}
+			HidePlate("nameplate1")
+			assert.same({ "plate:nameplate1" }, changes)
+			ShowPlate("nameplate1", Mock.Secret("Creature-2"))
+			assert.equals("0 dmg", MarkerOn("plate:nameplate1"))
+			Advance(3); Hit(10, 32, "", "nameplate1")
+			assert.equals(0, Count("TICK Corruption"))
+			TargetPlate("nameplate1"); Cast(1)
+			ShowPlate("nameplate1", Mock.Secret("Creature-3"))
+			assert.equals("0 dmg", MarkerOn("plate:nameplate1"))
+			assert.is_true(Logged("PLATE nameplate1 reused"))
+		end)
+
+		it("drops a cast sent at a plate whose token moved on before the cast landed", function()
+			ShowPlate("nameplate1", Mock.Secret("Creature-1")); TargetPlate("nameplate1")
+			local guid = Send(1)
+			HidePlate("nameplate1"); ShowPlate("nameplate1", Mock.Secret("Creature-2"))
+			Mock.plates.target = nil
+			Succeed(1, guid)
+			assert.equals("0 dmg", MarkerOn("plate:nameplate1"))
+		end)
+
+		it("moves a secret target's DoTs to its plate and back when the plate comes and goes", function()
+			Learn(1, 10); Mock.guids.target = Mock.Secret("Creature-1"); Cast(1)
+			assert.equals("40 dmg", MarkerOn("target"))
+			Mock.plates.target = "nameplate4"
+			ShowPlate("nameplate4", Mock.Secret("Creature-1"))
+			assert.equals("40 dmg from 1 DoT(s)", Marker())
+			assert.equals("plate:nameplate4", tracker:KeyFor("target"))
+			HidePlate("nameplate4"); Mock.plates.target = nil
+			assert.equals("40 dmg from 1 DoT(s)", Marker())
+			assert.equals("target", tracker:KeyFor("target"))
+		end)
+
+		it("ignores hits on unit tokens other than target, focus and shown plates", function()
+			Learn(1, 10); Mock.guids.boss1 = "mob"; Cast(1)
+			Advance(3); Hit(10, 32, "", "boss1")
+			assert.equals(0, Count("TICK Corruption"))
+		end)
+
+		it("keeps an avoid on the target through hits on other mobs in view", function()
+			Learn(1, 10); ShowPlate("nameplate1", "other")
+			Avoid("MISS", 32); Advance(0.05); Hit(5, 1, "", "nameplate1"); Advance(0.05); Cast(1)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+
+		it("picks up plates already shown when acquired and stops listening to plates when released", function()
+			tracker:Release("spec")
+			assert.is_false(tracker.events:IsEventRegistered("NAME_PLATE_UNIT_ADDED"))
+			Mock.guids.nameplate2, Mock.plates.nameplate2 = "A", "nameplate2"
+			tracker:Acquire("spec")
+			assert.is_true(tracker.events:IsEventRegistered("NAME_PLATE_UNIT_ADDED"))
+			assert.is_true(tracker.events:IsEventRegistered("NAME_PLATE_UNIT_REMOVED"))
+			assert.equals("A", tracker.plates.nameplate2)
+			assert.is_not_nil(tracker.observableSince.A)
+			tracker:Release("spec")
+			assert.is_false(tracker.events:IsEventRegistered("NAME_PLATE_UNIT_ADDED"))
+			assert.is_false(tracker.events:IsEventRegistered("NAME_PLATE_UNIT_REMOVED"))
+			assert.same({}, tracker.plates)
+		end)
+	end)
+
 	describe("hidden amounts and the damage meter", function()
 		local function HiddenHit(school, unit) Hit(Mock.Secret(10), school, "", unit) end
 		local function EndCombat()

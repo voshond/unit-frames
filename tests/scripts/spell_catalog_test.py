@@ -30,9 +30,10 @@ class SpellCatalogTests(unittest.TestCase):
         self.assertEqual(included[589]["school"], 32)
         self.assertEqual(included[2944]["aura"], 53)
         self.assertEqual(included[14914]["periodMs"], 2000)
-        for spell_id in (15407, 755):
-            self.assertNotIn(spell_id, included)
-            self.assertEqual(excluded[spell_id]["reason"], "channel")
+        self.assertIs(included[15407]["channel"], True)
+        self.assertIs(included[589]["channel"], False)
+        self.assertNotIn(755, included)
+        self.assertTrue(excluded[755]["reason"].startswith("channel-"))
         self.assertNotIn(139, included)
 
     def test_classification_does_not_depend_on_english_names(self):

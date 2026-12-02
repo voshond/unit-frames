@@ -98,6 +98,8 @@ PendingDamage.schema = {
 	{ key = "waitMode", type = "select", label = "Wait for a DoT's first tick", values = ns.DotTracker.WAIT_MODES,
 		default = "off", hidden = Off,
 		tooltip = "When unsure: a DoT whose tick size hasn't been seen yet (or a finisher with unknown combo points) only counts once it has ticked. Always: only DoTs that have ticked count." },
+	{ key = "countCrits", type = "toggle", label = "Count crits", default = false, hidden = Off,
+		tooltip = "Adds each DoT's expected crits, from how often its ticks crit and your crit chance. Off: crits are left out, so a kill is never called early." },
 	{ key = "lethalTint", type = "toggle", label = "Tint the bar when lethal", default = false, hidden = Off },
 	{ key = "lethalTintColor", type = "color", label = "Lethal tint", hasAlpha = true, default = { 1, 0.1, 0.1, 0.35 },
 		hidden = NoTint },
@@ -371,6 +373,10 @@ function PendingDamage:GetWaitMode()
 	return self.cfg and self.cfg.waitMode or "off"
 end
 
+function PendingDamage:CountsCrits()
+	return self.cfg and self.cfg.countCrits or false
+end
+
 -- Samples: plain values.pendingDamage ({ name, school, damage }) and health.
 function PendingDamage:ShowSample(values)
 	local entries, total = values.pendingDamage or {}, 0
@@ -383,7 +389,7 @@ end
 function PendingDamage:ShowLive(unit)
 	local tracker = ns.DotTracker
 	local key = tracker:IsActive() and tracker:KeyFor(unit) or nil
-	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries)
+	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries, self:CountsCrits())
 	self.liveEntries = entries
 	self:SetDots(entries, count, total)
 end
