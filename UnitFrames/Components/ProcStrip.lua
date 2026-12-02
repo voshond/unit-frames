@@ -118,17 +118,18 @@ function ProcStrip:SetActive(on)
 	else
 		ns.ProcSpells:Release(self)
 		ns.Events.UnregisterCallback(self, "ProcsChanged")
-		ns.AfterCombat:Cancel(self, "create")
+		ns.AfterCombat:Cancel(self, "apply")
 	end
 	self.liveOn = live
 	self:UpdateShown()
 end
 
--- Native slots are prepared outside combat, once: the class never changes.
+-- Native slots are prepared outside combat, once a live unit arrives (never
+-- for previews), and only once: the class never changes.
 function ProcStrip:CreateSlot()
-	if self.container or self.sampling then return end
+	if self.container or self.sampling or not self.unit then return end
 	if InCombatLockdown() then
-		ns.AfterCombat:Queue("create", self, function() self:SetActive(self.on) end)
+		ns.AfterCombat:Queue("apply", self, function() self:SetActive(self.on) end)
 		return
 	end
 	local ids = {}
@@ -236,8 +237,8 @@ end
 function ProcStrip:SetUnit(unit)
 	self.sampling, self.unit = false, unit
 	if self.container and self.container:GetUnit() ~= unit then self.container:SetUnit(unit) end
-	self:UpdateShown()
 	if self.liveOn then self:CreateSlot() end
+	self:UpdateShown()
 end
 
 -- sample: plain { name, school, damage, stacks, applications, remaining } or nil.
