@@ -2700,6 +2700,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -4300,6 +4301,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -5365,6 +5367,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -6094,6 +6097,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -7137,6 +7141,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -7926,6 +7931,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -8664,6 +8670,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -9762,6 +9769,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -10584,6 +10592,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -11329,6 +11338,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -12372,6 +12382,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -13167,6 +13178,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -13902,6 +13914,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -14946,6 +14959,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -15740,6 +15754,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -16476,6 +16491,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -17519,6 +17535,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -18314,6 +18331,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -18953,6 +18971,7 @@ option bar.pendingDamage.edge type="toggle" label="Line where health will end" d
 option bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -19210,6 +19229,7 @@ default bar.overheal.length = 40
 default bar.overheal.levels = 3
 default bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default bar.pendingDamage.colorMode = "school"
+default bar.pendingDamage.countCrits = false
 default bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default bar.pendingDamage.dividerThickness = 1
 default bar.pendingDamage.dividers = true
@@ -19453,6 +19473,7 @@ resolved bar.overheal.length = 40
 resolved bar.overheal.levels = 3
 resolved bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved bar.pendingDamage.colorMode = "school"
+resolved bar.pendingDamage.countCrits = false
 resolved bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved bar.pendingDamage.dividerThickness = 1
 resolved bar.pendingDamage.dividers = true
@@ -21217,6 +21238,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -22228,6 +22250,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -22995,6 +23018,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -23716,6 +23740,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -24755,6 +24780,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -25532,6 +25558,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
@@ -26231,6 +26258,7 @@ option health.bar.pendingDamage.edge type="toggle" label="Line where health will
 option health.bar.pendingDamage.edgeColor type="color" label="Health end line colour" default={1,1,1,0.9} hidden
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
+option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -27244,6 +27272,7 @@ default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 default health.bar.pendingDamage.colorMode = "school"
+default health.bar.pendingDamage.countCrits = false
 default health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 default health.bar.pendingDamage.dividerThickness = 1
 default health.bar.pendingDamage.dividers = true
@@ -28010,6 +28039,7 @@ resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
 resolved health.bar.pendingDamage.colorMode = "school"
+resolved health.bar.pendingDamage.countCrits = false
 resolved health.bar.pendingDamage.dividerColor = {0,0,0,0.85}
 resolved health.bar.pendingDamage.dividerThickness = 1
 resolved health.bar.pendingDamage.dividers = true
