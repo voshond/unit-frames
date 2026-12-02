@@ -1045,8 +1045,9 @@ end
 
 -- Fills `out` (reused) with { name, spellID, school, appliedAt, damage } per
 -- counted DoT, oldest first. Returns the rounded total, the count and `out`.
--- countCrits: each DoT's average with crits instead of without.
-function DotTracker:Breakdown(key, waitMode, out, countCrits)
+-- countCrits: each DoT's average with crits instead of without. withParty:
+-- party members' DoTs too (ns.DotParty), marked remote with their sender.
+function DotTracker:Breakdown(key, waitMode, out, countCrits, withParty)
 	out = out or {}
 	local count, total = 0, 0
 	local dots = key and self.dots[key]
@@ -1058,13 +1059,41 @@ function DotTracker:Breakdown(key, waitMode, out, countCrits)
 				out[count] = entry
 				entry.name, entry.spellID, entry.school, entry.appliedAt = dot.name, dot.spellID, dot.school, dot.appliedAt
 				entry.damage = RemainingDamage(self, dot) * (countCrits and self:CritFactor(dot) or 1)
+				entry.remote, entry.sender = nil, nil
 				total = total + entry.damage
 			end
 		end
 	end
+	if withParty and self.remote then
+		local added
+		count, added = self.remote(key, out, count)
+		total = total + added
+	end
 	for i = #out, count + 1, -1 do out[i] = nil end
 	if count > 1 then table.sort(out, ByApplied) end
 	return math.floor(total + 0.5), count, out
+end
+
+-- Own DoTs per mob for party members (ns.DotParty): key -> { spellID, school,
+-- damage, nextTickAt, expiresAt, interval } each, those that count straight away.
+function DotTracker:OwnDots()
+	local out = {}
+	for key, dots in pairs(self.dots) do
+		local list = {}
+		for _, dot in pairs(dots) do
+			if not self:IsWaiting(dot, "off") then
+				list[#list + 1] = { spellID = dot.spellID, school = dot.school, damage = RemainingDamage(self, dot),
+					nextTickAt = dot.nextTickAt, expiresAt = dot.expiresAt, interval = dot.interval }
+			end
+		end
+		if #list > 0 then out[key] = list end
+	end
+	return out
+end
+
+-- fn(key, out, count) appends other entries to a breakdown: new count, their damage.
+function DotTracker:SetRemote(fn)
+	self.remote = fn
 end
 
 -- Events -------------------------------------------------------------------------
