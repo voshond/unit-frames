@@ -126,7 +126,11 @@ Drivers.frame = {
 	-- The spell check is read when the element is enabled (events or polling).
 	-- The health bar's pending DoT damage (ns.DotTracker); health feeds it too.
 	{ key = "pendingDamage", element = "UF_PendingDamage",
-		bind = function(uf) return Drivers.PendingDamage(uf) end,
+		-- Sharing with the party is acquired on enable.
+		bind = function(uf)
+			local pending = Drivers.PendingDamage(uf)
+			return pending, pending and { party = pending:SharesWithParty() }
+		end,
 		sample = function(uf, v)
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowSample(v) end

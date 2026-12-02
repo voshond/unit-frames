@@ -41,18 +41,21 @@ local function Range(key, label, default)
 	return { key = key, type = "range", label = label, min = 0, max = 100, step = 1, default = default }
 end
 
--- Sample DoTs sharing `total`; animated, they tick down over 12 seconds and start again.
+-- Sample DoTs sharing `total` (the party member's comes on top); animated, they tick down over 12 seconds and start again.
 local SAMPLE_DOTS = {
 	{ name = "Corruption", school = 32, share = 0.4 },
 	{ name = "Immolate", school = 4, share = 0.35 },
 	{ name = "Bane of Agony", school = 32, share = 0.25 },
+	-- A party member's, shown while the frame shares DoTs with the party.
+	{ name = "Shadow Word: Pain", school = 32, share = 0.25, remote = true, sender = "Party member" },
 }
 
 local function PendingDamage(total, time)
 	local left = time and 1 - time % 12 / 12 or 1
 	local entries = {}
 	for i, dot in ipairs(SAMPLE_DOTS) do
-		entries[i] = { name = dot.name, school = dot.school, damage = total * dot.share * left }
+		entries[i] = { name = dot.name, school = dot.school, damage = total * dot.share * left, remote = dot.remote,
+			sender = dot.sender }
 	end
 	return entries
 end

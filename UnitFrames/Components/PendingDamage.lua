@@ -71,6 +71,7 @@ local function NoIcon(cfg) return Off(cfg) or not cfg.lethalIcon end
 local function NoTint(cfg) return Off(cfg) or not cfg.lethalTint end
 local function NoDividers(cfg) return Single(cfg) or not cfg.dividers end
 local function NoEdge(cfg) return Off(cfg) or not cfg.edge end
+local function NoParty(cfg) return Off(cfg) or not cfg.party end
 
 PendingDamage.schema = {
 	{ key = "enabled", type = "toggle", label = "Show DoT damage", default = false,
@@ -100,6 +101,10 @@ PendingDamage.schema = {
 		tooltip = "When unsure: a DoT whose tick size hasn't been seen yet (or a finisher with unknown combo points) only counts once it has ticked. Always: only DoTs that have ticked count." },
 	{ key = "countCrits", type = "toggle", label = "Count crits", default = false, hidden = Off,
 		tooltip = "Adds each DoT's expected crits, from how often its ticks crit and your crit chance. Off: crits are left out, so a kill is never called early." },
+	{ key = "party", type = "toggle", label = "Share DoTs with party", default = false, hidden = Off,
+		tooltip = "Shares your DoT estimates with party members who run UnitFrames or DoesItDie with sharing on, and counts theirs. Open world only: nothing is sent in instances or during boss encounters." },
+	{ key = "partyColor", type = "color", label = "Party DoT colour", hasAlpha = true, default = { 0.3, 0.85, 1, 0.75 },
+		hidden = NoParty },
 	{ key = "lethalTint", type = "toggle", label = "Tint the bar when lethal", default = false, hidden = Off },
 	{ key = "lethalTintColor", type = "color", label = "Lethal tint", hasAlpha = true, default = { 1, 0.1, 0.1, 0.35 },
 		hidden = NoTint },
@@ -127,6 +132,7 @@ local function PaletteColor(name)
 end
 
 local function EntryColor(cfg, entry)
+	if entry.remote then return Util.UnpackColor(cfg.partyColor) end
 	if cfg.colorMode == "single" then return Util.UnpackColor(cfg.color) end
 	local rgb = cfg.colorMode == "school" and (PendingDamage.SCHOOL_COLORS[entry.school] or WHITE) or PaletteColor(entry.name)
 	return rgb[1], rgb[2], rgb[3], cfg.opacity
@@ -279,7 +285,19 @@ function PendingDamage:SetHealth(current)
 	self:UpdateLethal()
 end
 
--- entries: { name, school, damage } oldest first (DotTracker:Breakdown); plain values.
+-- One colour: own DoTs share one segment, party members' DoTs a second.
+local function Collapse(entries, count, out)
+	local own, party = out[1], out[2]
+	own.damage, party.damage = 0, 0
+	for index = 1, count do
+		local entry = entries[index]
+		if entry.remote then party.damage = party.damage + entry.damage else own.damage = own.damage + entry.damage end
+	end
+	if own.damage == 0 then return { party }, party.damage > 0 and 1 or 0 end
+	return out, party.damage > 0 and 2 or 1
+end
+
+-- entries: { name, school, damage, remote } oldest first (DotTracker:Breakdown); plain values.
 function PendingDamage:SetDots(entries, count, total)
 	self.entries, self.count, self.total = entries or self.entries, count or 0, total or 0
 	if self.segments then self:Draw() end
@@ -289,20 +307,20 @@ function PendingDamage:Draw()
 	local cfg, entries, count = self.cfg, self.entries, self.count
 	if not cfg or not cfg.enabled then return end
 	local single = cfg.colorMode == "single"
+	if single and count > 0 then
+		self.collapsed = self.collapsed or { {}, { remote = true } }
+		entries, count = Collapse(entries, count, self.collapsed)
+	end
 	local max = PendingDamage.MAX_SEGMENTS
-	local used = single and math.min(count, 1) or math.min(count, max)
+	local used = math.min(count, max)
 	local interpolation = self.bar.interpolation
 	for index, segment in ipairs(self.segments) do
 		local value = 0
 		if index <= used then
-			if single then
-				value = self.total
-			else
-				value = entries[index].damage
-				-- More DoTs than segments: the last one also covers the rest.
-				if index == max then
-					for rest = max + 1, count do value = value + entries[rest].damage end
-				end
+			value = entries[index].damage
+			-- More DoTs than segments: the last one also covers the rest.
+			if index == max then
+				for rest = max + 1, count do value = value + entries[rest].damage end
 			end
 			segment.bar:SetStatusBarColor(EntryColor(cfg, entries[index]))
 		end
@@ -377,10 +395,20 @@ function PendingDamage:CountsCrits()
 	return self.cfg and self.cfg.countCrits or false
 end
 
--- Samples: plain values.pendingDamage ({ name, school, damage }) and health.
+function PendingDamage:SharesWithParty()
+	return self.cfg and self.cfg.enabled and self.cfg.party or false
+end
+
+-- Samples: plain values.pendingDamage ({ name, school, damage, remote }) and
+-- health. Party entries show only while sharing is on.
 function PendingDamage:ShowSample(values)
-	local entries, total = values.pendingDamage or {}, 0
-	for _, entry in ipairs(entries) do total = total + entry.damage end
+	local entries, total, party = {}, 0, self:SharesWithParty()
+	for _, entry in ipairs(values.pendingDamage or {}) do
+		if party or not entry.remote then
+			entries[#entries + 1] = entry
+			total = total + entry.damage
+		end
+	end
 	self:SetHealth(values.health)
 	self:SetDots(entries, #entries, total)
 end
@@ -389,7 +417,8 @@ end
 function PendingDamage:ShowLive(unit)
 	local tracker = ns.DotTracker
 	local key = tracker:IsActive() and tracker:KeyFor(unit) or nil
-	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries, self:CountsCrits())
+	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries, self:CountsCrits(),
+		self:SharesWithParty())
 	self.liveEntries = entries
 	self:SetDots(entries, count, total)
 end
