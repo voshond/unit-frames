@@ -1,0 +1,83 @@
+local Helpers = require("helpers")
+local Mock = Helpers.Mock
+
+-- DoesItDie's special mechanics, on the Forever spell IDs they use.
+local LACERATE, HUNTER_LACERATE = 414644, 24118
+
+describe("DoT tracker mechanics #dots", function()
+	local ns, tracker, log, casts
+
+	-- family, school, total damage, duration and tick interval in seconds
+	local function Define(id, family, school, total, duration, period)
+		ns.DotCatalog.spells[id] = { family = family, school = school, basePoints = total / (duration / period),
+			durationMs = duration * 1000, maxDurationMs = duration * 1000, durationPerResourceMs = 0,
+			pointsPerResource = 0, periodMs = period * 1000 }
+		Mock.spells[id] = { name = "Spell " .. id, description = "" }
+	end
+
+	before_each(function()
+		ns = Helpers.LoadAddon(true)
+		Mock.InstallUI()
+		tracker = ns.DotTracker
+		Define(LACERATE, LACERATE, 1, 50, 15, 3)
+		Define(HUNTER_LACERATE, HUNTER_LACERATE, 1, 70, 21, 3)
+		Mock.guids.target = "mob"
+		log, casts = {}, 0
+		tracker:SetTrace(function(message) log[#log + 1] = string.format("%.2f %s", Mock.time, message) end)
+		tracker:Acquire("spec")
+	end)
+
+	local function Learn(tickKey, perTick) tracker.ticks[tickKey] = perTick end
+	local function Cast(id, unit)
+		casts = casts + 1
+		local guid = "cast-" .. casts
+		unit = unit or "player"
+		if unit == "player" then Mock.FireEvent("UNIT_SPELLCAST_SENT", "player", "", guid, id) end
+		Mock.FireEvent("UNIT_SPELLCAST_SUCCEEDED", unit, guid, id)
+	end
+	local function Hit(amount, school, flag, unit)
+		Mock.FireEvent("UNIT_COMBAT", unit or "target", "WOUND", flag or "", amount, school or 1)
+	end
+	local function Avoid(action, school, unit) Mock.FireEvent("UNIT_COMBAT", unit or "target", action, "", 0, school or 1) end
+	local function Advance(seconds)
+		Mock.time = Mock.time + seconds
+		tracker.driver:RunScript("OnUpdate", seconds)
+	end
+	local function Marker(key)
+		local damage, count = tracker:Breakdown(key or tracker:KeyFor("target"), "off")
+		return damage .. " dmg from " .. count .. " DoT(s)"
+	end
+
+	describe("stacking Lacerate", function()
+		it("adds a stack on the running tick rhythm and scales its ticks", function()
+			Learn(LACERATE, 10); Cast(LACERATE)
+			assert.equals("50 dmg from 1 DoT(s)", Marker())
+			Advance(3); Hit(10)
+			assert.equals("40 dmg from 1 DoT(s)", Marker())
+			Advance(1); Cast(LACERATE)
+			assert.equals("100 dmg from 1 DoT(s)", Marker())
+			Advance(2); Hit(20)
+			assert.equals("80 dmg from 1 DoT(s)", Marker())
+			assert.equals(10, tracker.ticks[LACERATE])
+		end)
+
+		it("caps at five stacks", function()
+			Learn(LACERATE, 10)
+			for _ = 1, 7 do Cast(LACERATE); Advance(0.5) end
+			assert.equals(5, tracker.dots.mob[LACERATE].stacks)
+		end)
+
+		it("puts the earlier stack back when a new one is dodged", function()
+			Learn(LACERATE, 10); Cast(LACERATE); Advance(3); Hit(10); Advance(1)
+			Cast(LACERATE); Advance(0.05); Avoid("DODGE")
+			assert.equals("40 dmg from 1 DoT(s)", Marker())
+			assert.is_nil(tracker.dots.mob[LACERATE].stacks)
+		end)
+
+		it("refreshes the hunter's Lacerate instead of stacking it", function()
+			Learn(HUNTER_LACERATE, 10); Cast(HUNTER_LACERATE); Advance(1); Cast(HUNTER_LACERATE)
+			assert.is_nil(tracker.dots.mob[HUNTER_LACERATE].stacks)
+			assert.equals("70 dmg from 1 DoT(s)", Marker())
+		end)
+	end)
+end)

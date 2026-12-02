@@ -192,11 +192,13 @@ local function TickNumberAt(dot, when)
 	return math.max(1, math.floor((when - dot.appliedAt) / dot.interval + 0.5))
 end
 
+-- A stacking DoT's ticks are one application's times its stacks, so sizes
+-- are learned and tallied per application.
 local function TickShape(dot, number)
-	local shape = dot.shape
-	if not shape then return 1 end
+	local shape, stacks = dot.shape, dot.stacks or 1
+	if not shape then return stacks end
 	local i = math.ceil(math.min(math.max(number, 1), dot.totalTicks) / dot.totalTicks * #shape)
-	return shape[math.max(1, math.min(i, #shape))]
+	return shape[math.max(1, math.min(i, #shape))] * stacks
 end
 
 -- Anchored on the first tick once seen, else on the cast; a projectile may
@@ -353,12 +355,30 @@ local function RemainingDamage(self, dot)
 	if dot.nextTickAt > dot.expiresAt + dot.interval / 2 then return 0 end
 	local ticksLeft = math.floor((dot.expiresAt - dot.nextTickAt) / dot.interval + 0.5) + 1
 	local average = ExpectedTick(self, dot)
-	if not dot.shape then return ticksLeft * average end
+	if not dot.shape then return ticksLeft * average * (dot.stacks or 1) end
 	local total = 0
 	for number = math.max(1, dot.totalTicks - ticksLeft + 1), dot.totalTicks do
 		total = total + average * TickShape(dot, number)
 	end
 	return total
+end
+
+-- A new stack keeps the running tick rhythm and refreshes the duration from
+-- the latest tick slot (seen on Forever with Lacerate, DoesItDie 2026-11-13).
+-- The earlier DoT's ticks carry over; it stays `previous` so an avoided stack
+-- puts it back.
+local function StackOnto(dot, previous)
+	local anchor = previous.firstTickAt or previous.appliedAt
+	local slot = anchor + math.max(0, math.floor((dot.appliedAt - anchor) / previous.interval)) * previous.interval
+	-- A tick for the next slot that landed slightly early stays in the past.
+	while slot + dot.interval < previous.nextTickAt - TICK_MATCH_WINDOW do slot = slot + dot.interval end
+	dot.stacks = math.min(dot.stackCap, (previous.stacks or 1) + 1)
+	dot.appliedAt, dot.nextTickAt, dot.expiresAt = slot, slot + dot.interval, slot + dot.duration
+	if previous.firstTickAt then dot.firstTickAt, dot.lastTickIndex = slot, 0 end
+	dot.ticksSeen, dot.tickSum, dot.normalTicks = previous.ticksSeen, previous.tickSum, previous.normalTicks
+	dot.lastTickAt, dot.lastTickAmount = previous.lastTickAt, previous.lastTickAmount
+	dot.lastTickShape, dot.lastTickCrit = previous.lastTickShape, previous.lastTickCrit
+	dot.missed, dot.doubtful = previous.missed, previous.doubtful
 end
 
 -- Combo points ---------------------------------------------------------------
@@ -513,6 +533,7 @@ function DotTracker:OnCast(spellID, castGUID)
 	self.dots[key] = dots
 	dot.name = name
 	local previous = dots[dot.family]
+	if dot.stackCap and previous and now <= previous.expiresAt then StackOnto(dot, previous) end
 	dots[dot.family] = dot
 	TallyDirect(self, dot, 1)
 	self.lastDotCast = { key = key, name = name, family = dot.family, dot = dot, previous = previous, at = now }

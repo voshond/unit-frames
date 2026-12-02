@@ -4,6 +4,10 @@ ns.DotSpells = DotSpells
 
 local AGONY_SHAPE = { 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5 }
 
+-- Families that stack on one mob, with their cap: druid Lacerate and the
+-- hunter pet's Scorpid Poison. Hunter Lacerate (24118) refreshes instead.
+local STACK_CAPS = { [414644] = 5, [24583] = 5 }
+
 function DotSpells.IsCompatible()
 	local version, build, _, interface = GetBuildInfo()
 	return version .. "." .. build == ns.DotCatalog.build and interface == ns.DotCatalog.interface
@@ -40,5 +44,6 @@ function DotSpells.Describe(spellID, comboPoints)
 		totalTicks = ticks,
 		shape = spell.family == 980 and AGONY_SHAPE or spell.shape,
 		travel = spell.projectile and 1.5 or nil,
+		stackCap = STACK_CAPS[spell.family],
 	}
 end
