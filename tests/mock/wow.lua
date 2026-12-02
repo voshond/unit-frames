@@ -11,6 +11,15 @@ Mock.Extend("UnitFrames", {
 	-- token showing that mob; a plate's own token maps to itself. Plate frames
 	-- carry the token NamePlateBaseMixin:SetUnit stores.
 	install = function()
+		-- The execute estimate's reads. Mock.spellTextures[id], Mock.spellUsable[id]
+		-- (false: not usable), Mock.powerCosts[id] ({ { type, cost } }), crit chances.
+		Mock.spellTextures, Mock.spellUsable, Mock.powerCosts = {}, {}, {}
+		Mock.critChance, Mock.spellCritChance = 0, 0
+		C_Spell.GetSpellTexture = function(id) return Mock.spellTextures[id] or 136243, 136243 end
+		C_Spell.IsSpellUsable = function(id) return Mock.spellUsable[id] ~= false, false end
+		C_Spell.GetSpellPowerCost = function(id) return Mock.powerCosts[id] or {} end
+		_G.GetCritChance = function() return Mock.critChance end
+		_G.GetSpellCritChance = function() return Mock.spellCritChance end
 		Mock.plates = {}
 		local frames = {}
 		local function Frame(token)

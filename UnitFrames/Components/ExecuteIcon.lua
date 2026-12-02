@@ -87,6 +87,7 @@ end
 
 -- Samples: plain values.health and values.executeHit (nil hides it).
 function ExecuteIcon:ShowSample(values)
+	if not self.enabled then return self:SetHit(nil) end
 	local ability = ns.ExecuteEstimate:GetAbility()
 	self:SetIcon(ability and ability.icon)
 	self:SetHealth(values.health)
@@ -94,6 +95,7 @@ function ExecuteIcon:ShowSample(values)
 end
 
 function ExecuteIcon:ShowLive(unit)
+	if not self.enabled then return self:SetHit(nil) end
 	local estimate = ns.ExecuteEstimate
 	local ability = estimate:GetAbility()
 	self:SetIcon(ability and ability.icon)

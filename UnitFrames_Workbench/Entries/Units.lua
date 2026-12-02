@@ -86,6 +86,7 @@ local function Values(unit, d, healthPct, time)
 	v.absorb = v.healthMax * d.absorb / 100
 	v.power = v.powerMax * d.power / 100
 	v.pendingDamage = PendingDamage(v.healthMax * d.dots / 100, time)
+	if d.execute then v.executeHit = v.healthMax * d.execute / 100 end
 	if d.xp then v.xp = v.xpMax * d.xp / 100 end
 	-- Animated: one more point per second, then empty again.
 	if d.comboPoints then
@@ -201,6 +202,10 @@ local function RegisterUnit(unit)
 				{ 2, "Tanking, insecure" }, { 3, "Tanking" },
 			}, tooltip = "Preview the saved threat glow and threat text colour with this status and Threat %. Animated climbs from no threat to aggro and starts again." }
 		schema[#schema + 1] = Range("threat", "Threat %", sample.threat or 0)
+	end
+	if def.executeIcon then
+		schema[#schema + 1] = { key = "execute", type = "range", label = "Execute hit %", min = 0, max = 100, step = 1, default = 70,
+			tooltip = "Sample hit of your execute ability, as a share of maximum health. At or above the health share the execute icon shows. Enable it in the frame's Execute icon style section first." }
 	end
 	if def.comboPoints then
 		schema[#schema + 1] = { key = "comboPoints", type = "range", label = "Combo points", min = 0,
