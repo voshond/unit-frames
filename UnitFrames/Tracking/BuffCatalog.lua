@@ -1,9 +1,9 @@
 local _, ns = ...
 
 ns.BuffCatalog = {
-	build = "1.60.1.71037",
+	build = "1.60.1.71139",
 	interface = 16001,
-	uiCommit = "734f065329cff4992835b01a84f210a297db91b6",
+	uiCommit = "d9c22e32cb240afb82bb2ecefbb78ef935333f59",
 	families = {
 		[17] = { name = "Power Word: Shield", class = "PRIEST", kind = "absorb", ids = { 17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901, 27607, 27779, 1236154 } },
 		[139] = { name = "Renew", class = "PRIEST", kind = "hot", ids = { 139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315, 27606, 425268, 425269, 425270, 425271, 425272, 425273, 425274, 425275, 425276, 425277, 1236151 } },
