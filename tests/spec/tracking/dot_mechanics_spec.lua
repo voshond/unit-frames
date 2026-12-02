@@ -2,7 +2,7 @@ local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
 -- DoesItDie's special mechanics, on the Forever spell IDs they use.
-local LACERATE, HUNTER_LACERATE = 414644, 24118
+local LACERATE, HUNTER_LACERATE, SCORPID_POISON = 414644, 24118, 24583
 
 describe("DoT tracker mechanics #dots", function()
 	local ns, tracker, log, casts
@@ -21,6 +21,7 @@ describe("DoT tracker mechanics #dots", function()
 		tracker = ns.DotTracker
 		Define(LACERATE, LACERATE, 1, 50, 15, 3)
 		Define(HUNTER_LACERATE, HUNTER_LACERATE, 1, 70, 21, 3)
+		Define(SCORPID_POISON, SCORPID_POISON, 8, 10, 10, 2)
 		Mock.guids.target = "mob"
 		log, casts = {}, 0
 		tracker:SetTrace(function(message) log[#log + 1] = string.format("%.2f %s", Mock.time, message) end)
@@ -78,6 +79,33 @@ describe("DoT tracker mechanics #dots", function()
 			Learn(HUNTER_LACERATE, 10); Cast(HUNTER_LACERATE); Advance(1); Cast(HUNTER_LACERATE)
 			assert.is_nil(tracker.dots.mob[HUNTER_LACERATE].stacks)
 			assert.equals("70 dmg from 1 DoT(s)", Marker())
+		end)
+	end)
+
+	describe("the pet's Scorpid Poison", function()
+		it("lands on the pet's target and stacks, without being in the player's spellbook", function()
+			Mock.unknownSpells[SCORPID_POISON] = true
+			Mock.guids.pettarget = "mob"
+			Learn(SCORPID_POISON, 2); Cast(SCORPID_POISON, "pet")
+			assert.equals("10 dmg from 1 DoT(s)", Marker())
+			Advance(2); Hit(2, 8)
+			Advance(0.5); Cast(SCORPID_POISON, "pet")
+			assert.equals(2, tracker.dots.mob[SCORPID_POISON].stacks)
+			Advance(1.5); Hit(4, 8)
+			assert.equals("16 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("goes on the pet's own target, not the player's", function()
+			Mock.guids.pettarget = "other"
+			Learn(SCORPID_POISON, 2); Cast(SCORPID_POISON, "pet")
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			assert.equals("10 dmg from 1 DoT(s)", Marker("other"))
+		end)
+
+		it("still ignores spells the player does not know", function()
+			Mock.unknownSpells[LACERATE] = true
+			Cast(LACERATE)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
 		end)
 	end)
 end)

@@ -115,7 +115,7 @@ function DotTracker:Start()
 	events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	events:RegisterEvent("PLAYER_FOCUS_CHANGED")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
-	events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "pet")
 	events:RegisterUnitEvent("UNIT_COMBAT", "target", "focus")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	local _, class = UnitClass("player")
@@ -506,12 +506,45 @@ function DotTracker:OnCastSent(spellID, castGUID)
 	Trace(self, "COMBO at send: %s, counted=%d", tostring(self.comboAtSend), self.countedPoints)
 end
 
-function DotTracker:OnCast(spellID, castGUID)
+local function SpellName(spellID)
+	local name = C_Spell.GetSpellName(spellID)
+	if issecretvalue(name) or not name then return tostring(spellID) end
+	return name
+end
+
+-- Puts `dot` on the mob from `now`; a stacking family adds to the one there.
+-- Returns the DoT it replaced and the learned tick size it starts from.
+function DotTracker:ApplyDot(key, spellID, dot, tickKey, now)
+	dot.spellID, dot.tickKey, dot.name = spellID, tickKey, SpellName(spellID)
+	dot.appliedAt, dot.expiresAt, dot.nextTickAt = now, now + dot.duration, now + dot.interval
+	dot.tickSum, dot.normalTicks, dot.ticksSeen, dot.missed = 0, 0, 0, 0
+	local learned = tickKey and self.ticks[tickKey]
+	dot.unsure = not learned
+	local dots = self.dots[key] or {}
+	self.dots[key] = dots
+	local previous = dots[dot.family]
+	if dot.stackCap and previous and now <= previous.expiresAt then StackOnto(dot, previous) end
+	dots[dot.family] = dot
+	TallyDirect(self, dot, 1)
+	return previous, learned
+end
+
+-- The cast's own outcome may still come, or have come just before it.
+function DotTracker:AwaitOutcome(key, dot, previous)
+	self.lastDotCast = { key = key, name = dot.name, family = dot.family, dot = dot, previous = previous, at = GetTime() }
+	local avoided = self:AvoidJustBefore(key)
+	if avoided and self:RemoveAvoidedDot(self.lastDotCast, avoided.action, avoided.school) then
+		self.lastDotCast = nil
+		return
+	end
+	self:Changed(key)
+end
+
+function DotTracker:OnCast(spellID, castGUID, unit)
 	self:RefreshObservability(GetTime())
+	if unit == "pet" then return self:OnPetCast(spellID) end
 	local key = self:CastTargetKey(castGUID)
 	if not C_SpellBook.IsSpellKnown(spellID) then return end
-	local name = C_Spell.GetSpellName(spellID)
-	if issecretvalue(name) or not name then name = tostring(spellID) end
 	local awarded = DotSpells.AwardedComboPoints(spellID)
 	if awarded then self:OnBuilderCast(key, awarded) end
 	local isFinisher = DotSpells.IsFinisher(spellID)
@@ -520,35 +553,28 @@ function DotTracker:OnCast(spellID, castGUID)
 	local dot = DotSpells.Describe(spellID, comboPoints or 1)
 	if not dot or not key then return end
 
-	local now = GetTime()
 	local tickKey = spellID
 	if isFinisher then tickKey = comboPoints and (spellID .. "x" .. comboPoints) or nil end
-	dot.spellID, dot.tickKey = spellID, tickKey
-	dot.appliedAt, dot.expiresAt, dot.nextTickAt = now, now + dot.duration, now + dot.interval
-	dot.tickSum, dot.normalTicks, dot.ticksSeen, dot.missed = 0, 0, 0, 0
-	local learned = tickKey and self.ticks[tickKey]
-	dot.unsure = not learned
-
-	local dots = self.dots[key] or {}
-	self.dots[key] = dots
-	dot.name = name
-	local previous = dots[dot.family]
-	if dot.stackCap and previous and now <= previous.expiresAt then StackOnto(dot, previous) end
-	dots[dot.family] = dot
-	TallyDirect(self, dot, 1)
-	self.lastDotCast = { key = key, name = name, family = dot.family, dot = dot, previous = previous, at = now }
+	local previous, learned = self:ApplyDot(key, spellID, dot, tickKey, GetTime())
 	if self.trace then
-		Trace(self, "CAST %s (id %d)%s: %d dmg over %ss, school %d, tick every %ss, per-tick %s%s", name, spellID,
+		Trace(self, "CAST %s (id %d)%s: %d dmg over %ss, school %d, tick every %ss, per-tick %s%s", dot.name, spellID,
 			isFinisher and string.format(" %s combo points (%s)", tostring(comboPoints or "?"), comboSource) or "",
 			dot.total, dot.duration, dot.school, dot.interval, learned and ("learned " .. learned) or "catalogue baseline",
 			key ~= self:KeyFor("target") and (" on " .. tostring(key) .. ", the target when sent") or "")
 	end
-	local avoided = self:AvoidJustBefore(key)
-	if avoided and self:RemoveAvoidedDot(self.lastDotCast, avoided.action, avoided.school) then
-		self.lastDotCast = nil
-		return
-	end
-	self:Changed(key)
+	self:AwaitOutcome(key, dot, previous)
+end
+
+-- The pet's DoTs (Scorpid Poison) land on the pet's target; pet spells are
+-- not in the player's spellbook.
+function DotTracker:OnPetCast(spellID)
+	local dot, key = DotSpells.Describe(spellID), self:KeyFor("pettarget")
+	if not dot or not key then return end
+	local previous, learned = self:ApplyDot(key, spellID, dot, spellID, GetTime())
+	Trace(self, "PET CAST %s (id %d) on %s: %d dmg over %ss, per-tick %s%s", dot.name, spellID, tostring(key),
+		dot.total, dot.duration, learned and ("learned " .. learned) or "catalogue baseline",
+		dot.stacks and (", " .. dot.stacks .. " stacks") or "")
+	self:AwaitOutcome(key, dot, previous)
 end
 
 -- Ticks ------------------------------------------------------------------------
@@ -825,9 +851,9 @@ function DotTracker:UNIT_SPELLCAST_SENT(_, _, castGUID, spellID)
 	self:OnCastSent(spellID, castGUID)
 end
 
-function DotTracker:UNIT_SPELLCAST_SUCCEEDED(_, castGUID, spellID)
+function DotTracker:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if issecretvalue(castGUID) or issecretvalue(spellID) then return end
-	self:OnCast(spellID, castGUID)
+	self:OnCast(spellID, castGUID, unit)
 end
 
 function DotTracker:UNIT_COMBAT(unit, action, flag, amount, school)
