@@ -9,7 +9,7 @@ kept per character), else the highest known. Poisons are item spells, never
 known: their size starts with the first coating.
 
   ForPlayer()             the key and catalogue entry of the player's class, or nil
-  Size(key, entries)      damage per application, 0 while unknown or already tracked
+  Size(key, entries, n)   damage per application, 0 while unknown or already tracked
   Acquire(owner) / Release(owner)
 
 Fires ns.Events "ProcsChanged" when a cast or new spells change a size.
@@ -62,11 +62,12 @@ function ProcSpells:Rank(key)
 	end
 end
 
--- entries: the tracker's breakdown for the unit. A DoT it already draws (a
+-- entries (n of them): the tracker's breakdown for the unit. A DoT it already draws (a
 -- Devouring Plague you cast) steps aside, so it never counts twice.
-function ProcSpells:Size(key, entries)
+function ProcSpells:Size(key, entries, count)
 	local proc = ns.DotCatalog.procs[key]
-	for _, entry in ipairs(entries or {}) do
+	for index = 1, count or 0 do
+		local entry = entries[index]
 		for _, rank in ipairs(proc.ranks) do
 			if entry.spellID == rank.aura then return 0 end
 		end

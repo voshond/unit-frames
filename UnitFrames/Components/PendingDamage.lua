@@ -100,6 +100,8 @@ PendingDamage.schema = {
 		tooltip = "When unsure: a DoT whose tick size hasn't been seen yet (or a finisher with unknown combo points) only counts once it has ticked. Always: only DoTs that have ticked count." },
 	{ key = "countCrits", type = "toggle", label = "Count crits", default = false, hidden = Off,
 		tooltip = "Adds each DoT's expected crits, from how often its ticks crit and your crit chance. Off: crits are left out, so a kill is never called early." },
+	{ key = "procs", type = "toggle", label = "Procs and poisons", default = false, hidden = Off,
+		tooltip = "Experimental. Also draws the DoT no cast of yours announces after the marker: Deadly Poison, Explosive Trap or a spread Devouring Plague. The game shows its real time left and stacks; its size is the spell's base damage. A skull rides its end once it would kill." },
 	{ key = "lethalTint", type = "toggle", label = "Tint the bar when lethal", default = false, hidden = Off },
 	{ key = "lethalTintColor", type = "color", label = "Lethal tint", hasAlpha = true, default = { 1, 0.1, 0.1, 0.35 },
 		hidden = NoTint },
@@ -213,6 +215,7 @@ function PendingDamage:Apply(cfg, orientation, reverseFill, layout)
 	self.cfg, self.enabled = cfg, cfg.enabled
 	self.holder:SetShown(cfg.enabled)
 	if not cfg.enabled then
+		if self.procs then self.procs:SetActive(false) end
 		if self.segments then
 			self.tint.gate:Hide()
 			self.icon.gate:Hide()
@@ -244,6 +247,9 @@ function PendingDamage:Apply(cfg, orientation, reverseFill, layout)
 		segment.pattern:SetShown(cfg.pattern ~= "none")
 	end
 
+	if cfg.procs and not self.procs then self.procs = ns.ProcStrip:New(self) end
+	if self.procs then self.procs:Apply(cfg, orientation, reverseFill, layout, self.chain) end
+
 	self.edge:SetColorTexture(Util.UnpackColor(cfg.edgeColor))
 	self:Layout(self.layoutContext)
 	self.tint.texture:SetVertexColor(Util.UnpackColor(cfg.lethalTintColor))
@@ -261,6 +267,7 @@ function PendingDamage:SetLength(width, height)
 		if self.horizontal then segment.bar:SetWidth(width) else segment.bar:SetHeight(height) end
 	end
 	self.tint.texture:SetWidth(width)
+	if self.procs then self.procs:SetLength(width, height) end
 end
 
 -- Accepts secret values (the health scale).
@@ -268,6 +275,7 @@ function PendingDamage:SetRange(min, max)
 	self.max = max
 	if not self.segments then return end
 	for _, segment in ipairs(self.segments) do segment.bar:SetMinMaxValues(min, max) end
+	if self.procs then self.procs:SetRange(min, max) end
 end
 
 -- Current health, possibly secret: the lethal probes' scale.
@@ -318,6 +326,7 @@ function PendingDamage:Draw()
 	self.icon.probe:SetValue(self.total)
 	self.tint.probe:SetValue(self.total)
 	self:UpdateLethal()
+	if self.procs then self.procs:Draw() end
 end
 
 -- Shown only with DoTs and a health scale: an unscaled probe would read as lethal.
@@ -365,8 +374,14 @@ function PendingDamage:Release()
 		self.icon.gate:Hide()
 		self.tint.gate:Hide()
 	end
+	if self.procs then self.procs:Release() end
 	self.holder:Hide()
 	self.layoutContext = nil
+end
+
+-- The live unit, for the procs' native aura slot.
+function PendingDamage:SetUnit(unit)
+	if self.procs then self.procs:SetUnit(unit) end
 end
 
 function PendingDamage:GetWaitMode()
@@ -382,6 +397,7 @@ function PendingDamage:ShowSample(values)
 	local entries, total = values.pendingDamage or {}, 0
 	for _, entry in ipairs(entries) do total = total + entry.damage end
 	self:SetHealth(values.health)
+	if self.procs then self.procs:ShowSample(values.procs) end
 	self:SetDots(entries, #entries, total)
 end
 
@@ -391,5 +407,6 @@ function PendingDamage:ShowLive(unit)
 	local key = tracker:IsActive() and tracker:KeyFor(unit) or nil
 	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries, self:CountsCrits())
 	self.liveEntries = entries
+	if self.procs then self.procs:ShowSample(nil) end
 	self:SetDots(entries, count, total)
 end

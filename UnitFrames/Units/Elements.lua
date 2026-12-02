@@ -389,6 +389,7 @@ local function UpdatePendingDamage(self)
 	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries,
 		pending:CountsCrits())
 	pending.liveEntries = entries
+	pending:SetUnit(self.__unit)
 	pending:SetDots(entries, count, total)
 end
 
