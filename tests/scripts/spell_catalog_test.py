@@ -146,6 +146,22 @@ class SpellCatalogTests(unittest.TestCase):
         reversed_tables = {name: list(reversed(rows)) for name, rows in self.tables.items()}
         self.assertEqual(self.report, catalog.compile_catalog(reversed_tables, self.pin))
 
+    def test_procs_size_from_their_aura_periodic_effect(self):
+        procs = self.report["procs"]
+        self.assertEqual(procs["deadlyPoison"]["stacks"], 5)
+        self.assertEqual(procs["deadlyPoison"]["school"], 8)
+        self.assertEqual(procs["deadlyPoison"]["ranks"][0], {"cast": 2823, "aura": 2818, "damage": 24})
+        self.assertEqual(procs["explosiveTrap"]["ranks"][0]["damage"], 150)
+        self.assertEqual(procs["devouringPlague"]["ranks"][0]["damage"], 128)
+        lua = catalog.lua_catalog(self.report)
+        self.assertIn('deadlyPoison = { class = "ROGUE", school = 8, stacks = 5, ranks = {', lua)
+        self.assertIn("{ cast = 25351, aura = 25349, damage = 92 },", lua)
+
+    def test_procs_without_an_enemy_aura_are_rejected(self):
+        # Flamestrike's burn is an area trigger's direct hits on Forever: nothing for a native slot to show.
+        with self.assertRaisesRegex(ValueError, "aura 2120"):
+            catalog.compile_procs(self.tables, {"flamestrike": {"class": "MAGE", "ranks": ((2120, 2120),)}})
+
 
 class ExecuteCatalogTests(unittest.TestCase):
     roots = {"WARRIOR": 5308, "DRUID": 22568, "PRIEST": 401955}
@@ -169,7 +185,7 @@ class ExecuteCatalogTests(unittest.TestCase):
 
     def test_lua_output_lists_executes(self):
         output = catalog.lua_catalog({"build": "b", "interface": 1, "uiCommit": "c", "included": [], "builders": {},
-            "finishers": []}, self.executes)
+            "finishers": [], "procs": {}}, self.executes)
         self.assertIn('[20647] = { class = "WARRIOR", family = 5308, school = 1 },', output)
 
 
@@ -223,7 +239,6 @@ class BuffCatalogTests(unittest.TestCase):
     def test_buff_generation_is_independent_of_input_order(self):
         reversed_tables = {name: list(reversed(rows)) for name, rows in self.tables.items()}
         self.assertEqual(self.buffs, catalog.compile_buffs(reversed_tables, self.pin, self.extras))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -354,6 +354,28 @@ ns.DotCatalog = {
 		[1325758] = true,
 		[1328618] = true,
 	},
+	procs = {
+		deadlyPoison = { class = "ROGUE", school = 8, stacks = 5, ranks = {
+			{ cast = 2823, aura = 2818, damage = 24 },
+			{ cast = 2824, aura = 2819, damage = 36 },
+			{ cast = 11355, aura = 11353, damage = 56 },
+			{ cast = 11356, aura = 11354, damage = 72 },
+			{ cast = 25351, aura = 25349, damage = 92 },
+		} },
+		explosiveTrap = { class = "HUNTER", school = 4, stacks = 1, ranks = {
+			{ cast = 13813, aura = 13812, damage = 150 },
+			{ cast = 14316, aura = 14314, damage = 240 },
+			{ cast = 14317, aura = 14315, damage = 330 },
+		} },
+		devouringPlague = { class = "PRIEST", school = 32, stacks = 1, ranks = {
+			{ cast = 2944, aura = 2944, damage = 128 },
+			{ cast = 19276, aura = 19276, damage = 232 },
+			{ cast = 19277, aura = 19277, damage = 344 },
+			{ cast = 19278, aura = 19278, damage = 488 },
+			{ cast = 19279, aura = 19279, damage = 656 },
+			{ cast = 19280, aura = 19280, damage = 848 },
+		} },
+	},
 	executes = {
 		[2098] = { class = "ROGUE", family = 2098, school = 1 },
 		[5308] = { class = "WARRIOR", family = 5308, school = 1 },

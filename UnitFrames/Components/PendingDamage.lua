@@ -101,6 +101,8 @@ PendingDamage.schema = {
 		tooltip = "When unsure: a DoT whose tick size hasn't been seen yet (or a finisher with unknown combo points) only counts once it has ticked. Always: only DoTs that have ticked count." },
 	{ key = "countCrits", type = "toggle", label = "Count crits", default = false, hidden = Off,
 		tooltip = "Adds each DoT's expected crits, from how often its ticks crit and your crit chance. Off: crits are left out, so a kill is never called early." },
+	{ key = "procs", type = "toggle", label = "Procs and poisons", default = false, hidden = Off,
+		tooltip = "Experimental. Also draws the DoT no cast of yours announces after the marker: Deadly Poison, Explosive Trap or a spread Devouring Plague. The game shows its real time left and stacks; its size is the spell's base damage. A skull rides its end once it would kill." },
 	{ key = "party", type = "toggle", label = "Share DoTs with party", default = false, hidden = Off,
 		tooltip = "Shares your DoT estimates with party members who run UnitFrames or DoesItDie with sharing on, and counts theirs. Open world only: nothing is sent in instances or during boss encounters." },
 	{ key = "partyColor", type = "color", label = "Party DoT colour", hasAlpha = true, default = { 0.3, 0.85, 1, 0.75 },
@@ -131,14 +133,14 @@ local function PaletteColor(name)
 	return PALETTE[index]
 end
 
-local function EntryColor(cfg, entry)
+function PendingDamage.EntryColor(cfg, entry)
 	if entry.remote then return Util.UnpackColor(cfg.partyColor) end
 	if cfg.colorMode == "single" then return Util.UnpackColor(cfg.color) end
 	local rgb = cfg.colorMode == "school" and (PendingDamage.SCHOOL_COLORS[entry.school] or WHITE) or PaletteColor(entry.name)
 	return rgb[1], rgb[2], rgb[3], cfg.opacity
 end
 
-local function Switch(parent)
+function PendingDamage.Switch(parent)
 	local switch = CreateFrame("StatusBar", nil, parent)
 	switch:SetStatusBarTexture(SWITCH_TEXTURE)
 	switch:SetStatusBarColor(0, 0, 0, 0)
@@ -153,7 +155,7 @@ local function Lethal(parent, artwork)
 	local gate = CreateFrame("Frame", nil, parent)
 	gate:SetClipsChildren(true)
 	gate:Hide()
-	local probe = Switch(gate)
+	local probe = PendingDamage.Switch(gate)
 	probe:SetPoint("TOPRIGHT", gate, "TOPRIGHT")
 	probe:SetPoint("BOTTOMRIGHT", gate, "BOTTOMRIGHT")
 	probe:SetWidth(PROBE_LENGTH)
@@ -165,7 +167,7 @@ local function Lethal(parent, artwork)
 end
 PendingDamage.Lethal = Lethal
 
-local function SetValue(statusBar, value, interpolation)
+function PendingDamage.SetValue(statusBar, value, interpolation)
 	if interpolation then statusBar:SetValue(value, interpolation) else statusBar:SetValue(value) end
 end
 
@@ -183,7 +185,7 @@ function PendingDamage:Build()
 	if self.segments then return end
 	self.segments = {}
 	for index = 1, PendingDamage.MAX_SEGMENTS do
-		local segment = { bar = Switch(self.holder) }
+		local segment = { bar = PendingDamage.Switch(self.holder) }
 		segment.pattern = segment.bar:CreateTexture(nil, "OVERLAY")
 		segment.pattern:SetTexture(STRIPES, "REPEAT", "REPEAT")
 		segment.pattern:SetHorizTile(true)
@@ -221,6 +223,7 @@ function PendingDamage:Apply(cfg, orientation, reverseFill, layout)
 	self.cfg, self.enabled = cfg, cfg.enabled
 	self.holder:SetShown(cfg.enabled)
 	if not cfg.enabled then
+		if self.procs then self.procs:SetActive(false) end
 		if self.segments then
 			self.tint.gate:Hide()
 			self.icon.gate:Hide()
@@ -252,6 +255,9 @@ function PendingDamage:Apply(cfg, orientation, reverseFill, layout)
 		segment.pattern:SetShown(cfg.pattern ~= "none")
 	end
 
+	if cfg.procs and not self.procs then self.procs = ns.ProcStrip:New(self) end
+	if self.procs then self.procs:Apply(cfg, orientation, reverseFill, layout, self.chain) end
+
 	self.edge:SetColorTexture(Util.UnpackColor(cfg.edgeColor))
 	self:Layout(self.layoutContext)
 	self.tint.texture:SetVertexColor(Util.UnpackColor(cfg.lethalTintColor))
@@ -269,6 +275,7 @@ function PendingDamage:SetLength(width, height)
 		if self.horizontal then segment.bar:SetWidth(width) else segment.bar:SetHeight(height) end
 	end
 	self.tint.texture:SetWidth(width)
+	if self.procs then self.procs:SetLength(width, height) end
 end
 
 -- Accepts secret values (the health scale).
@@ -276,6 +283,7 @@ function PendingDamage:SetRange(min, max)
 	self.max = max
 	if not self.segments then return end
 	for _, segment in ipairs(self.segments) do segment.bar:SetMinMaxValues(min, max) end
+	if self.procs then self.procs:SetRange(min, max) end
 end
 
 -- Current health, possibly secret: the lethal probes' scale.
@@ -324,9 +332,9 @@ function PendingDamage:Draw()
 			if index == max then
 				for rest = max + 1, count do value = value + entries[rest].damage end
 			end
-			segment.bar:SetStatusBarColor(EntryColor(cfg, entries[index]))
+			segment.bar:SetStatusBarColor(PendingDamage.EntryColor(cfg, entries[index]))
 		end
-		SetValue(segment.bar, value, interpolation)
+		PendingDamage.SetValue(segment.bar, value, interpolation)
 		segment.divider:SetShown(cfg.dividers and not single and index < used)
 	end
 	if used > 0 and cfg.edge then
@@ -338,6 +346,7 @@ function PendingDamage:Draw()
 	self.icon.probe:SetValue(self.total)
 	self.tint.probe:SetValue(self.total)
 	self:UpdateLethal()
+	if self.procs then self.procs:Draw() end
 end
 
 -- Shown only with DoTs and a health scale: an unscaled probe would read as lethal.
@@ -385,8 +394,14 @@ function PendingDamage:Release()
 		self.icon.gate:Hide()
 		self.tint.gate:Hide()
 	end
+	if self.procs then self.procs:Release() end
 	self.holder:Hide()
 	self.layoutContext = nil
+end
+
+-- The live unit, for the procs' native aura slot.
+function PendingDamage:SetUnit(unit)
+	if self.procs then self.procs:SetUnit(unit) end
 end
 
 function PendingDamage:GetWaitMode()
@@ -412,6 +427,7 @@ function PendingDamage:ShowSample(values)
 		end
 	end
 	self:SetHealth(values.health)
+	if self.procs then self.procs:ShowSample(values.procs) end
 	self:SetDots(entries, #entries, total)
 end
 
@@ -422,5 +438,6 @@ function PendingDamage:ShowLive(unit)
 	local total, count, entries = tracker:Breakdown(key, self:GetWaitMode(), self.liveEntries, self:CountsCrits(),
 		self:SharesWithParty())
 	self.liveEntries = entries
+	if self.procs then self.procs:ShowSample(nil) end
 	self:SetDots(entries, count, total)
 end

@@ -46,6 +46,7 @@ Tracking\DotSpells.lua
 Tracking\DotTracker.lua
 Tracking\DotParty.lua
 Tracking\ExecuteEstimate.lua
+Tracking\ProcSpells.lua
 
 Components\Component.lua
 Components\Backdrop.lua
@@ -53,6 +54,7 @@ Components\Overheal.lua
 Components\DecorationStack.lua
 Components\IconPlacement.lua
 Components\PendingDamage.lua
+Components\ProcStrip.lua
 Components\Text.lua
 Components\Bar.lua
 Components\TextBar.lua

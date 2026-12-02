@@ -31,6 +31,16 @@ BUFF_EXTRAS = {
     "raid": ((1243,), (21562,), (1459,), (23028,), (1126,), (21849,), (14752,), (27681,), (976,), (27683,),
         (19740,), (19742,), (20217,), (25782,), (25894,), (25898,), (467,), (6673,), (19506,)),
 }
+# DoTs no cast of the player announces (DoesItDie's procs and poisons): (cast, aura) pairs per rank, lowest
+# first. The cast (or coating) picks the rank; the aura's one periodic damage effect gives its size. Flamestrike's
+# burn is left out: on Forever it is an area trigger's direct hits, with no aura on the enemy.
+PROC_SPELLS = {
+    "deadlyPoison": {"class": "ROGUE", "stacks": 5,
+        "ranks": ((2823, 2818), (2824, 2819), (11355, 11353), (11356, 11354), (25351, 25349))},
+    "explosiveTrap": {"class": "HUNTER", "ranks": ((13813, 13812), (14316, 14314), (14317, 14315))},
+    "devouringPlague": {"class": "PRIEST",
+        "ranks": ((2944, 2944), (19276, 19276), (19277, 19277), (19278, 19278), (19279, 19279), (19280, 19280))},
+}
 # Execute abilities by family root (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Ferocious Bite,
 # Eviscerate); their ranks and helper damage spells come from the class-mask family.
 EXECUTE_ROOTS = {"WARRIOR": 5308, "PALADIN": 24239, "PRIEST": 401955, "WARLOCK": 17877, "DRUID": 22568, "ROGUE": 2098}
@@ -160,7 +170,8 @@ def write_cache(pin, compressed):
 def fixture_data(tables, pin):
     spells = {589, 2944, 14914, 15407, 755, 10, 172, 6222, 980, 1014, 1082, 2098, 1079, 1943, 1978, 139,
         774, 1058, 25299, 417057, 417068, 27813, 425268, 17, 10901, 8936, 436937, 408120, 408124, 408521,
-        408514, 974, 401859, 401877, 543, 7812, 10060, 14752, 5308, 20647, 20662, 22568, 1328618, 401955, 1309636}
+        408514, 974, 401859, 401877, 543, 7812, 10060, 14752, 2120, 5308, 20647, 20662, 22568, 1328618, 401955, 1309636}
+    spells |= {spell_id for proc in PROC_SPELLS.values() for rank in proc["ranks"] for spell_id in rank}
     selected = {}
     for name, rows in tables.items():
         if name == "SpellDuration":
@@ -280,7 +291,33 @@ def compile_catalog(tables, pin):
             spell["family"] = family_id
     finishers = sorted({int(row["SpellID"]) for row in tables["SpellPower"]
         if int(row["PowerType"]) == 4 and int(row["ManaCost"]) > 0 and int(row["SpellID"]) in abilities})
-    return {**pin, "included": included, "excluded": excluded, "builders": builders, "finishers": finishers}
+    return {**pin, "included": included, "excluded": excluded, "builders": builders, "finishers": finishers,
+        "procs": compile_procs(tables)}
+
+
+def compile_procs(tables, procs=PROC_SPELLS):
+    misc = default_rows(tables["SpellMisc"], "SpellID")
+    durations = default_rows(tables["SpellDuration"], "ID")
+    effects = defaultdict(list)
+    for row in tables["SpellEffect"]:
+        if int(row["DifficultyID"]) == 0:
+            effects[int(row["SpellID"])].append(row)
+    result = {}
+    for key, proc in procs.items():
+        ranks, schools = [], set()
+        for cast, aura in proc["ranks"]:
+            periodic = [row for row in effects[aura] if int(row["EffectAura"]) in (3, 53)]
+            info = misc.get(aura)
+            duration = int(durations.get(int(info["DurationIndex"]), {}).get("Duration", 0)) if info else 0
+            if len(periodic) != 1 or int(periodic[0]["EffectAuraPeriod"]) <= 0 or duration <= 0:
+                raise ValueError(f"proc {key}: aura {aura} has no single periodic damage effect with a finite duration")
+            ticks = round(duration / int(periodic[0]["EffectAuraPeriod"]))
+            ranks.append({"cast": cast, "aura": aura, "damage": float(periodic[0]["EffectBasePointsF"]) * ticks})
+            schools.add(int(info["SchoolMask"]))
+        if len(schools) != 1:
+            raise ValueError(f"proc {key}: ranks disagree on the school")
+        result[key] = {"class": proc["class"], "school": schools.pop(), "stacks": proc.get("stacks", 1), "ranks": ranks}
+    return result
 
 
 def compile_buffs(tables, pin, extras=BUFF_EXTRAS):
@@ -409,6 +446,11 @@ def lua_catalog(report, executes=None):
     lines.extend(["\t},", "\tfinishers = {"])
     for spell_id in report["finishers"]:
         lines.append(f"\t\t[{spell_id}] = true,")
+    lines.extend(["\t},", "\tprocs = {"])
+    for key, proc in report["procs"].items():
+        lines.append(f'\t\t{key} = {{ class = "{proc["class"]}", school = {proc["school"]}, stacks = {proc["stacks"]}, ranks = {{')
+        lines.extend(f'\t\t\t{{ cast = {rank["cast"]}, aura = {rank["aura"]}, damage = {rank["damage"]:.12g} }},' for rank in proc["ranks"])
+        lines.append("\t\t} },")
     lines.extend(["\t},", "\texecutes = {"])
     for spell_id, spell in (executes or {}).items():
         lines.append(f'\t\t[{spell_id}] = {{ class = "{spell["class"]}", family = {spell["family"]}, school = {spell["school"]} }},')
