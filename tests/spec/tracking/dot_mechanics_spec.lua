@@ -140,4 +140,51 @@ describe("DoT tracker mechanics #dots", function()
 			assert.equals("68 dmg from 1 DoT(s)", Marker())
 		end)
 	end)
+
+	describe("count crits", function()
+		local function WithCrits() return tracker:Breakdown(tracker:KeyFor("target"), "off", nil, true) .. " dmg" end
+
+		before_each(function()
+			_G.GetCritChance = function() return 10 end
+			_G.GetSpellCritChance = function() return 20 end
+		end)
+
+		after_each(function()
+			_G.GetCritChance, _G.GetSpellCritChance = nil, nil
+		end)
+
+		it("leaves crits out unless asked, then starts from the sheet's crit chance", function()
+			Learn(GARROTE, 10); Learn(SCORPID_POISON, 2); Mock.guids.pettarget = "mob"
+			Cast(GARROTE)
+			assert.equals("60 dmg from 1 DoT(s)", Marker())
+			assert.equals("66 dmg", WithCrits())
+			Cast(SCORPID_POISON, "pet")
+			-- Physical crits double (60 x 1.1), spells add half (10 x 1.1)
+			assert.equals("77 dmg", WithCrits())
+		end)
+
+		it("moves toward the crits its ticks show, saved account-wide", function()
+			Learn(GARROTE, 10); Cast(GARROTE); Advance(3); Hit(20, 1, "CRITICAL")
+			assert.same({ ticks = 1, crits = 1 }, UnitFramesDB.global.dotCrits[GARROTE])
+			-- (1 crit + 10 x 0.1) over 11 ticks: 50 x 1.18
+			assert.equals("59 dmg", WithCrits())
+			Advance(3); Hit(10)
+			assert.same({ ticks = 2, crits = 1 }, tracker.crits[GARROTE])
+		end)
+
+		it("counts the crit flag of a hidden tick and keeps the last plain sheet reading", function()
+			Learn(GARROTE, 10); Cast(GARROTE)
+			assert.equals("66 dmg", WithCrits())
+			_G.GetCritChance = function() return Mock.Secret(90) end
+			assert.equals("66 dmg", WithCrits())
+			Advance(3); Hit(Mock.Secret(20), 1, "CRITICAL")
+			assert.same({ ticks = 1, crits = 1 }, tracker.crits[GARROTE])
+		end)
+
+		it("forgets crit rates with the learned tick sizes", function()
+			Learn(GARROTE, 10); Cast(GARROTE); Advance(3); Hit(10)
+			tracker:ResetLearned()
+			assert.same({}, tracker.crits)
+		end)
+	end)
 end)

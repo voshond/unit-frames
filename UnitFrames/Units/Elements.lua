@@ -386,7 +386,8 @@ unit changes come through oUF's own full updates.
 ]]
 local function UpdatePendingDamage(self)
 	local pending, tracker = self.UF_PendingDamage, ns.DotTracker
-	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries)
+	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries,
+		pending:CountsCrits())
 	pending.liveEntries = entries
 	pending:SetDots(entries, count, total)
 end

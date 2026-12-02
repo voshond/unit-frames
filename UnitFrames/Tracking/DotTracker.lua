@@ -42,6 +42,10 @@ local LEARN_RATIO_MIN, LEARN_RATIO_MAX = 0.5, 2.5
 local LEARN_WEIGHT_CAP = 20
 local METER_RETRY_SECONDS = 0.5
 local METER_TRIES = 6
+-- Count crits: a spell's seen crit rate, pulled toward the character sheet's
+-- until CRIT_PRIOR_TICKS are seen; old fights fade past CRIT_KEEP_TICKS.
+local CRIT_PRIOR_TICKS, CRIT_KEEP_TICKS = 10, 200
+local SPELL_CRIT_MULTIPLIER, PHYSICAL_CRIT_MULTIPLIER = 1.5, 2
 
 DotTracker.WAIT_MODES = {
 	{ "off", "Never (estimate straight away)" },
@@ -65,7 +69,7 @@ end
 function DotTracker:Init()
 	self.owners, self.dots, self.sentTargets, self.hits = {}, {}, {}, {}
 	self.observableSince, self.tally, self.amps = {}, {}, {}
-	self.ticks, self.tickWeights, self.deadline = {}, {}, 0
+	self.ticks, self.tickWeights, self.crits, self.sheetCrit, self.deadline = {}, {}, {}, {}, 0
 	self:ResetCombat()
 	self.events = CreateFrame("Frame")
 	self.events:SetScript("OnEvent", function(_, event, ...) self[event](self, ...) end)
@@ -110,7 +114,7 @@ function DotTracker:Start()
 		end
 		return false
 	end
-	self.ticks, self.tickWeights = self:LearnedTicks()
+	self.ticks, self.tickWeights, self.crits = self:LearnedTicks()
 	local events = self.events
 	events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	events:RegisterEvent("PLAYER_FOCUS_CHANGED")
@@ -141,19 +145,21 @@ end
 -- Account-wide: tick sizes belong to the character's spells, not a style.
 function DotTracker:LearnedTicks()
 	local db = ns.Config.db
-	if not db then return self.ticks, self.tickWeights end
+	if not db then return self.ticks, self.tickWeights, self.crits end
 	local global = db.global
 	if global.dotTicksVersion ~= TICKS_VERSION then
 		global.dotTicks, global.dotTickWeights, global.dotTicksVersion = {}, {}, TICKS_VERSION
 	end
 	global.dotTickWeights = global.dotTickWeights or {}
-	return global.dotTicks, global.dotTickWeights
+	global.dotCrits = global.dotCrits or {}
+	return global.dotTicks, global.dotTickWeights, global.dotCrits
 end
 
 function DotTracker:ResetLearned()
-	local ticks, weights = self:LearnedTicks()
+	local ticks, weights, crits = self:LearnedTicks()
 	wipe(ticks)
 	wipe(weights)
+	wipe(crits)
 end
 
 function DotTracker:SetTrace(fn)
@@ -308,8 +314,22 @@ local function TallyTick(self, dot, factor)
 	tally.factors, tally.ticks = tally.factors + factor, tally.ticks + 1
 end
 
+-- isCrit nil: the tick's crit flag was not readable, so it is not counted.
+local function NoteCrit(self, dot, isCrit)
+	if isCrit == nil then return end
+	local seen = self.crits[dot.family]
+	if not seen then
+		seen = { ticks = 0, crits = 0 }
+		self.crits[dot.family] = seen
+	end
+	seen.ticks = seen.ticks + 1
+	if isCrit then seen.crits = seen.crits + 1 end
+	if seen.ticks > CRIT_KEEP_TICKS then seen.ticks, seen.crits = seen.ticks / 2, seen.crits / 2 end
+end
+
 local function RecordTick(self, dot, amount, isCrit, index, now)
 	local factor = TickFactor(self, dot, now)
+	NoteCrit(self, dot, isCrit)
 	dot.ticksSeen = dot.ticksSeen + 1
 	dot.lastTickAmount, dot.lastTickShape, dot.lastTickCrit = amount, factor, isCrit
 	dot.offBeatCandidate = nil
@@ -650,9 +670,10 @@ function DotTracker:OnCombat(unit, action, flag, amount, school)
 	self:OnHit(key, school)
 	if not school or not self.dots[key] then return end
 	local now = GetTime()
-	if issecretvalue(amount) then return self:OnHiddenTick(key, unit, school, now) end
+	local isCrit = nil
+	if not issecretvalue(flag) then isCrit = flag == "CRITICAL" end
+	if issecretvalue(amount) then return self:OnHiddenTick(key, unit, school, isCrit, now) end
 	if type(amount) ~= "number" then return end
-	local isCrit = not issecretvalue(flag) and flag == "CRITICAL"
 	local hit = self:HitRecord(key .. ":" .. amount .. ":" .. school, unit, now)
 	if not hit then return end
 	local dots, zeroAbsorb = self.dots[key], absorbed and amount == 0
@@ -689,14 +710,16 @@ function DotTracker:OnCombat(unit, action, flag, amount, school)
 	end
 
 	hit.fed[bestFamily] = true
-	local tickIndex, factor = RecordTick(self, best, not zeroAbsorb and amount or nil, isCrit, bestIndex, now)
+	local tickAmount, tickCrit = amount, isCrit
+	if zeroAbsorb then tickAmount, tickCrit = nil, nil end
+	local tickIndex, factor = RecordTick(self, best, tickAmount, tickCrit, bestIndex, now)
 	Trace(self, "TICK %s %d%s%s on %s (tick %d/%d, expecting %.1f for this tick)", best.name, amount,
 		isCrit and " CRIT" or "", zeroAbsorb and " ABSORBED" or "", unit, tickIndex, best.totalTicks,
 		ExpectedTick(self, best) * factor)
 	self:Changed(key)
 end
 
-function DotTracker:OnHiddenTick(key, unit, school, now)
+function DotTracker:OnHiddenTick(key, unit, school, isCrit, now)
 	local hit = self:HitRecord(key .. ":hidden:" .. school, unit, now)
 	if not hit then return end
 	local best, bestFamily, bestDistance, bestIndex
@@ -713,7 +736,7 @@ function DotTracker:OnHiddenTick(key, unit, school, now)
 		return
 	end
 	hit.fed[bestFamily] = true
-	local tickIndex, factor = RecordTick(self, best, nil, false, bestIndex, now)
+	local tickIndex, factor = RecordTick(self, best, nil, isCrit, bestIndex, now)
 	Trace(self, "TICK %s (amount hidden) on %s (tick %d/%d, expecting %.1f for this tick)", best.name, unit,
 		tickIndex, best.totalTicks, ExpectedTick(self, best) * factor)
 	self:Changed(key)
@@ -849,9 +872,31 @@ function DotTracker:IsWaiting(dot, waitMode)
 	return waitMode == "unsure" and dot.unsure == true
 end
 
+-- The character sheet's crit chance (0-1): melee for Physical, else spells.
+-- Secret in combat, so the last plain reading stands in.
+function DotTracker:SheetCritChance(school)
+	local physical = school == PHYSICAL
+	local reader = physical and GetCritChance or GetSpellCritChance
+	local chance = reader and reader()
+	if chance ~= nil and not issecretvalue(chance) and type(chance) == "number" then
+		self.sheetCrit[physical] = math.max(0, math.min(100, chance)) / 100
+	end
+	return self.sheetCrit[physical] or 0
+end
+
+-- Count crits: the remaining damage times 1 + crit rate x (multiplier - 1).
+function DotTracker:CritFactor(dot)
+	local seen = self.crits[dot.family]
+	local ticks, crits = seen and seen.ticks or 0, seen and seen.crits or 0
+	local rate = (crits + CRIT_PRIOR_TICKS * self:SheetCritChance(dot.school)) / (ticks + CRIT_PRIOR_TICKS)
+	local multiplier = dot.school == PHYSICAL and PHYSICAL_CRIT_MULTIPLIER or SPELL_CRIT_MULTIPLIER
+	return 1 + rate * (multiplier - 1)
+end
+
 -- Fills `out` (reused) with { name, spellID, school, appliedAt, damage } per
 -- counted DoT, oldest first. Returns the rounded total, the count and `out`.
-function DotTracker:Breakdown(key, waitMode, out)
+-- countCrits: each DoT's average with crits instead of without.
+function DotTracker:Breakdown(key, waitMode, out, countCrits)
 	out = out or {}
 	local count, total = 0, 0
 	local dots = key and self.dots[key]
@@ -862,7 +907,7 @@ function DotTracker:Breakdown(key, waitMode, out)
 				local entry = out[count] or {}
 				out[count] = entry
 				entry.name, entry.spellID, entry.school, entry.appliedAt = dot.name, dot.spellID, dot.school, dot.appliedAt
-				entry.damage = RemainingDamage(self, dot)
+				entry.damage = RemainingDamage(self, dot) * (countCrits and self:CritFactor(dot) or 1)
 				total = total + entry.damage
 			end
 		end
