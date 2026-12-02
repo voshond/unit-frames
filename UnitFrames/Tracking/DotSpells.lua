@@ -78,5 +78,6 @@ function DotSpells.Describe(spellID, comboPoints)
 		shape = spell.family == 980 and AGONY_SHAPE or spell.shape,
 		travel = spell.projectile and 1.5 or nil,
 		stackCap = STACK_CAPS[spell.family],
+		channel = spell.channel or nil,
 	}
 end

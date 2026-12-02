@@ -5,6 +5,7 @@ local Mock = Helpers.Mock
 local LACERATE, HUNTER_LACERATE, SCORPID_POISON = 414644, 24118, 24583
 local GARROTE, HEMORRHAGE = 703, 16511
 local PLACE_TRAP, IMMOLATION_TRAP, NATURES_GRASP, ROOTS = 13795, 13797, 16689, 339
+local MIND_FLAY = 15407
 
 describe("DoT tracker mechanics #dots", function()
 	local ns, tracker, log, casts
@@ -30,6 +31,8 @@ describe("DoT tracker mechanics #dots", function()
 		Define(ROOTS, ROOTS, 8, 20, 12, 3)
 		Mock.spells[PLACE_TRAP] = { name = "Immolation Trap", description = "" }
 		Mock.spells[NATURES_GRASP] = { name = "Nature's Grasp", description = "" }
+		Define(MIND_FLAY, MIND_FLAY, 32, 63, 3, 1)
+		ns.DotCatalog.spells[MIND_FLAY].channel = true
 		Mock.guids.target = "mob"
 		log, casts = {}, 0
 		tracker:SetTrace(function(message) log[#log + 1] = string.format("%.2f %s", Mock.time, message) end)
@@ -233,6 +236,62 @@ describe("DoT tracker mechanics #dots", function()
 			Cast(NATURES_GRASP); MeleeOnPlayer(); Advance(4.5); Hit(5, 8)
 			assert.equals("0 dmg from 0 DoT(s)", Marker())
 			assert.is_nil(tracker.armed)
+		end)
+	end)
+
+	describe("channels", function()
+		local function Channel(event, guid) Mock.FireEvent(event, "player", guid or "", MIND_FLAY) end
+		local function Casts()
+			local count = 0
+			for _, line in ipairs(log) do
+				if line:find("CAST Spell " .. MIND_FLAY, 1, true) then count = count + 1 end
+			end
+			return count
+		end
+		local function Start()
+			Mock.FireEvent("UNIT_SPELLCAST_SENT", "player", "", "flay", MIND_FLAY)
+			Channel("UNIT_SPELLCAST_CHANNEL_START", "flay")
+			Mock.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "flay", MIND_FLAY)
+		end
+
+		it("counts a channel once, whichever of its start and success comes first", function()
+			Learn(MIND_FLAY, 21); Start()
+			assert.equals(1, Casts())
+			assert.equals("63 dmg from 1 DoT(s)", Marker())
+			Cast(MIND_FLAY); Channel("UNIT_SPELLCAST_CHANNEL_START", "cast-" .. casts)
+			assert.equals(2, Casts())
+		end)
+
+		it("keeps the last tick when the channel ends on time", function()
+			Learn(MIND_FLAY, 21); Start()
+			for _ = 1, 2 do Advance(1); Hit(21, 32) end
+			Advance(0.95); Channel("UNIT_SPELLCAST_CHANNEL_STOP", "flay")
+			assert.equals("21 dmg from 1 DoT(s)", Marker())
+			Advance(0.1); Hit(21, 32)
+			assert.equals("0 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("stops counting ticks after a cancel or interrupt", function()
+			Learn(MIND_FLAY, 21); Start(); Advance(1); Hit(21, 32)
+			Advance(0.5); Channel("UNIT_SPELLCAST_CHANNEL_STOP", "flay")
+			assert.equals("0 dmg from 1 DoT(s)", Marker())
+			Advance(1)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+
+		it("drops a channel stopped before its first tick", function()
+			Learn(MIND_FLAY, 21); Start(); Advance(0.5); Channel("UNIT_SPELLCAST_CHANNEL_STOP", "flay")
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+
+		it("moves the end on pushback when the channel info is readable", function()
+			Learn(MIND_FLAY, 21); Start(); Advance(1); Hit(21, 32)
+			Channel("UNIT_SPELLCAST_CHANNEL_UPDATE", "flay")
+			assert.equals("42 dmg from 1 DoT(s)", Marker())
+			local endMS = (Mock.time + 1.1) * 1000
+			_G.UnitChannelInfo = function() return "Mind Flay", "", 0, 0, endMS end
+			Channel("UNIT_SPELLCAST_CHANNEL_UPDATE", "flay")
+			assert.equals("21 dmg from 1 DoT(s)", Marker())
 		end)
 	end)
 end)

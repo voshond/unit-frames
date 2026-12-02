@@ -49,6 +49,8 @@ local SPELL_CRIT_MULTIPLIER, PHYSICAL_CRIT_MULTIPLIER = 1.5, 2
 -- Nature's Grasp's roots tick about one interval after the melee hit that set them off.
 local GRASP_TICK_WINDOW = 0.75
 local MELEE_HITS = { WOUND = true, ABSORB = true, BLOCK = true }
+-- A channel stopping this close after a tick slot still lands that tick.
+local CHANNEL_END_SLACK = 0.15
 
 DotTracker.WAIT_MODES = {
 	{ "off", "Never (estimate straight away)" },
@@ -126,6 +128,9 @@ function DotTracker:Start()
 	events:RegisterEvent("PLAYER_FOCUS_CHANGED")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "pet")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 	events:RegisterUnitEvent("UNIT_COMBAT", "target", "focus")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	local _, class = UnitClass("player")
@@ -139,6 +144,7 @@ end
 function DotTracker:Stop()
 	self.events:UnregisterAllEvents()
 	self:Disarm()
+	self.channel = nil
 	self.driver:SetScript("OnUpdate", nil)
 	self:StopMeter()
 	wipe(self.dots)
@@ -285,6 +291,7 @@ local function AnchorTick(dot, index, now)
 	-- Ticks arrive slightly late; expiry from the cast would cut off the last one.
 	local tickIndex = math.max(1, math.floor((now - dot.appliedAt) / dot.interval + 0.5))
 	dot.expiresAt = now + (dot.totalTicks - tickIndex) * dot.interval
+	if dot.endCap then dot.expiresAt = math.min(dot.expiresAt, math.max(now, dot.endCap)) end
 	return tickIndex
 end
 
@@ -591,6 +598,8 @@ end
 function DotTracker:OnCast(spellID, castGUID, unit)
 	self:RefreshObservability(GetTime())
 	if unit == "pet" then return self:OnPetCast(spellID) end
+	-- A channel's start and its cast's success both report it, in either order.
+	if castGUID and self.channel and self.channel.castGUID == castGUID then return end
 	local key = self:CastTargetKey(castGUID)
 	if not C_SpellBook.IsSpellKnown(spellID) then return end
 	local awarded = DotSpells.AwardedComboPoints(spellID)
@@ -608,6 +617,7 @@ function DotTracker:OnCast(spellID, castGUID, unit)
 	local tickKey = spellID
 	if isFinisher then tickKey = comboPoints and (spellID .. "x" .. comboPoints) or nil end
 	local previous, learned = self:ApplyDot(key, spellID, dot, tickKey, GetTime())
+	if dot.channel then dot.castGUID, self.channel = castGUID, dot end
 	if self.trace then
 		Trace(self, "CAST %s (id %d)%s: %d dmg over %ss, school %d, tick every %ss, per-tick %s%s", dot.name, spellID,
 			isFinisher and string.format(" %s combo points (%s)", tostring(comboPoints or "?"), comboSource) or "",
@@ -615,6 +625,32 @@ function DotTracker:OnCast(spellID, castGUID, unit)
 			key ~= self:KeyFor("target") and (" on " .. tostring(key) .. ", the target when sent") or "")
 	end
 	self:AwaitOutcome(key, dot, previous)
+end
+
+-- Channels -----------------------------------------------------------------------
+
+-- Pushback, moving or an interrupt ends the player's channel at `endAt`: only
+-- tick slots up to then still land. One cut before its first tick drops it.
+function DotTracker:CutChannel(endAt, why)
+	local dot = self.channel
+	local dots = dot and self.dots[dot.key]
+	if not dots or dots[dot.family] ~= dot then
+		self.channel = nil
+		return
+	end
+	local anchor, first = dot.firstTickAt or dot.appliedAt, dot.firstTickAt and 0 or 1
+	local lastSlot = anchor + math.floor((endAt + CHANNEL_END_SLACK - anchor) / dot.interval) * dot.interval
+	if lastSlot < anchor + first * dot.interval then
+		dots[dot.family] = nil
+		TallyDirect(self, dot, -1)
+		self.channel = nil
+		Trace(self, "CHANNEL %s %s before its first tick; dropped", dot.name, why)
+	else
+		dot.endCap = lastSlot
+		dot.expiresAt = math.min(dot.expiresAt, lastSlot)
+		Trace(self, "CHANNEL %s %s; ticks until %.2f", dot.name, why, lastSlot)
+	end
+	self:Changed(dot.key)
 end
 
 -- Traps and Nature's Grasp ------------------------------------------------------
@@ -1020,6 +1056,25 @@ end
 function DotTracker:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if issecretvalue(castGUID) or issecretvalue(spellID) then return end
 	self:OnCast(spellID, castGUID, unit)
+end
+
+function DotTracker:UNIT_SPELLCAST_CHANNEL_START(unit, castGUID, spellID)
+	if issecretvalue(castGUID) or issecretvalue(spellID) then return end
+	self:OnCast(spellID, castGUID, unit)
+end
+
+-- The new end is only known while the channel info is readable.
+function DotTracker:UNIT_SPELLCAST_CHANNEL_UPDATE()
+	if not self.channel then return end
+	local _, _, _, _, endMS = UnitChannelInfo("player")
+	if endMS == nil or issecretvalue(endMS) or type(endMS) ~= "number" then return end
+	if endMS / 1000 < self.channel.expiresAt then self:CutChannel(endMS / 1000, "pushed back") end
+end
+
+function DotTracker:UNIT_SPELLCAST_CHANNEL_STOP()
+	if not self.channel then return end
+	self:CutChannel(GetTime(), "stopped")
+	self.channel = nil
 end
 
 function DotTracker:UNIT_COMBAT(unit, action, flag, amount, school)
