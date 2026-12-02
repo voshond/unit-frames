@@ -10,6 +10,7 @@ describe("Execute icon on the target frame #execute", function()
 		ns = Helpers.LoadAddon(true, true)
 		Mock.InstallUI()
 		element = ns.oUF.elements.UF_ExecuteIcon
+		_G.UnitClass = function() return "Warrior", "WARRIOR", 1 end
 		_G.UnitPower = function() return 0 end
 		Mock.spells[EXECUTE] = { name = "Execute", description = "Attempt to finish off a wounded foe, causing 125 damage." }
 		Mock.spellTextures[EXECUTE] = 135358

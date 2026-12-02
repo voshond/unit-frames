@@ -214,6 +214,8 @@ function Units:CopyPlayerSettings(unit)
 	copy.comboPoints = ns.Util.Copy(ns.Config:GetUnitConfig(unit).comboPoints)
 	-- The player frame has no threat glow: each frame keeps its own.
 	copy.threat = ns.Util.Copy(ns.Config:GetUnitConfig(unit).threat)
+	-- The player frame has no execute icon: the target keeps its own.
+	copy.executeIcon = ns.Util.Copy(ns.Config:GetUnitConfig(unit).executeIcon)
 	-- Hiding a frame is per frame, not part of its style.
 	copy.shown = ns.Config:GetUnitConfig(unit).shown
 	return ns.Config:UnitStore(unit):Replace(copy)
