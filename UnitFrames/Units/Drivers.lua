@@ -338,6 +338,14 @@ Drivers.parts.classification = {
 	live = function(icon, unit) icon:SetClassification(Drivers.Classification(unit)) end,
 }
 
+-- The estimate is the target's (ns.ExecuteEstimate); health only reaches the probe.
+Drivers.parts.executeIcon = {
+	element = "UF_ExecuteIcon",
+	bind = function(icon) return icon end,
+	sample = function(icon, v) icon:ShowSample(v) end,
+	live = function(icon, unit) icon:ShowLive(unit) end,
+}
+
 -- Resting is plain player state (IsResting); oUF enables it for the player only.
 Drivers.parts.restingIcon = {
 	element = "RestingIndicator",

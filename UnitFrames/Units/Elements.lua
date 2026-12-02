@@ -408,3 +408,39 @@ local function DisablePendingDamage(self)
 end
 
 oUF:AddElement("UF_PendingDamage", UpdatePendingDamage, EnablePendingDamage, DisablePendingDamage)
+
+--[[
+UF_ExecuteIcon: the player's execute ability while its hit would kill the
+target (frame.UF_ExecuteIcon = ExecuteIcon), from ns.ExecuteEstimate. The
+estimate runs while any frame shows it and announces changes; health and
+death redraw the probe.
+]]
+local EXECUTE_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS" }
+
+local function UpdateExecuteIcon(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	self.UF_ExecuteIcon:ShowLive(self.__unit)
+end
+
+local function EnableExecuteIcon(self, unit)
+	if not self.UF_ExecuteIcon or unit ~= "target" then return end
+	ns.ExecuteEstimate:Acquire(self)
+	for _, event in ipairs(EXECUTE_UNIT_EVENTS) do
+		self:RegisterEvent(event, UpdateExecuteIcon)
+	end
+	ns.Events.RegisterCallback(self, "ExecuteChanged", function()
+		if self.UF_ExecuteIcon then UpdateExecuteIcon(self) end
+	end)
+	return true
+end
+
+local function DisableExecuteIcon(self)
+	ns.Events.UnregisterCallback(self, "ExecuteChanged")
+	for _, event in ipairs(EXECUTE_UNIT_EVENTS) do
+		self:UnregisterEvent(event, UpdateExecuteIcon)
+	end
+	ns.ExecuteEstimate:Release(self)
+	if self.UF_ExecuteIcon then self.UF_ExecuteIcon:SetHit(nil) end
+end
+
+oUF:AddElement("UF_ExecuteIcon", UpdateExecuteIcon, EnableExecuteIcon, DisableExecuteIcon)

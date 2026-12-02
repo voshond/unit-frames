@@ -369,6 +369,15 @@ local function ReadComboPoints()
 	return points
 end
 
+-- The player's combo points on the target now: read, else counted from
+-- builders while the tracker runs. Returns points and "read" or "counted",
+-- or nil when neither is known.
+function DotTracker:CurrentComboPoints()
+	local points = ReadComboPoints()
+	if points then return points, "read" end
+	if self:IsActive() and self.countedPoints > 0 then return self.countedPoints, "counted" end
+end
+
 function DotTracker:ComboPointsForCast()
 	local points, source = self.comboAtSend, "read"
 	if not (points and points > 0) then
@@ -682,6 +691,8 @@ local function ReadMeterTotals()
 	end
 	return totals
 end
+-- Shared with the execute estimate: spellID -> plain total, or nil and why.
+DotTracker.ReadMeterTotals = ReadMeterTotals
 
 function DotTracker:LearnTick(key, tick, factors)
 	local old = self.ticks[key]

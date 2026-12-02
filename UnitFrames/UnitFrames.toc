@@ -44,6 +44,7 @@ Tracking\BuffSpells.lua
 Tracking\DotCatalog.lua
 Tracking\DotSpells.lua
 Tracking\DotTracker.lua
+Tracking\ExecuteEstimate.lua
 
 Components\Component.lua
 Components\Backdrop.lua
@@ -68,6 +69,7 @@ Components\StackIcon.lua
 Components\RaidTarget.lua
 Components\PvPFlag.lua
 Components\Classification.lua
+Components\ExecuteIcon.lua
 Components\RestingIcon.lua
 Components\ReadyCheckIcon.lua
 Components\CategoryAuras.lua

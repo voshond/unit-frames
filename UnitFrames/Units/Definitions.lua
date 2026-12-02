@@ -96,6 +96,8 @@ Units.definitions.target = {
 	castbar = { defaults = ns.Util.Copy(Units.definitions.player.castbar.defaults) },
 	-- Combo points are stored on the target: the player's points on this unit.
 	comboPoints = { defaults = {} },
+	-- The player's execute ability, while its hit would kill the target.
+	executeIcon = { defaults = {} },
 	auras = { defaults = {} },
 	threat = { defaults = {} },
 	sample = { name = "Scarlet Myrmidon", lastname = "", level = 42, isPlayer = false, creatureType = "Humanoid",

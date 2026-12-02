@@ -140,6 +140,7 @@ local function Switch(parent)
 end
 
 -- A clipping gate with a probe ending at its right edge and artwork riding the probe's fill.
+-- Shared with the execute icon (Components/ExecuteIcon.lua).
 local function Lethal(parent, artwork)
 	local gate = CreateFrame("Frame", nil, parent)
 	gate:SetClipsChildren(true)
@@ -154,6 +155,7 @@ local function Lethal(parent, artwork)
 	if artwork then artwork(texture) end
 	return { gate = gate, probe = probe, texture = texture }
 end
+PendingDamage.Lethal = Lethal
 
 local function SetValue(statusBar, value, interpolation)
 	if interpolation then statusBar:SetValue(value, interpolation) else statusBar:SetValue(value) end
