@@ -5,8 +5,10 @@ local DotSpells = ns.DotSpells
 Estimates the damage the player's DoTs still have to deal per mob (ported
 from DoesItDie, MIT, Licenses/DoesItDie-MIT.txt). Target health, auras and
 combat logs are out of reach on Forever, so the pinned catalogue gives the
-first estimate and UNIT_COMBAT hits on the target or focus, matched by
-school, rhythm and size, replace it with the real tick size. In combat the
+first estimate and UNIT_COMBAT hits on the target, focus or a nameplate,
+matched by school, rhythm and size, replace it with the real tick size.
+Mobs are keyed by GUID; where it is secret, by nameplate token while the
+plate is up (see KeyFor). In combat the
 hit amounts are secret: those hits match on school and rhythm alone and are
 counted, and after combat the damage meter's per-spell totals over the
 counted ticks give the real average tick.
@@ -71,9 +73,25 @@ local function ByApplied(a, b)
 	return a.appliedAt < b.appliedAt
 end
 
+-- The token a nameplate frame shows: NamePlateBaseMixin:SetUnit stores it as
+-- unitToken; namePlateUnitToken and UnitFrame.unit cover replaced plates.
+local function PlateToken(plate)
+	if not plate or issecretvalue(plate) then return nil end
+	local token = plate.unitToken or plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+	if type(token) ~= "string" or issecretvalue(token) or not token:find("^nameplate%d+$") then return nil end
+	return token
+end
+
+local function PlateTokenFor(unit)
+	if unit:find("^nameplate%d+$") then return unit end
+	return PlateToken(C_NamePlate.GetNamePlateForUnit(unit))
+end
+
 function DotTracker:Init()
 	self.owners, self.dots, self.sentTargets, self.hits = {}, {}, {}, {}
-	self.observableSince, self.tally, self.amps = {}, {}, {}
+	self.observableSince, self.tally, self.outcomes, self.amps = {}, {}, {}, {}
+	-- Shown nameplates: token -> mob key, and mob key -> token.
+	self.plates, self.plated = {}, {}
 	self.ticks, self.tickWeights, self.crits, self.sheetCrit, self.deadline = {}, {}, {}, {}, 0
 	self:ResetCombat()
 	self.events = CreateFrame("Frame")
@@ -94,7 +112,8 @@ end
 
 function DotTracker:ResetCombat()
 	self.countedPoints, self.comboAtSend, self.lastComboPoints, self.lastComboAt = 0, nil, nil, 0
-	self.lastBuilder, self.lastDotCast, self.lastOutcome, self.lastAmpCast = nil, nil, nil, nil
+	self.lastBuilder, self.lastDotCast, self.lastAmpCast = nil, nil, nil
+	wipe(self.outcomes)
 end
 
 -- Lifecycle ------------------------------------------------------------------
@@ -131,11 +150,17 @@ function DotTracker:Start()
 	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", "player")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-	events:RegisterUnitEvent("UNIT_COMBAT", "target", "focus")
+	events:RegisterEvent("UNIT_COMBAT")
+	events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+	events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	local _, class = UnitClass("player")
 	if not issecretvalue(class) and ns.Units.COMBO_POINT_CLASSES[class] then
 		events:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
+	end
+	for _, plate in pairs(C_NamePlate.GetNamePlates()) do
+		local token = PlateToken(plate)
+		if token then self:AddPlate(token) end
 	end
 	self:RefreshObservability(GetTime())
 	return true
@@ -151,6 +176,8 @@ function DotTracker:Stop()
 	wipe(self.sentTargets)
 	wipe(self.observableSince)
 	wipe(self.tally)
+	wipe(self.plates)
+	wipe(self.plated)
 	wipe(self.amps)
 	self:ResetCombat()
 end
@@ -179,20 +206,28 @@ function DotTracker:SetTrace(fn)
 	self.trace = fn
 end
 
--- A hidden GUID (restricted content) leaves only the current target trackable.
+-- A hidden GUID (restricted content) falls back to the mob's nameplate token,
+-- which stays the mob's until NAME_PLATE_UNIT_REMOVED (see ForgetPlate).
+-- Without a plate only the current target is trackable.
 function DotTracker:KeyFor(unit)
 	local guid = UnitGUID(unit)
-	if issecretvalue(guid) then return unit == "target" and "target" or nil end
-	return guid
+	if not issecretvalue(guid) then return guid end
+	local token = PlateTokenFor(unit)
+	if token then return "plate:" .. token end
+	return unit == "target" and "target" or nil
 end
 
+-- A mob is observable while it is the target, the focus or has a nameplate.
 function DotTracker:RefreshObservability(now)
-	local target, focus = self:KeyFor("target"), self:KeyFor("focus")
-	for key in pairs(self.observableSince) do
-		if key ~= target and key ~= focus then self.observableSince[key] = nil end
+	local since, target, focus = self.observableSince, self:KeyFor("target"), self:KeyFor("focus")
+	for key in pairs(since) do
+		if key ~= target and key ~= focus and not self.plated[key] then since[key] = nil end
 	end
-	if target and not self.observableSince[target] then self.observableSince[target] = now end
-	if focus and not self.observableSince[focus] then self.observableSince[focus] = now end
+	if target and not since[target] then since[target] = now end
+	if focus and not since[focus] then since[focus] = now end
+	for key in pairs(self.plated) do
+		if not since[key] then since[key] = now end
+	end
 end
 
 function DotTracker:Changed(key)
@@ -458,10 +493,17 @@ end
 -- Cast outcomes ----------------------------------------------------------------
 
 function DotTracker:AvoidJustBefore(key)
-	local outcome = self.lastOutcome
-	if outcome and outcome.avoided and outcome.key == key and GetTime() - outcome.at <= OUTCOME_LOOKBACK then
+	local outcome = self.outcomes[key]
+	if outcome and outcome.avoided and GetTime() - outcome.at <= OUTCOME_LOOKBACK then
 		return outcome
 	end
+end
+
+-- Per mob: hits on other mobs in view must not hide an avoid on this one.
+function DotTracker:NoteOutcome(key, avoided, action, school, now)
+	local outcome = self.outcomes[key] or {}
+	self.outcomes[key] = outcome
+	outcome.avoided, outcome.action, outcome.school, outcome.at = avoided, action, school, now
 end
 
 function DotTracker:OnBuilderCast(key, points)
@@ -508,7 +550,7 @@ end
 
 function DotTracker:OnAvoided(key, action, school)
 	local now = GetTime()
-	self.lastOutcome = { key = key, avoided = true, action = action, school = school, at = now }
+	self:NoteOutcome(key, true, action, school, now)
 	local builder = self.lastBuilder
 	if builder and builder.key == key then
 		if now - builder.at <= OUTCOME_WINDOW then
@@ -531,7 +573,7 @@ end
 
 -- A hit lands the pending casts; for a spell DoT only a hit in its school does.
 function DotTracker:OnHit(key, school)
-	self.lastOutcome = { key = key, avoided = false, at = GetTime() }
+	self:NoteOutcome(key, false, nil, nil, GetTime())
 	if self.lastAmpCast and self.lastAmpCast.key == key and school == PHYSICAL then self.lastAmpCast = nil end
 	if self.lastBuilder and self.lastBuilder.key == key then self.lastBuilder = nil end
 	local cast = self.lastDotCast
@@ -554,6 +596,9 @@ function DotTracker:OnCastSent(spellID, castGUID)
 	local now = GetTime()
 	for guid, sent in pairs(self.sentTargets) do
 		if now - sent.at > SENT_TARGET_SECONDS then self.sentTargets[guid] = nil end
+	end
+	for key, outcome in pairs(self.outcomes) do
+		if now - outcome.at > OUTCOME_LOOKBACK then self.outcomes[key] = nil end
 	end
 	self.sentTargets[castGUID] = { key = self:KeyFor("target"), at = now }
 	if not DotSpells.IsFinisher(spellID) then return end
@@ -849,8 +894,8 @@ end
 
 -- Late ticks and expiry ----------------------------------------------------------
 
--- Only a tick that could have been seen counts as missed: a mob that is
--- neither target nor focus keeps its DoTs until they expire.
+-- Only a tick that could have been seen counts as missed: a mob that is not
+-- the target or focus and has no nameplate keeps its DoTs until they expire.
 function DotTracker:Housekeep(now)
 	self:RefreshObservability(now)
 	for key, amps in pairs(self.amps) do
@@ -1037,6 +1082,46 @@ function DotTracker:PLAYER_TARGET_CHANGED()
 	Trace(self, "TARGET changed to %s", tostring(self:KeyFor("target")))
 end
 
+-- Moves a mob's DoTs to its new key, or drops them (from) when `to` is nil.
+function DotTracker:MoveDots(from, to, why)
+	local dots = self.dots[from]
+	if not dots then return end
+	self.dots[from] = nil
+	if to then
+		self.dots[to] = dots
+		Trace(self, "PLATE %s: DoTs on %s now on %s", why, from, to)
+		ns.Events:Fire("DotsChanged", to)
+	else
+		for _, dot in pairs(dots) do TallyUnseen(self, dot) end
+		Trace(self, "PLATE %s: DoTs on %s dropped, the token moves to another mob", why, from)
+	end
+	ns.Events:Fire("DotsChanged", from)
+end
+
+function DotTracker:AddPlate(token)
+	self:ForgetPlate(token, "reused")
+	local key = self:KeyFor(token)
+	if not key then return end
+	self.plates[token], self.plated[key] = key, token
+	-- The secret-GUID target just got its plate: its DoTs follow it.
+	if key ~= "target" and PlateTokenFor("target") == token then self:MoveDots("target", key, token .. " shown") end
+end
+
+-- A recycled token must never carry the old mob's DoTs, casts, outcomes or amplifiers.
+function DotTracker:ForgetPlate(token, why)
+	local key = self.plates[token]
+	if key then self.plates[token], self.plated[key] = nil, nil end
+	local plateKey = "plate:" .. token
+	self.outcomes[plateKey], self.amps[plateKey] = nil, nil
+	if self.lastAmpCast and self.lastAmpCast.key == plateKey then self.lastAmpCast = nil end
+	for castGUID, sent in pairs(self.sentTargets) do
+		if sent.key == plateKey then self.sentTargets[castGUID] = nil end
+	end
+	if self.lastDotCast and self.lastDotCast.key == plateKey then self.lastDotCast = nil end
+	local target = why == "removed" and PlateTokenFor("target") == token and "target" or nil
+	self:MoveDots(plateKey, target, token .. " " .. why)
+end
+
 function DotTracker:PLAYER_REGEN_ENABLED()
 	if not next(self.tally) then return end
 	self.meterTries, self.meterAt = METER_TRIES, GetTime() + METER_RETRY_SECONDS
@@ -1077,8 +1162,22 @@ function DotTracker:UNIT_SPELLCAST_CHANNEL_STOP()
 	self.channel = nil
 end
 
+-- Party, raid and boss tokens repeat what the target, focus and plates report.
 function DotTracker:UNIT_COMBAT(unit, action, flag, amount, school)
+	if unit ~= "target" and unit ~= "focus" and not self.plates[unit] then return end
 	self:OnCombat(unit, action, flag, amount, school)
+end
+
+function DotTracker:NAME_PLATE_UNIT_ADDED(token)
+	if issecretvalue(token) then return end
+	self:AddPlate(token)
+	self:RefreshObservability(GetTime())
+end
+
+function DotTracker:NAME_PLATE_UNIT_REMOVED(token)
+	if issecretvalue(token) then return end
+	self:ForgetPlate(token, "removed")
+	self:RefreshObservability(GetTime())
 end
 
 -- Spent by the time a finisher's cast succeeds: a recent reading backs up the one at send.
