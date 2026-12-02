@@ -9460,6 +9460,14 @@ option classification.gap type="range" label="Gap to next icon" default=2 min=0 
 option classification.size type="range" label="Size" default=18 min=8 max=64 step=1 tooltip=#d4c36bb1
 option classification.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
 option classification.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
+option executeIcon type="group" label="Execute icon" defaults={}
+option executeIcon.enabled type="toggle" label="Enabled" default=false tooltip=#77c0f977
+option executeIcon.anchor type="select" label="Anchor" default="TOP" values=#264ec2f3 tooltip=#62138585
+option executeIcon.order type="range" label="Order" default=9 min=1 max=10 step=1 tooltip=#07604784
+option executeIcon.gap type="range" label="Gap to next icon" default=2 min=0 max=20 step=1
+option executeIcon.size type="range" label="Size" default=20 min=8 max=64 step=1 tooltip=#d4c36bb1
+option executeIcon.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
+option executeIcon.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
 option readyCheckIcon type="group" label="Ready check icon" defaults={anchor="TOP"}
 option readyCheckIcon.enabled type="toggle" label="Enabled" default=true
 option readyCheckIcon.anchor type="select" label="Anchor" default="CENTER" values=#264ec2f3 tooltip=#62138585
@@ -9757,6 +9765,13 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default executeIcon.anchor = "TOP"
+default executeIcon.enabled = false
+default executeIcon.gap = 2
+default executeIcon.offsetX = 0
+default executeIcon.offsetY = 0
+default executeIcon.order = 9
+default executeIcon.size = 20
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -10576,6 +10591,13 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved executeIcon.anchor = "TOP"
+resolved executeIcon.enabled = false
+resolved executeIcon.gap = 2
+resolved executeIcon.offsetX = 0
+resolved executeIcon.offsetY = 0
+resolved executeIcon.order = 9
+resolved executeIcon.size = 20
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -11165,6 +11187,7 @@ definition comboPoints.defaults = {}
 definition defaultPosition.point = "CENTER"
 definition defaultPosition.x = 280
 definition defaultPosition.y = -160
+definition executeIcon.defaults = {}
 definition label = "Target"
 definition portrait.defaults.enabled = true
 definition portrait.defaults.gap = 1
