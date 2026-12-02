@@ -44,6 +44,15 @@ local LEARN_RATIO_MIN, LEARN_RATIO_MAX = 0.5, 2.5
 local LEARN_WEIGHT_CAP = 20
 local METER_RETRY_SECONDS = 0.5
 local METER_TRIES = 6
+-- Count crits: a spell's seen crit rate, pulled toward the character sheet's
+-- until CRIT_PRIOR_TICKS are seen; old fights fade past CRIT_KEEP_TICKS.
+local CRIT_PRIOR_TICKS, CRIT_KEEP_TICKS = 10, 200
+local SPELL_CRIT_MULTIPLIER, PHYSICAL_CRIT_MULTIPLIER = 1.5, 2
+-- Nature's Grasp's roots tick about one interval after the melee hit that set them off.
+local GRASP_TICK_WINDOW = 0.75
+local MELEE_HITS = { WOUND = true, ABSORB = true, BLOCK = true }
+-- A channel stopping this close after a tick slot still lands that tick.
+local CHANNEL_END_SLACK = 0.15
 
 DotTracker.WAIT_MODES = {
 	{ "off", "Never (estimate straight away)" },
@@ -80,13 +89,16 @@ end
 
 function DotTracker:Init()
 	self.owners, self.dots, self.sentTargets, self.hits = {}, {}, {}, {}
-	self.observableSince, self.tally, self.outcomes = {}, {}, {}
+	self.observableSince, self.tally, self.outcomes, self.amps = {}, {}, {}, {}
 	-- Shown nameplates: token -> mob key, and mob key -> token.
 	self.plates, self.plated = {}, {}
-	self.ticks, self.tickWeights, self.deadline = {}, {}, 0
+	self.ticks, self.tickWeights, self.crits, self.sheetCrit, self.deadline = {}, {}, {}, {}, 0
 	self:ResetCombat()
 	self.events = CreateFrame("Frame")
 	self.events:SetScript("OnEvent", function(_, event, ...) self[event](self, ...) end)
+	-- Hits on the player, only while Nature's Grasp is armed (two units per registration).
+	self.playerEvents = CreateFrame("Frame")
+	self.playerEvents:SetScript("OnEvent", function(_, _, _, action, _, _, school) self:OnPlayerHit(action, school) end)
 	self.driver = CreateFrame("Frame")
 	self.onUpdate = function()
 		local now = GetTime()
@@ -100,7 +112,7 @@ end
 
 function DotTracker:ResetCombat()
 	self.countedPoints, self.comboAtSend, self.lastComboPoints, self.lastComboAt = 0, nil, nil, 0
-	self.lastBuilder, self.lastDotCast = nil, nil
+	self.lastBuilder, self.lastDotCast, self.lastAmpCast = nil, nil, nil
 	wipe(self.outcomes)
 end
 
@@ -129,12 +141,15 @@ function DotTracker:Start()
 		end
 		return false
 	end
-	self.ticks, self.tickWeights = self:LearnedTicks()
+	self.ticks, self.tickWeights, self.crits = self:LearnedTicks()
 	local events = self.events
 	events:RegisterEvent("PLAYER_TARGET_CHANGED")
 	events:RegisterEvent("PLAYER_FOCUS_CHANGED")
 	events:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
-	events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "pet")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", "player")
+	events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 	events:RegisterEvent("UNIT_COMBAT")
 	events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 	events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
@@ -153,6 +168,8 @@ end
 
 function DotTracker:Stop()
 	self.events:UnregisterAllEvents()
+	self:Disarm()
+	self.channel = nil
 	self.driver:SetScript("OnUpdate", nil)
 	self:StopMeter()
 	wipe(self.dots)
@@ -161,25 +178,28 @@ function DotTracker:Stop()
 	wipe(self.tally)
 	wipe(self.plates)
 	wipe(self.plated)
+	wipe(self.amps)
 	self:ResetCombat()
 end
 
 -- Account-wide: tick sizes belong to the character's spells, not a style.
 function DotTracker:LearnedTicks()
 	local db = ns.Config.db
-	if not db then return self.ticks, self.tickWeights end
+	if not db then return self.ticks, self.tickWeights, self.crits end
 	local global = db.global
 	if global.dotTicksVersion ~= TICKS_VERSION then
 		global.dotTicks, global.dotTickWeights, global.dotTicksVersion = {}, {}, TICKS_VERSION
 	end
 	global.dotTickWeights = global.dotTickWeights or {}
-	return global.dotTicks, global.dotTickWeights
+	global.dotCrits = global.dotCrits or {}
+	return global.dotTicks, global.dotTickWeights, global.dotCrits
 end
 
 function DotTracker:ResetLearned()
-	local ticks, weights = self:LearnedTicks()
+	local ticks, weights, crits = self:LearnedTicks()
 	wipe(ticks)
 	wipe(weights)
+	wipe(crits)
 end
 
 function DotTracker:SetTrace(fn)
@@ -227,11 +247,29 @@ local function TickNumberAt(dot, when)
 	return math.max(1, math.floor((when - dot.appliedAt) / dot.interval + 0.5))
 end
 
+-- A stacking DoT's ticks are one application's times its stacks, so sizes
+-- are learned and tallied per application.
 local function TickShape(dot, number)
-	local shape = dot.shape
-	if not shape then return 1 end
+	local shape, stacks = dot.shape, dot.stacks or 1
+	if not shape then return stacks end
 	local i = math.ceil(math.min(math.max(number, 1), dot.totalTicks) / dot.totalTicks * #shape)
-	return shape[math.max(1, math.min(i, #shape))]
+	return shape[math.max(1, math.min(i, #shape))] * stacks
+end
+
+-- Debuffs of the player's (Hemorrhage) raising this DoT's tick landing at `when`.
+local function AmplifierFactor(self, dot, when)
+	local amps = self.amps[dot.key]
+	if not amps then return 1 end
+	local factor = 1
+	for _, amp in pairs(amps) do
+		if amp.families[dot.family] and when >= amp.appliedAt and when <= amp.expiresAt then factor = factor * amp.factor end
+	end
+	return factor
+end
+
+-- What the tick landing at `when` is, in average ticks of one application.
+local function TickFactor(self, dot, when)
+	return TickShape(dot, TickNumberAt(dot, when)) * AmplifierFactor(self, dot, when)
 end
 
 -- Anchored on the first tick once seen, else on the cast; a projectile may
@@ -246,7 +284,7 @@ local function DistanceToExpectedTick(dot, now)
 	return math.abs(now - (anchor + k * dot.interval)), k
 end
 
-local function PlausibleTickAmount(self, dot, amount, isCrit, number)
+local function PlausibleTickAmount(self, dot, amount, isCrit, now)
 	local known, tolerance
 	if dot.normalTicks > 0 then
 		known, tolerance = dot.tickSum / dot.normalTicks, TICK_AMOUNT_TOLERANCE
@@ -254,7 +292,7 @@ local function PlausibleTickAmount(self, dot, amount, isCrit, number)
 		known, tolerance = dot.tickKey and self.ticks[dot.tickKey], FIRST_TICK_AMOUNT_TOLERANCE
 	end
 	if not known then return true end
-	known = known * TickShape(dot, number)
+	known = known * TickFactor(self, dot, now)
 	if isCrit then
 		return amount >= known * CRIT_MIN_RATIO - 1 and amount <= known * CRIT_MAX_RATIO + 1
 	end
@@ -288,6 +326,7 @@ local function AnchorTick(dot, index, now)
 	-- Ticks arrive slightly late; expiry from the cast would cut off the last one.
 	local tickIndex = math.max(1, math.floor((now - dot.appliedAt) / dot.interval + 0.5))
 	dot.expiresAt = now + (dot.totalTicks - tickIndex) * dot.interval
+	if dot.endCap then dot.expiresAt = math.min(dot.expiresAt, math.max(now, dot.endCap)) end
 	return tickIndex
 end
 
@@ -324,8 +363,22 @@ local function TallyTick(self, dot, factor)
 	tally.factors, tally.ticks = tally.factors + factor, tally.ticks + 1
 end
 
+-- isCrit nil: the tick's crit flag was not readable, so it is not counted.
+local function NoteCrit(self, dot, isCrit)
+	if isCrit == nil then return end
+	local seen = self.crits[dot.family]
+	if not seen then
+		seen = { ticks = 0, crits = 0 }
+		self.crits[dot.family] = seen
+	end
+	seen.ticks = seen.ticks + 1
+	if isCrit then seen.crits = seen.crits + 1 end
+	if seen.ticks > CRIT_KEEP_TICKS then seen.ticks, seen.crits = seen.ticks / 2, seen.crits / 2 end
+end
+
 local function RecordTick(self, dot, amount, isCrit, index, now)
-	local factor = TickShape(dot, TickNumberAt(dot, now))
+	local factor = TickFactor(self, dot, now)
+	NoteCrit(self, dot, isCrit)
 	dot.ticksSeen = dot.ticksSeen + 1
 	dot.lastTickAmount, dot.lastTickShape, dot.lastTickCrit = amount, factor, isCrit
 	dot.offBeatCandidate = nil
@@ -360,7 +413,7 @@ local function TryRelearn(self, dot, name, amount, isCrit, index, distance, now)
 	local freshSlot = not dot.firstTickAt or index > dot.lastTickIndex
 	if isCrit or not freshSlot or distance > window then return false end
 	local previous = dot.offBeatCandidate
-	local factor = TickShape(dot, TickNumberAt(dot, now))
+	local factor = TickFactor(self, dot, now)
 	local average = amount / factor
 	dot.offBeatCandidate = { index = index, amount = amount, average = average, at = now }
 	if not previous or index ~= previous.index + 1
@@ -387,13 +440,30 @@ end
 local function RemainingDamage(self, dot)
 	if dot.nextTickAt > dot.expiresAt + dot.interval / 2 then return 0 end
 	local ticksLeft = math.floor((dot.expiresAt - dot.nextTickAt) / dot.interval + 0.5) + 1
-	local average = ExpectedTick(self, dot)
-	if not dot.shape then return ticksLeft * average end
-	local total = 0
-	for number = math.max(1, dot.totalTicks - ticksLeft + 1), dot.totalTicks do
-		total = total + average * TickShape(dot, number)
+	local average, total = ExpectedTick(self, dot), 0
+	for i = 1, ticksLeft do
+		local when = dot.nextTickAt + (i - 1) * dot.interval
+		total = total + average * TickShape(dot, dot.totalTicks - ticksLeft + i) * AmplifierFactor(self, dot, when)
 	end
 	return total
+end
+
+-- A new stack keeps the running tick rhythm and refreshes the duration from
+-- the latest tick slot (seen on Forever with Lacerate, DoesItDie 2026-11-13).
+-- The earlier DoT's ticks carry over; it stays `previous` so an avoided stack
+-- puts it back.
+local function StackOnto(dot, previous)
+	local anchor = previous.firstTickAt or previous.appliedAt
+	local slot = anchor + math.max(0, math.floor((dot.appliedAt - anchor) / previous.interval)) * previous.interval
+	-- A tick for the next slot that landed slightly early stays in the past.
+	while slot + dot.interval < previous.nextTickAt - TICK_MATCH_WINDOW do slot = slot + dot.interval end
+	dot.stacks = math.min(dot.stackCap, (previous.stacks or 1) + 1)
+	dot.appliedAt, dot.nextTickAt, dot.expiresAt = slot, slot + dot.interval, slot + dot.duration
+	if previous.firstTickAt then dot.firstTickAt, dot.lastTickIndex = slot, 0 end
+	dot.ticksSeen, dot.tickSum, dot.normalTicks = previous.ticksSeen, previous.tickSum, previous.normalTicks
+	dot.lastTickAt, dot.lastTickAmount = previous.lastTickAt, previous.lastTickAmount
+	dot.lastTickShape, dot.lastTickCrit = previous.lastTickShape, previous.lastTickCrit
+	dot.missed, dot.doubtful = previous.missed, previous.doubtful
 end
 
 -- Combo points ---------------------------------------------------------------
@@ -489,6 +559,10 @@ function DotTracker:OnAvoided(key, action, school)
 		end
 		self.lastBuilder = nil
 	end
+	local ampCast = self.lastAmpCast
+	if ampCast and ampCast.key == key then
+		if now - ampCast.at <= OUTCOME_WINDOW then self:RemoveAvoidedAmplifier() else self.lastAmpCast = nil end
+	end
 	local cast = self.lastDotCast
 	if cast and cast.key == key then
 		if now - cast.at > OUTCOME_WINDOW or self:RemoveAvoidedDot(cast, action, school) then
@@ -500,6 +574,7 @@ end
 -- A hit lands the pending casts; for a spell DoT only a hit in its school does.
 function DotTracker:OnHit(key, school)
 	self:NoteOutcome(key, false, nil, nil, GetTime())
+	if self.lastAmpCast and self.lastAmpCast.key == key and school == PHYSICAL then self.lastAmpCast = nil end
 	if self.lastBuilder and self.lastBuilder.key == key then self.lastBuilder = nil end
 	local cast = self.lastDotCast
 	if cast and cast.key == key and (cast.dot.school == PHYSICAL or cast.dot.school == school) then
@@ -531,48 +606,188 @@ function DotTracker:OnCastSent(spellID, castGUID)
 	Trace(self, "COMBO at send: %s, counted=%d", tostring(self.comboAtSend), self.countedPoints)
 end
 
-function DotTracker:OnCast(spellID, castGUID)
-	self:RefreshObservability(GetTime())
-	local key = self:CastTargetKey(castGUID)
-	if not C_SpellBook.IsSpellKnown(spellID) then return end
+local function SpellName(spellID)
 	local name = C_Spell.GetSpellName(spellID)
-	if issecretvalue(name) or not name then name = tostring(spellID) end
-	local awarded = DotSpells.AwardedComboPoints(spellID)
-	if awarded then self:OnBuilderCast(key, awarded) end
-	local isFinisher = DotSpells.IsFinisher(spellID)
-	local comboPoints, comboSource
-	if isFinisher then comboPoints, comboSource = self:ComboPointsForCast() end
-	local dot = DotSpells.Describe(spellID, comboPoints or 1)
-	if not dot or not key then return end
+	if issecretvalue(name) or not name then return tostring(spellID) end
+	return name
+end
 
-	local now = GetTime()
-	local tickKey = spellID
-	if isFinisher then tickKey = comboPoints and (spellID .. "x" .. comboPoints) or nil end
-	dot.spellID, dot.tickKey = spellID, tickKey
+-- Puts `dot` on the mob from `now`; a stacking family adds to the one there.
+-- Returns the DoT it replaced and the learned tick size it starts from.
+function DotTracker:ApplyDot(key, spellID, dot, tickKey, now)
+	dot.spellID, dot.tickKey, dot.name, dot.key = spellID, tickKey, SpellName(spellID), key
 	dot.appliedAt, dot.expiresAt, dot.nextTickAt = now, now + dot.duration, now + dot.interval
 	dot.tickSum, dot.normalTicks, dot.ticksSeen, dot.missed = 0, 0, 0, 0
 	local learned = tickKey and self.ticks[tickKey]
 	dot.unsure = not learned
-
 	local dots = self.dots[key] or {}
 	self.dots[key] = dots
-	dot.name = name
 	local previous = dots[dot.family]
+	if dot.stackCap and previous and now <= previous.expiresAt then StackOnto(dot, previous) end
 	dots[dot.family] = dot
 	TallyDirect(self, dot, 1)
-	self.lastDotCast = { key = key, name = name, family = dot.family, dot = dot, previous = previous, at = now }
-	if self.trace then
-		Trace(self, "CAST %s (id %d)%s: %d dmg over %ss, school %d, tick every %ss, per-tick %s%s", name, spellID,
-			isFinisher and string.format(" %s combo points (%s)", tostring(comboPoints or "?"), comboSource) or "",
-			dot.total, dot.duration, dot.school, dot.interval, learned and ("learned " .. learned) or "catalogue baseline",
-			key ~= self:KeyFor("target") and (" on " .. tostring(key) .. ", the target when sent") or "")
-	end
+	return previous, learned
+end
+
+-- The cast's own outcome may still come, or have come just before it.
+function DotTracker:AwaitOutcome(key, dot, previous)
+	self.lastDotCast = { key = key, name = dot.name, family = dot.family, dot = dot, previous = previous, at = GetTime() }
 	local avoided = self:AvoidJustBefore(key)
 	if avoided and self:RemoveAvoidedDot(self.lastDotCast, avoided.action, avoided.school) then
 		self.lastDotCast = nil
 		return
 	end
 	self:Changed(key)
+end
+
+function DotTracker:OnCast(spellID, castGUID, unit)
+	self:RefreshObservability(GetTime())
+	if unit == "pet" then return self:OnPetCast(spellID) end
+	-- A channel's start and its cast's success both report it, in either order.
+	if castGUID and self.channel and self.channel.castGUID == castGUID then return end
+	local key = self:CastTargetKey(castGUID)
+	if not C_SpellBook.IsSpellKnown(spellID) then return end
+	local awarded = DotSpells.AwardedComboPoints(spellID)
+	if awarded then self:OnBuilderCast(key, awarded) end
+	local isFinisher = DotSpells.IsFinisher(spellID)
+	local comboPoints, comboSource
+	if isFinisher then comboPoints, comboSource = self:ComboPointsForCast() end
+	local arming = DotSpells.Arming(spellID)
+	if arming then return self:Arm(arming) end
+	local amplifier = DotSpells.Amplifier(spellID)
+	if amplifier and key then return self:OnAmplifierCast(key, spellID, amplifier) end
+	local dot = DotSpells.Describe(spellID, comboPoints or 1)
+	if not dot or not key then return end
+
+	local tickKey = spellID
+	if isFinisher then tickKey = comboPoints and (spellID .. "x" .. comboPoints) or nil end
+	local previous, learned = self:ApplyDot(key, spellID, dot, tickKey, GetTime())
+	if dot.channel then dot.castGUID, self.channel = castGUID, dot end
+	if self.trace then
+		Trace(self, "CAST %s (id %d)%s: %d dmg over %ss, school %d, tick every %ss, per-tick %s%s", dot.name, spellID,
+			isFinisher and string.format(" %s combo points (%s)", tostring(comboPoints or "?"), comboSource) or "",
+			dot.total, dot.duration, dot.school, dot.interval, learned and ("learned " .. learned) or "catalogue baseline",
+			key ~= self:KeyFor("target") and (" on " .. tostring(key) .. ", the target when sent") or "")
+	end
+	self:AwaitOutcome(key, dot, previous)
+end
+
+-- Channels -----------------------------------------------------------------------
+
+-- Pushback, moving or an interrupt ends the player's channel at `endAt`: only
+-- tick slots up to then still land. One cut before its first tick drops it.
+function DotTracker:CutChannel(endAt, why)
+	local dot = self.channel
+	local dots = dot and self.dots[dot.key]
+	if not dots or dots[dot.family] ~= dot then
+		self.channel = nil
+		return
+	end
+	local anchor, first = dot.firstTickAt or dot.appliedAt, dot.firstTickAt and 0 or 1
+	local lastSlot = anchor + math.floor((endAt + CHANNEL_END_SLACK - anchor) / dot.interval) * dot.interval
+	if lastSlot < anchor + first * dot.interval then
+		dots[dot.family] = nil
+		TallyDirect(self, dot, -1)
+		self.channel = nil
+		Trace(self, "CHANNEL %s %s before its first tick; dropped", dot.name, why)
+	else
+		dot.endCap = lastSlot
+		dot.expiresAt = math.min(dot.expiresAt, lastSlot)
+		Trace(self, "CHANNEL %s %s; ticks until %.2f", dot.name, why, lastSlot)
+	end
+	self:Changed(dot.key)
+end
+
+-- Traps and Nature's Grasp ------------------------------------------------------
+
+-- Placing a trap or casting Nature's Grasp only arms its DoT: the trap or the
+-- buff casts it on whichever mob sets it off, and no cast event says which.
+function DotTracker:Arm(arming)
+	local now = GetTime()
+	self.armed = { spellID = arming.dot, melee = arming.melee, expiresAt = now + arming.seconds }
+	if arming.melee then self.playerEvents:RegisterUnitEvent("UNIT_COMBAT", "player") end
+	Trace(self, "ARM %s for %ss%s", SpellName(arming.dot), arming.seconds, arming.melee and ", set off by a melee hit" or "")
+end
+
+function DotTracker:Disarm()
+	self.armed = nil
+	self.playerEvents:UnregisterAllEvents()
+end
+
+-- The next melee hit on the player sets Nature's Grasp off on the attacker.
+function DotTracker:OnPlayerHit(action, school)
+	local armed = self.armed
+	if not armed or not armed.melee or armed.triggeredAt then return end
+	if issecretvalue(action) or issecretvalue(school) or not MELEE_HITS[action] or school ~= PHYSICAL then return end
+	armed.triggeredAt = GetTime()
+	self.playerEvents:UnregisterAllEvents()
+	Trace(self, "GRASP set off by a melee hit")
+end
+
+-- An unmatched tick of the armed DoT's school puts it on that mob: a trap's
+-- at once, Nature's Grasp's only one interval after its melee hit, since a
+-- druid's Wrath and Moonfire are Nature too.
+function DotTracker:TrySpring(key, unit, amount, isCrit, school, now)
+	local armed = self.armed
+	local dot = armed and DotSpells.Describe(armed.spellID)
+	if not dot then return false end
+	-- Set off, Nature's Grasp is spent: its roots tick within one interval or never.
+	local deadline = armed.triggeredAt and armed.triggeredAt + dot.interval + GRASP_TICK_WINDOW or armed.expiresAt
+	if now > deadline then
+		Trace(self, "DISARM %s: %s", dot.name or SpellName(armed.spellID), armed.triggeredAt and "its roots never ticked" or "expired")
+		self:Disarm()
+		return false
+	end
+	if dot.school ~= school then return false end
+	local appliedAt = now - dot.interval
+	if armed.melee then
+		if not armed.triggeredAt or math.abs(appliedAt - armed.triggeredAt) > GRASP_TICK_WINDOW then return false end
+		appliedAt = armed.triggeredAt
+	end
+	local learned = self.ticks[armed.spellID]
+	if amount and learned and not isCrit and math.abs(amount - learned) > math.max(1, learned * FIRST_TICK_AMOUNT_TOLERANCE) then
+		return false
+	end
+	self:Disarm()
+	self:ApplyDot(key, armed.spellID, dot, armed.spellID, appliedAt)
+	RecordTick(self, dot, amount, isCrit, 1, now)
+	Trace(self, "SPRING %s on %s by its first tick%s", dot.name, unit, amount and (" of " .. amount) or "")
+	self:Changed(key)
+	return true
+end
+
+-- Hemorrhage raises the ticks of Garrote and Rupture that land while it is up.
+function DotTracker:OnAmplifierCast(key, spellID, amplifier)
+	local now = GetTime()
+	local amps = self.amps[key] or {}
+	self.amps[key] = amps
+	local previous = amps[spellID]
+	amps[spellID] = { factor = 1 + amplifier.bonus, families = amplifier.families, appliedAt = now,
+		expiresAt = now + amplifier.seconds }
+	self.lastAmpCast = { key = key, spellID = spellID, previous = previous, at = now }
+	Trace(self, "AMPLIFY %s on %s: +%d%% for %ss", SpellName(spellID), tostring(key), amplifier.bonus * 100, amplifier.seconds)
+	if self:AvoidJustBefore(key) then return self:RemoveAvoidedAmplifier() end
+	self:Changed(key)
+end
+
+function DotTracker:RemoveAvoidedAmplifier()
+	local cast = self.lastAmpCast
+	self.lastAmpCast = nil
+	self.amps[cast.key][cast.spellID] = cast.previous
+	Trace(self, "AVOID right after %s; amplifier %s", SpellName(cast.spellID), cast.previous and "kept the earlier one" or "dropped")
+	self:Changed(cast.key)
+end
+
+-- The pet's DoTs (Scorpid Poison) land on the pet's target; pet spells are
+-- not in the player's spellbook.
+function DotTracker:OnPetCast(spellID)
+	local dot, key = DotSpells.Describe(spellID), self:KeyFor("pettarget")
+	if not dot or not key then return end
+	local previous, learned = self:ApplyDot(key, spellID, dot, spellID, GetTime())
+	Trace(self, "PET CAST %s (id %d) on %s: %d dmg over %ss, per-tick %s%s", dot.name, spellID, tostring(key),
+		dot.total, dot.duration, learned and ("learned " .. learned) or "catalogue baseline",
+		dot.stacks and (", " .. dot.stacks .. " stacks") or "")
+	self:AwaitOutcome(key, dot, previous)
 end
 
 -- Ticks ------------------------------------------------------------------------
@@ -601,20 +816,21 @@ function DotTracker:OnCombat(unit, action, flag, amount, school)
 	if issecretvalue(school) then school = nil end
 	if avoided then return self:OnAvoided(key, action, school) end
 	self:OnHit(key, school)
-	if not school or not self.dots[key] then return end
+	if not school or not (self.dots[key] or self.armed) then return end
 	local now = GetTime()
-	if issecretvalue(amount) then return self:OnHiddenTick(key, unit, school, now) end
+	local isCrit = nil
+	if not issecretvalue(flag) then isCrit = flag == "CRITICAL" end
+	if issecretvalue(amount) then return self:OnHiddenTick(key, unit, school, isCrit, now) end
 	if type(amount) ~= "number" then return end
-	local isCrit = not issecretvalue(flag) and flag == "CRITICAL"
 	local hit = self:HitRecord(key .. ":" .. amount .. ":" .. school, unit, now)
 	if not hit then return end
-	local dots, zeroAbsorb = self.dots[key], absorbed and amount == 0
+	local dots, zeroAbsorb = self.dots[key] or {}, absorbed and amount == 0
 
 	local best, bestFamily, bestDistance, bestIndex
 	local candidates = 0
 	for family, dot in pairs(dots) do
 		if not hit.fed[family] and dot.school == school
-			and (zeroAbsorb or PlausibleTickAmount(self, dot, amount, isCrit, TickNumberAt(dot, now))) then
+			and (zeroAbsorb or PlausibleTickAmount(self, dot, amount, isCrit, now)) then
 			local distance, index = OpenSlot(dot, now)
 			if distance then
 				candidates = candidates + 1
@@ -637,23 +853,26 @@ function DotTracker:OnCombat(unit, action, flag, amount, school)
 				end
 			end
 		end
+		if not zeroAbsorb and self:TrySpring(key, unit, amount, isCrit, school, now) then return end
 		Trace(self, "HIT %d%s school %d on %s not matched to a DoT", amount, isCrit and " (crit)" or "", school, unit)
 		return
 	end
 
 	hit.fed[bestFamily] = true
-	local tickIndex, factor = RecordTick(self, best, not zeroAbsorb and amount or nil, isCrit, bestIndex, now)
+	local tickAmount, tickCrit = amount, isCrit
+	if zeroAbsorb then tickAmount, tickCrit = nil, nil end
+	local tickIndex, factor = RecordTick(self, best, tickAmount, tickCrit, bestIndex, now)
 	Trace(self, "TICK %s %d%s%s on %s (tick %d/%d, expecting %.1f for this tick)", best.name, amount,
 		isCrit and " CRIT" or "", zeroAbsorb and " ABSORBED" or "", unit, tickIndex, best.totalTicks,
 		ExpectedTick(self, best) * factor)
 	self:Changed(key)
 end
 
-function DotTracker:OnHiddenTick(key, unit, school, now)
+function DotTracker:OnHiddenTick(key, unit, school, isCrit, now)
 	local hit = self:HitRecord(key .. ":hidden:" .. school, unit, now)
 	if not hit then return end
 	local best, bestFamily, bestDistance, bestIndex
-	for family, dot in pairs(self.dots[key]) do
+	for family, dot in pairs(self.dots[key] or {}) do
 		if not hit.fed[family] and dot.school == school then
 			local distance, index = OpenSlot(dot, now)
 			if distance and (not bestDistance or distance < bestDistance) then
@@ -662,11 +881,12 @@ function DotTracker:OnHiddenTick(key, unit, school, now)
 		end
 	end
 	if not best then
+		if self:TrySpring(key, unit, nil, isCrit, school, now) then return end
 		Trace(self, "HIT (amount hidden) school %d on %s not matched to a DoT", school, unit)
 		return
 	end
 	hit.fed[bestFamily] = true
-	local tickIndex, factor = RecordTick(self, best, nil, false, bestIndex, now)
+	local tickIndex, factor = RecordTick(self, best, nil, isCrit, bestIndex, now)
 	Trace(self, "TICK %s (amount hidden) on %s (tick %d/%d, expecting %.1f for this tick)", best.name, unit,
 		tickIndex, best.totalTicks, ExpectedTick(self, best) * factor)
 	self:Changed(key)
@@ -678,6 +898,12 @@ end
 -- the target or focus and has no nameplate keeps its DoTs until they expire.
 function DotTracker:Housekeep(now)
 	self:RefreshObservability(now)
+	for key, amps in pairs(self.amps) do
+		for spellID, amp in pairs(amps) do
+			if now > amp.expiresAt then amps[spellID] = nil end
+		end
+		if next(amps) == nil then self.amps[key] = nil end
+	end
 	local deadline
 	for key, dots in pairs(self.dots) do
 		local changed, observableSince = false, self.observableSince[key]
@@ -796,9 +1022,31 @@ function DotTracker:IsWaiting(dot, waitMode)
 	return waitMode == "unsure" and dot.unsure == true
 end
 
+-- The character sheet's crit chance (0-1): melee for Physical, else spells.
+-- Secret in combat, so the last plain reading stands in.
+function DotTracker:SheetCritChance(school)
+	local physical = school == PHYSICAL
+	local reader = physical and GetCritChance or GetSpellCritChance
+	local chance = reader and reader()
+	if chance ~= nil and not issecretvalue(chance) and type(chance) == "number" then
+		self.sheetCrit[physical] = math.max(0, math.min(100, chance)) / 100
+	end
+	return self.sheetCrit[physical] or 0
+end
+
+-- Count crits: the remaining damage times 1 + crit rate x (multiplier - 1).
+function DotTracker:CritFactor(dot)
+	local seen = self.crits[dot.family]
+	local ticks, crits = seen and seen.ticks or 0, seen and seen.crits or 0
+	local rate = (crits + CRIT_PRIOR_TICKS * self:SheetCritChance(dot.school)) / (ticks + CRIT_PRIOR_TICKS)
+	local multiplier = dot.school == PHYSICAL and PHYSICAL_CRIT_MULTIPLIER or SPELL_CRIT_MULTIPLIER
+	return 1 + rate * (multiplier - 1)
+end
+
 -- Fills `out` (reused) with { name, spellID, school, appliedAt, damage } per
 -- counted DoT, oldest first. Returns the rounded total, the count and `out`.
-function DotTracker:Breakdown(key, waitMode, out)
+-- countCrits: each DoT's average with crits instead of without.
+function DotTracker:Breakdown(key, waitMode, out, countCrits)
 	out = out or {}
 	local count, total = 0, 0
 	local dots = key and self.dots[key]
@@ -809,7 +1057,7 @@ function DotTracker:Breakdown(key, waitMode, out)
 				local entry = out[count] or {}
 				out[count] = entry
 				entry.name, entry.spellID, entry.school, entry.appliedAt = dot.name, dot.spellID, dot.school, dot.appliedAt
-				entry.damage = RemainingDamage(self, dot)
+				entry.damage = RemainingDamage(self, dot) * (countCrits and self:CritFactor(dot) or 1)
 				total = total + entry.damage
 			end
 		end
@@ -829,6 +1077,7 @@ function DotTracker:PLAYER_TARGET_CHANGED()
 		self.dots.target = nil
 		ns.Events:Fire("DotsChanged", "target")
 	end
+	self.amps.target = nil
 	self.countedPoints, self.lastBuilder = 0, nil
 	Trace(self, "TARGET changed to %s", tostring(self:KeyFor("target")))
 end
@@ -858,12 +1107,13 @@ function DotTracker:AddPlate(token)
 	if key ~= "target" and PlateTokenFor("target") == token then self:MoveDots("target", key, token .. " shown") end
 end
 
--- A recycled token must never carry the old mob's DoTs, casts or outcomes.
+-- A recycled token must never carry the old mob's DoTs, casts, outcomes or amplifiers.
 function DotTracker:ForgetPlate(token, why)
 	local key = self.plates[token]
 	if key then self.plates[token], self.plated[key] = nil, nil end
 	local plateKey = "plate:" .. token
-	self.outcomes[plateKey] = nil
+	self.outcomes[plateKey], self.amps[plateKey] = nil, nil
+	if self.lastAmpCast and self.lastAmpCast.key == plateKey then self.lastAmpCast = nil end
 	for castGUID, sent in pairs(self.sentTargets) do
 		if sent.key == plateKey then self.sentTargets[castGUID] = nil end
 	end
@@ -888,9 +1138,28 @@ function DotTracker:UNIT_SPELLCAST_SENT(_, _, castGUID, spellID)
 	self:OnCastSent(spellID, castGUID)
 end
 
-function DotTracker:UNIT_SPELLCAST_SUCCEEDED(_, castGUID, spellID)
+function DotTracker:UNIT_SPELLCAST_SUCCEEDED(unit, castGUID, spellID)
 	if issecretvalue(castGUID) or issecretvalue(spellID) then return end
-	self:OnCast(spellID, castGUID)
+	self:OnCast(spellID, castGUID, unit)
+end
+
+function DotTracker:UNIT_SPELLCAST_CHANNEL_START(unit, castGUID, spellID)
+	if issecretvalue(castGUID) or issecretvalue(spellID) then return end
+	self:OnCast(spellID, castGUID, unit)
+end
+
+-- The new end is only known while the channel info is readable.
+function DotTracker:UNIT_SPELLCAST_CHANNEL_UPDATE()
+	if not self.channel then return end
+	local _, _, _, _, endMS = UnitChannelInfo("player")
+	if endMS == nil or issecretvalue(endMS) or type(endMS) ~= "number" then return end
+	if endMS / 1000 < self.channel.expiresAt then self:CutChannel(endMS / 1000, "pushed back") end
+end
+
+function DotTracker:UNIT_SPELLCAST_CHANNEL_STOP()
+	if not self.channel then return end
+	self:CutChannel(GetTime(), "stopped")
+	self.channel = nil
 end
 
 -- Party, raid and boss tokens repeat what the target, focus and plates report.
