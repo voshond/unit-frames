@@ -31,6 +31,9 @@ BUFF_EXTRAS = {
     "raid": ((1243,), (21562,), (1459,), (23028,), (1126,), (21849,), (14752,), (27681,), (976,), (27683,),
         (19740,), (19742,), (20217,), (25782,), (25894,), (25898,), (467,), (6673,), (19506,)),
 }
+# Execute abilities by family root (Execute, Hammer of Wrath, Shadow Word: Death, Shadowburn, Ferocious Bite,
+# Eviscerate); their ranks and helper damage spells come from the class-mask family.
+EXECUTE_ROOTS = {"WARRIOR": 5308, "PALADIN": 24239, "PRIEST": 401955, "WARLOCK": 17877, "DRUID": 22568, "ROGUE": 2098}
 TABLES = {
     "SpellEffect": {"ID", "SpellID", "DifficultyID", "Effect", "EffectAura", "EffectAuraPeriod", "EffectBasePointsF", "EffectTriggerSpell", "ImplicitTarget_0", "ImplicitTarget_1", "EffectPointsPerResource", "EffectBonusCoefficient", "BonusCoefficientFromAP", "EffectRealPointsPerLevel", "EffectMiscValue_0"},
     "SpellMisc": {"ID", "SpellID", "DifficultyID", "Attributes_0", "Attributes_1", "DurationIndex", "SchoolMask", "Speed", "LaunchDelay"},
@@ -109,9 +112,9 @@ def download(pin, source=None):
 def validate_download(name, build, headers):
     responses = re.split(r"(?=HTTP/\S+ \d{3})", headers)
     final = responses[-1]
-    expected = f'{name}.{build}.csv'
-    disposition = re.search(r"^content-disposition:\s*(.+)$", final, re.I | re.M)
-    if not disposition or f'filename="{expected}"' not in disposition[1]:
+    expected = f"{name}.{build}.csv"
+    filename = re.search(r"""^content-disposition:.*?\bfilename=["']?([^"';\s]+)""", final, re.I | re.M)
+    if not filename or filename[1] != expected:
         raise ValueError(f"{name}: server did not confirm the requested build {build}")
 
 
@@ -157,7 +160,7 @@ def write_cache(pin, compressed):
 def fixture_data(tables, pin):
     spells = {589, 2944, 14914, 15407, 755, 10, 172, 6222, 980, 1014, 1082, 2098, 1079, 1943, 1978, 139,
         774, 1058, 25299, 417057, 417068, 27813, 425268, 17, 10901, 8936, 436937, 408120, 408124, 408521,
-        408514, 974, 401859, 401877, 543, 7812, 10060, 14752}
+        408514, 974, 401859, 401877, 543, 7812, 10060, 14752, 5308, 20647, 20662, 22568, 1328618, 401955, 1309636}
     selected = {}
     for name, rows in tables.items():
         if name == "SpellDuration":
@@ -345,6 +348,33 @@ def compile_buffs(tables, pin, extras=BUFF_EXTRAS):
     return {**pin, "families": dict(sorted(families.items())), "raidInCombat": sorted(flagged & set(by_id))}
 
 
+def compile_executes(tables, roots=EXECUTE_ROOTS):
+    misc = default_rows(tables["SpellMisc"], "SpellID")
+    classes = default_rows(tables["SpellClassOptions"], "SpellID")
+    abilities = {int(row["Spell"]) for row in tables["SkillLineAbility"]}
+
+    def family(spell_id):
+        row = classes.get(spell_id, {})
+        masks = tuple(int(row.get(f"SpellClassMask_{index}", 0)) for index in range(4))
+        if not any(masks):
+            return (spell_id,)
+        return (int(row["SpellClassSet"]), *masks, int(misc[spell_id]["SchoolMask"]))
+
+    families = defaultdict(list)
+    for spell_id in sorted(abilities & set(misc)):
+        families[family(spell_id)].append(spell_id)
+    executes = {}
+    for cls, root in sorted(roots.items()):
+        if root not in abilities or root not in misc:
+            raise ValueError(f"execute root {root} is missing from the client data; review EXECUTE_ROOTS")
+        if CLASS_SETS.get(int(classes.get(root, {}).get("SpellClassSet", 0))) != cls:
+            raise ValueError(f"execute root {root} does not belong to {cls}; review EXECUTE_ROOTS")
+        members = families[family(root)]
+        for spell_id in members:
+            executes[spell_id] = {"class": cls, "family": min(members), "school": int(misc[spell_id]["SchoolMask"])}
+    return dict(sorted(executes.items()))
+
+
 def lua_buffs(report):
     lines = ["local _, ns = ...", "", "ns.BuffCatalog = {", f'\tbuild = "{report["build"]}",',
         f'\tinterface = {report["interface"]},', f'\tuiCommit = "{report["uiCommit"]}",', "\tfamilies = {"]
@@ -359,7 +389,7 @@ def lua_buffs(report):
     return "\n".join(lines + ["\t},", "}", ""])
 
 
-def lua_catalog(report):
+def lua_catalog(report, executes=None):
     lines = ["local _, ns = ...", "", "ns.DotCatalog = {", f'\tbuild = "{report["build"]}",',
         f'\tinterface = {report["interface"]},', f'\tuiCommit = "{report["uiCommit"]}",', "\tspells = {"]
     for spell in report["included"]:
@@ -375,6 +405,9 @@ def lua_catalog(report):
     lines.extend(["\t},", "\tfinishers = {"])
     for spell_id in report["finishers"]:
         lines.append(f"\t\t[{spell_id}] = true,")
+    lines.extend(["\t},", "\texecutes = {"])
+    for spell_id, spell in (executes or {}).items():
+        lines.append(f'\t\t[{spell_id}] = {{ class = "{spell["class"]}", family = {spell["family"]}, school = {spell["school"]} }},')
     return "\n".join(lines + ["\t},", "}", ""])
 
 
@@ -426,7 +459,8 @@ def main():
     report = compile_catalog(tables, pin)
     buffs = compile_buffs(tables, pin)
     audit = CACHE / pin["build"] / "catalog.json"
-    artifacts = {OUTPUT: lua_catalog(report), BUFF_OUTPUT: lua_buffs(buffs), FIXTURE: canonical(fixture_data(tables, pin))}
+    executes = compile_executes(tables)
+    artifacts = {OUTPUT: lua_catalog(report, executes), BUFF_OUTPUT: lua_buffs(buffs), FIXTURE: canonical(fixture_data(tables, pin))}
     if args.check:
         for path, expected in artifacts.items():
             if not path.exists() or path.read_text() != expected:
@@ -439,7 +473,7 @@ def main():
         for path, content in artifacts.items():
             path.write_text(content)
     audit.write_text(canonical({**report, "buffs": buffs["families"]}))
-    print(f'Forever {pin["build"]}: {len(report["included"])} DoT ranks, {len(report["excluded"])} exclusions, {len(buffs["families"])} buff families')
+    print(f'Forever {pin["build"]}: {len(report["included"])} DoT ranks, {len(report["excluded"])} exclusions, {len(buffs["families"])} buff families, {len(executes)} execute ranks')
 
 
 if __name__ == "__main__":

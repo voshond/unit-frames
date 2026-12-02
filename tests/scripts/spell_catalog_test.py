@@ -146,6 +146,32 @@ class SpellCatalogTests(unittest.TestCase):
         self.assertEqual(self.report, catalog.compile_catalog(reversed_tables, self.pin))
 
 
+class ExecuteCatalogTests(unittest.TestCase):
+    roots = {"WARRIOR": 5308, "DRUID": 22568, "PRIEST": 401955}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tables = json.loads(catalog.FIXTURE.read_text())["tables"]
+        cls.executes = catalog.compile_executes(cls.tables, cls.roots)
+
+    def test_ranks_and_helper_spells_join_their_roots_family(self):
+        self.assertEqual({5308: "WARRIOR", 20647: "WARRIOR", 20662: "WARRIOR", 22568: "DRUID", 1328618: "DRUID",
+            401955: "PRIEST", 1309636: "PRIEST"}, {spell_id: row["class"] for spell_id, row in self.executes.items()})
+        self.assertEqual({5308}, {row["family"] for row in self.executes.values() if row["class"] == "WARRIOR"})
+        self.assertEqual(32, self.executes[1309636]["school"])
+
+    def test_roots_must_exist_and_belong_to_their_class(self):
+        with self.assertRaisesRegex(ValueError, "missing from the client data"):
+            catalog.compile_executes(self.tables, {"WARRIOR": 9999999})
+        with self.assertRaisesRegex(ValueError, "does not belong to ROGUE"):
+            catalog.compile_executes(self.tables, {"ROGUE": 5308})
+
+    def test_lua_output_lists_executes(self):
+        output = catalog.lua_catalog({"build": "b", "interface": 1, "uiCommit": "c", "included": [], "builders": {},
+            "finishers": []}, self.executes)
+        self.assertIn('[20647] = { class = "WARRIOR", family = 5308, school = 1 },', output)
+
+
 class BuffCatalogTests(unittest.TestCase):
     extras = {"hot": ((408120,),), "proc": ((408514,), (401859, 401877)), "external": ((10060,),), "raid": ((14752,),)}
 
