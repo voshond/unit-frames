@@ -225,10 +225,9 @@ def compile_catalog(tables, pin):
         duration = durations.get(int(info["DurationIndex"]), {}) if info else {}
         record = {"id": spell_id, "name": names.get(spell_id, ""), "effects": [int(row["ID"]) for row in sorted(periodic, key=lambda row: int(row["ID"]))]}
         reason = None
+        channelled = bool(info) and (int(info["Attributes_1"]) & 0x44 != 0 or any(int(channel.get(key, 0)) for key in ("ChannelInterruptFlags_0", "ChannelInterruptFlags_1")))
         if not info:
             reason = "missing-spell-metadata"
-        elif int(info["Attributes_1"]) & 0x44 or any(int(channel.get(key, 0)) for key in ("ChannelInterruptFlags_0", "ChannelInterruptFlags_1")):
-            reason = "channel"
         elif int(info["Attributes_0"]) & 0x40:
             reason = "passive"
         elif spell_id not in abilities:
@@ -241,6 +240,8 @@ def compile_catalog(tables, pin):
             reason = "not-a-direct-enemy-debuff"
         elif int(duration.get("Duration", 0)) <= 0 or int(periodic[0]["EffectAuraPeriod"]) <= 0:
             reason = "missing-finite-duration-or-period"
+        if reason and channelled:
+            reason = "channel-" + reason
         if reason:
             excluded.append({**record, "reason": reason})
             continue
@@ -260,6 +261,7 @@ def compile_catalog(tables, pin):
             "pointsPerLevel": float(effect["EffectRealPointsPerLevel"]),
             "directPoints": direct,
             "projectile": float(info["Speed"]) > 0 or float(info["LaunchDelay"]) > 0,
+            "channel": channelled,
             "supercedes": sorted({int(row["SupercedesSpell"]) for row in abilities[spell_id]} - {0})})
     if not included:
         raise ValueError("no supported DoTs found")
@@ -367,6 +369,8 @@ def lua_catalog(report):
         for key in ("family", "school", "classMask", "durationMs", "maxDurationMs", "durationPerResourceMs", "periodMs", "aura", "basePoints", "pointsPerResource", "spellPowerCoefficient", "attackPowerCoefficient", "pointsPerLevel", "directPoints"):
             fields.append(f"{key} = {spell[key]:.12g}")
         fields.append("projectile = " + ("true" if spell["projectile"] else "false"))
+        if spell["channel"]:
+            fields.append("channel = true")
         fields.append("supercedes = { " + ", ".join(map(str, spell["supercedes"])) + " }")
         lines.append(f'\t\t[{spell["id"]}] = {{ ' + ", ".join(fields) + " },")
     lines.extend(["\t},", "\tbuilders = {"])

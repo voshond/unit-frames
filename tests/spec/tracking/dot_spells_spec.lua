@@ -19,7 +19,7 @@ describe("Generated DoT spell metadata #dots", function()
 		assert.equals(24, plague.duration)
 		assert.equals(2, fire.school)
 		assert.equals(2, fire.interval)
-		assert.is_nil(spells.Describe(15407))
+		assert.is_true(spells.Describe(15407).channel)
 		assert.is_nil(spells.Describe(139))
 	end)
 
