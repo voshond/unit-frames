@@ -380,14 +380,15 @@ oUF:AddElement("UF_Range", UpdateRange, EnableRange, DisableRange)
 
 --[[
 UF_PendingDamage: the player's DoT damage still to come on the unit
-(frame.UF_PendingDamage = the health bar's PendingDamage), from ns.DotTracker.
+(frame.UF_PendingDamage = the health bar's PendingDamage), from ns.DotTracker,
+with party members' DoTs (ns.DotParty) while the frame shares them.
 The tracker runs while any frame shows it and announces changes per mob;
 unit changes come through oUF's own full updates.
 ]]
 local function UpdatePendingDamage(self)
 	local pending, tracker = self.UF_PendingDamage, ns.DotTracker
 	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries,
-		pending:CountsCrits())
+		pending:CountsCrits(), pending:SharesWithParty())
 	pending.liveEntries = entries
 	pending:SetUnit(self.__unit)
 	pending:SetDots(entries, count, total)
@@ -397,6 +398,7 @@ local function EnablePendingDamage(self)
 	local pending = self.UF_PendingDamage
 	if not pending then return end
 	ns.DotTracker:Acquire(self)
+	if pending:SharesWithParty() then ns.DotParty:Acquire(self) end
 	ns.Events.RegisterCallback(self, "DotsChanged", function(_, key)
 		if self.UF_PendingDamage and key == ns.DotTracker:KeyFor(self.__unit) then UpdatePendingDamage(self) end
 	end)
@@ -406,7 +408,44 @@ end
 local function DisablePendingDamage(self)
 	ns.Events.UnregisterCallback(self, "DotsChanged")
 	ns.DotTracker:Release(self)
+	ns.DotParty:Release(self)
 	if self.UF_PendingDamage then self.UF_PendingDamage:SetDots(nil, 0, 0) end
 end
 
 oUF:AddElement("UF_PendingDamage", UpdatePendingDamage, EnablePendingDamage, DisablePendingDamage)
+
+--[[
+UF_ExecuteIcon: the player's execute ability while its hit would kill the
+target (frame.UF_ExecuteIcon = ExecuteIcon), from ns.ExecuteEstimate. The
+estimate runs while any frame shows it and announces changes; health and
+death redraw the probe.
+]]
+local EXECUTE_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS" }
+
+local function UpdateExecuteIcon(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	self.UF_ExecuteIcon:ShowLive(self.__unit)
+end
+
+local function EnableExecuteIcon(self, unit)
+	if not self.UF_ExecuteIcon or unit ~= "target" then return end
+	ns.ExecuteEstimate:Acquire(self)
+	for _, event in ipairs(EXECUTE_UNIT_EVENTS) do
+		self:RegisterEvent(event, UpdateExecuteIcon)
+	end
+	ns.Events.RegisterCallback(self, "ExecuteChanged", function()
+		if self.UF_ExecuteIcon then UpdateExecuteIcon(self) end
+	end)
+	return true
+end
+
+local function DisableExecuteIcon(self)
+	ns.Events.UnregisterCallback(self, "ExecuteChanged")
+	for _, event in ipairs(EXECUTE_UNIT_EVENTS) do
+		self:UnregisterEvent(event, UpdateExecuteIcon)
+	end
+	ns.ExecuteEstimate:Release(self)
+	if self.UF_ExecuteIcon then self.UF_ExecuteIcon:SetHit(nil) end
+end
+
+oUF:AddElement("UF_ExecuteIcon", UpdateExecuteIcon, EnableExecuteIcon, DisableExecuteIcon)

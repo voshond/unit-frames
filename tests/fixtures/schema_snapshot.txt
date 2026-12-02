@@ -2701,6 +2701,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -4319,9 +4322,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -5385,9 +5391,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -6098,6 +6107,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -7159,9 +7171,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -7949,9 +7964,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -8671,6 +8689,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -9446,6 +9467,14 @@ option classification.gap type="range" label="Gap to next icon" default=2 min=0 
 option classification.size type="range" label="Size" default=18 min=8 max=64 step=1 tooltip=#d4c36bb1
 option classification.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
 option classification.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
+option executeIcon type="group" label="Execute icon" defaults={}
+option executeIcon.enabled type="toggle" label="Enabled" default=false tooltip=#77c0f977
+option executeIcon.anchor type="select" label="Anchor" default="TOP" values=#264ec2f3 tooltip=#62138585
+option executeIcon.order type="range" label="Order" default=9 min=1 max=10 step=1 tooltip=#07604784
+option executeIcon.gap type="range" label="Gap to next icon" default=2 min=0 max=20 step=1
+option executeIcon.size type="range" label="Size" default=20 min=8 max=64 step=1 tooltip=#d4c36bb1
+option executeIcon.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
+option executeIcon.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
 option readyCheckIcon type="group" label="Ready check icon" defaults={anchor="TOP"}
 option readyCheckIcon.enabled type="toggle" label="Enabled" default=true
 option readyCheckIcon.anchor type="select" label="Anchor" default="CENTER" values=#264ec2f3 tooltip=#62138585
@@ -9743,6 +9772,13 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default executeIcon.anchor = "TOP"
+default executeIcon.enabled = false
+default executeIcon.gap = 2
+default executeIcon.offsetX = 0
+default executeIcon.offsetY = 0
+default executeIcon.order = 9
+default executeIcon.size = 20
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -9787,9 +9823,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = true
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -10560,6 +10599,13 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved executeIcon.anchor = "TOP"
+resolved executeIcon.enabled = false
+resolved executeIcon.gap = 2
+resolved executeIcon.offsetX = 0
+resolved executeIcon.offsetY = 0
+resolved executeIcon.order = 9
+resolved executeIcon.size = 20
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -10610,9 +10656,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = true
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -11147,6 +11196,7 @@ definition comboPoints.defaults = {}
 definition defaultPosition.point = "CENTER"
 definition defaultPosition.x = 280
 definition defaultPosition.y = -160
+definition executeIcon.defaults = {}
 definition label = "Target"
 definition portrait.defaults.enabled = true
 definition portrait.defaults.gap = 1
@@ -11339,6 +11389,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -12400,9 +12453,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -13196,9 +13252,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -13915,6 +13974,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -14977,9 +15039,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -15772,9 +15837,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -16492,6 +16560,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -17553,9 +17624,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -18349,9 +18423,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -18972,6 +19049,9 @@ option bar.pendingDamage.edgeColor type="color" label="Health end line colour" d
 option bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -19247,9 +19327,12 @@ default bar.pendingDamage.lethalIconSize = 16
 default bar.pendingDamage.lethalTint = false
 default bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default bar.pendingDamage.opacity = 0.75
+default bar.pendingDamage.party = false
+default bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default bar.pendingDamage.pattern = "stripes"
 default bar.pendingDamage.patternColor = {0,0,0}
 default bar.pendingDamage.patternOpacity = 0.35
+default bar.pendingDamage.procs = false
 default bar.pendingDamage.waitMode = "off"
 default bar.reverseFill = false
 default bar.segments.absorb.color = {1,1,1,0.5}
@@ -19491,9 +19574,12 @@ resolved bar.pendingDamage.lethalIconSize = 16
 resolved bar.pendingDamage.lethalTint = false
 resolved bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved bar.pendingDamage.opacity = 0.75
+resolved bar.pendingDamage.party = false
+resolved bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved bar.pendingDamage.pattern = "stripes"
 resolved bar.pendingDamage.patternColor = {0,0,0}
 resolved bar.pendingDamage.patternOpacity = 0.35
+resolved bar.pendingDamage.procs = false
 resolved bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved bar.pendingDamage.waitMode = "off"
 resolved bar.reverseFill = false
@@ -21239,6 +21325,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -22268,9 +22357,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -23036,9 +23128,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -23741,6 +23836,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -24798,9 +24896,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -25576,9 +25677,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false
@@ -26259,6 +26363,9 @@ option health.bar.pendingDamage.edgeColor type="color" label="Health end line co
 option health.bar.pendingDamage.edgeThickness type="range" label="Health end line thickness" default=2 min=1 max=10 step=1 hidden
 option health.bar.pendingDamage.waitMode type="select" label="Wait for a DoT's first tick" default="off" values=#739bfea6 tooltip=#194a2bcc hidden
 option health.bar.pendingDamage.countCrits type="toggle" label="Count crits" default=false tooltip=#a8169bb4 hidden
+option health.bar.pendingDamage.procs type="toggle" label="Procs and poisons" default=false tooltip=#640a9c8d hidden
+option health.bar.pendingDamage.party type="toggle" label="Share DoTs with party" default=false tooltip=#39c7cc17 hidden
+option health.bar.pendingDamage.partyColor type="color" label="Party DoT colour" default={0.3,0.85,1,0.75} hidden
 option health.bar.pendingDamage.lethalTint type="toggle" label="Tint the bar when lethal" default=false hidden
 option health.bar.pendingDamage.lethalTintColor type="color" label="Lethal tint" default={1,0.1,0.1,0.35} hidden
 option health.bar.pendingDamage.lethalIcon type="toggle" label="Kill icon" default=true tooltip=#713e7728 hidden
@@ -27290,9 +27397,12 @@ default health.bar.pendingDamage.lethalIconSize = 16
 default health.bar.pendingDamage.lethalTint = false
 default health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 default health.bar.pendingDamage.opacity = 0.75
+default health.bar.pendingDamage.party = false
+default health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 default health.bar.pendingDamage.pattern = "stripes"
 default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
+default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
@@ -28057,9 +28167,12 @@ resolved health.bar.pendingDamage.lethalIconSize = 16
 resolved health.bar.pendingDamage.lethalTint = false
 resolved health.bar.pendingDamage.lethalTintColor = {1,0.1,0.1,0.35}
 resolved health.bar.pendingDamage.opacity = 0.75
+resolved health.bar.pendingDamage.party = false
+resolved health.bar.pendingDamage.partyColor = {0.3,0.85,1,0.75}
 resolved health.bar.pendingDamage.pattern = "stripes"
 resolved health.bar.pendingDamage.patternColor = {0,0,0}
 resolved health.bar.pendingDamage.patternOpacity = 0.35
+resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
 resolved health.bar.reverseFill = false

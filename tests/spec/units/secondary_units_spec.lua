@@ -91,7 +91,7 @@ describe("Target, focus and their targets", function()
 
 	-- Each frame keeps its own combo point row (combo_points_spec #copy) and
 	-- threat glow (threat_spec #copy).
-	local KEPT = { comboPoints = true, threat = true }
+	local KEPT = { comboPoints = true, threat = true, executeIcon = true }
 
 	local function AssertCopied(frame, source)
 		local function Compare(schema, actual, expected)

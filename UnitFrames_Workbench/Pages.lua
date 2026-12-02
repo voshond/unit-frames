@@ -11,7 +11,7 @@ local FEATURES = {
 local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Tracked friendly buffs", privateAuras = "Private auras",
 	blizzardAuras = "Blizzard buffs & debuffs" }
 local STATES = { range = true, hover = true, dead = true, offline = true, resting = true, restingIcon = true, readyCheck = true, readyCheckIcon = true,
-	raidTarget = true, pvp = true, classification = true, indicators = true }
+	raidTarget = true, pvp = true, classification = true, executeIcon = true, indicators = true }
 local LABELS = { spark = "Fill-edge highlight", range = "Fade out-of-range frames", hover = "Mouseover highlight", segments = "Shields and healing overlays",
 	castbar = "Cast bar", copyPlayerSettings = "Copy player style" }
 
@@ -77,7 +77,7 @@ local function Location(entry, path)
 	end
 	if STATES[root] then
 		local section = root == "readyCheckIcon" and "readyCheck" or root == "restingIcon" and "resting" or root
-		local names = { dead = "Dead & ghost", offline = "Offline", readyCheck = "Ready check tints & icon", resting = "Resting border & icon", raidTarget = "Raid marker", pvp = "PvP flag", classification = "Elite & rare" }
+		local names = { dead = "Dead & ghost", offline = "Offline", readyCheck = "Ready check tints & icon", resting = "Resting border & icon", raidTarget = "Raid marker", pvp = "PvP flag", classification = "Elite & rare", executeIcon = "Execute icon" }
 		return "states", "Indicators & states", section, names[section] or LABELS[section] or section
 	end
 	for _, feature in ipairs(FEATURES) do

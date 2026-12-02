@@ -126,7 +126,11 @@ Drivers.frame = {
 	-- The spell check is read when the element is enabled (events or polling).
 	-- The health bar's pending DoT damage (ns.DotTracker); health feeds it too.
 	{ key = "pendingDamage", element = "UF_PendingDamage",
-		bind = function(uf) return Drivers.PendingDamage(uf) end,
+		-- Sharing with the party is acquired on enable.
+		bind = function(uf)
+			local pending = Drivers.PendingDamage(uf)
+			return pending, pending and { party = pending:SharesWithParty() }
+		end,
 		sample = function(uf, v)
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowSample(v) end
@@ -336,6 +340,14 @@ Drivers.parts.classification = {
 	bind = function(icon) return icon end,
 	sample = function(icon, v) icon:SetClassification(v.isPlayer == false and v.classification or nil) end,
 	live = function(icon, unit) icon:SetClassification(Drivers.Classification(unit)) end,
+}
+
+-- The estimate is the target's (ns.ExecuteEstimate); health only reaches the probe.
+Drivers.parts.executeIcon = {
+	element = "UF_ExecuteIcon",
+	bind = function(icon) return icon end,
+	sample = function(icon, v) icon:ShowSample(v) end,
+	live = function(icon, unit) icon:ShowLive(unit) end,
 }
 
 -- Resting is plain player state (IsResting); oUF enables it for the player only.

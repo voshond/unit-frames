@@ -3,7 +3,7 @@ local Backdrop, TextBar = ns.Components.Backdrop, ns.Components.TextBar
 local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, ns.Components.Auras
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
-local RestingIcon = ns.Components.RestingIcon
+local RestingIcon, ExecuteIcon = ns.Components.RestingIcon, ns.Components.ExecuteIcon
 local CategoryAuras = ns.Components.CategoryAuras
 
 --[[
@@ -20,6 +20,8 @@ Optional extras:
   raidTarget  raid marker on a border, the centre or inside the portrait
   pvp       the unit's PvP flag, placed like the raid marker
   classification  elite, rare or boss marker, placed like the raid marker
+  executeIcon  the player's execute ability while its hit would kill the
+            unit (target), placed like the raid marker
   restingIcon  the player's resting zZz, placed like the raid marker
   readyCheckIcon  ready check mark, driven with the ready check tints
   categoryAuras  crowd control and defensive auras over the portrait or
@@ -50,7 +52,7 @@ spec:
               options   extra row options (schema entries), e.g. health colour mode
             }
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
-  restingIcon, readyCheckIcon, categoryAuras
+  executeIcon, restingIcon, readyCheckIcon, categoryAuras
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
             auras also take cancelBuffs and clickThrough; auraBar takes
             collapsible: the row can lend its space to the health bar;
@@ -194,6 +196,9 @@ UnitFrame.PARTS = {
 	{ key = "classification", label = "Elite / rare icon", stack = true,
 		schema = function() return Classification.schema end,
 		create = function(frame, _, native, config) return Classification:New(frame, config, { nativeLayout = native }) end },
+	{ key = "executeIcon", label = "Execute icon", stack = true,
+		schema = function() return ExecuteIcon.schema end,
+		create = function(frame, _, native, config) return ExecuteIcon:New(frame, config, { nativeLayout = native }) end },
 	{ key = "restingIcon", label = "Resting icon", stack = true,
 		schema = function() return RestingIcon.schema end,
 		create = function(frame, _, native, config) return RestingIcon:New(frame, config, { nativeLayout = native }) end },
