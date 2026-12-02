@@ -3,6 +3,7 @@ local Mock = Helpers.Mock
 
 -- DoesItDie's special mechanics, on the Forever spell IDs they use.
 local LACERATE, HUNTER_LACERATE, SCORPID_POISON = 414644, 24118, 24583
+local GARROTE, HEMORRHAGE = 703, 16511
 
 describe("DoT tracker mechanics #dots", function()
 	local ns, tracker, log, casts
@@ -22,6 +23,8 @@ describe("DoT tracker mechanics #dots", function()
 		Define(LACERATE, LACERATE, 1, 50, 15, 3)
 		Define(HUNTER_LACERATE, HUNTER_LACERATE, 1, 70, 21, 3)
 		Define(SCORPID_POISON, SCORPID_POISON, 8, 10, 10, 2)
+		Define(GARROTE, GARROTE, 1, 60, 18, 3)
+		Mock.spells[HEMORRHAGE] = { name = "Hemorrhage", description = "" }
 		Mock.guids.target = "mob"
 		log, casts = {}, 0
 		tracker:SetTrace(function(message) log[#log + 1] = string.format("%.2f %s", Mock.time, message) end)
@@ -106,6 +109,35 @@ describe("DoT tracker mechanics #dots", function()
 			Mock.unknownSpells[LACERATE] = true
 			Cast(LACERATE)
 			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+	end)
+
+	describe("Hemorrhage", function()
+		it("raises Garrote's ticks inside its window and learns the plain tick", function()
+			Learn(GARROTE, 10); Cast(GARROTE)
+			assert.equals("60 dmg from 1 DoT(s)", Marker())
+			Advance(1); Cast(HEMORRHAGE)
+			-- ticks at 3 to 15 s land inside its 15 s, the one at 18 s does not
+			assert.equals("68 dmg from 1 DoT(s)", Marker())
+			Advance(2); Hit(12)
+			assert.equals(10.4, tracker.ticks[GARROTE])
+			Advance(15); Hit(10)
+			assert.equals("0 dmg from 1 DoT(s)", Marker())
+			assert.is_nil(tracker.amps.mob)
+			Advance(1)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+
+		it("drops a dodged Hemorrhage", function()
+			Learn(GARROTE, 10); Cast(GARROTE); Advance(1)
+			Cast(HEMORRHAGE); Advance(0.05); Avoid("DODGE")
+			assert.equals("60 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("keeps a landed Hemorrhage through a later dodge", function()
+			Learn(GARROTE, 10); Cast(GARROTE); Advance(1)
+			Cast(HEMORRHAGE); Advance(0.05); Hit(145); Advance(0.1); Avoid("DODGE")
+			assert.equals("68 dmg from 1 DoT(s)", Marker())
 		end)
 	end)
 end)

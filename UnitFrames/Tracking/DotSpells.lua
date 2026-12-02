@@ -8,6 +8,12 @@ local AGONY_SHAPE = { 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5 }
 -- hunter pet's Scorpid Poison. Hunter Lacerate (24118) refreshes instead.
 local STACK_CAPS = { [414644] = 5, [24583] = 5 }
 
+-- Debuffs that raise some of the player's DoTs on the same mob: Hemorrhage
+-- (aura 271, damage taken from the caster) on Garrote and Rupture.
+local AMPLIFIERS = {
+	[16511] = { bonus = 0.15, seconds = 15, families = { [703] = true, [1943] = true } },
+}
+
 function DotSpells.IsCompatible()
 	local version, build, _, interface = GetBuildInfo()
 	return version .. "." .. build == ns.DotCatalog.build and interface == ns.DotCatalog.interface
@@ -21,6 +27,11 @@ end
 function DotSpells.AwardedComboPoints(spellID)
 	if issecretvalue(spellID) then return nil end
 	return ns.DotCatalog.builders[spellID]
+end
+
+function DotSpells.Amplifier(spellID)
+	if issecretvalue(spellID) then return nil end
+	return AMPLIFIERS[spellID]
 end
 
 function DotSpells.Describe(spellID, comboPoints)
