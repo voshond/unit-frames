@@ -4,6 +4,7 @@ local Mock = Helpers.Mock
 -- DoesItDie's special mechanics, on the Forever spell IDs they use.
 local LACERATE, HUNTER_LACERATE, SCORPID_POISON = 414644, 24118, 24583
 local GARROTE, HEMORRHAGE = 703, 16511
+local PLACE_TRAP, IMMOLATION_TRAP, NATURES_GRASP, ROOTS = 13795, 13797, 16689, 339
 
 describe("DoT tracker mechanics #dots", function()
 	local ns, tracker, log, casts
@@ -25,6 +26,10 @@ describe("DoT tracker mechanics #dots", function()
 		Define(SCORPID_POISON, SCORPID_POISON, 8, 10, 10, 2)
 		Define(GARROTE, GARROTE, 1, 60, 18, 3)
 		Mock.spells[HEMORRHAGE] = { name = "Hemorrhage", description = "" }
+		Define(IMMOLATION_TRAP, IMMOLATION_TRAP, 4, 105, 15, 3)
+		Define(ROOTS, ROOTS, 8, 20, 12, 3)
+		Mock.spells[PLACE_TRAP] = { name = "Immolation Trap", description = "" }
+		Mock.spells[NATURES_GRASP] = { name = "Nature's Grasp", description = "" }
 		Mock.guids.target = "mob"
 		log, casts = {}, 0
 		tracker:SetTrace(function(message) log[#log + 1] = string.format("%.2f %s", Mock.time, message) end)
@@ -185,6 +190,49 @@ describe("DoT tracker mechanics #dots", function()
 			Learn(GARROTE, 10); Cast(GARROTE); Advance(3); Hit(10)
 			tracker:ResetLearned()
 			assert.same({}, tracker.crits)
+		end)
+	end)
+
+	describe("armed DoTs", function()
+		local function MeleeOnPlayer() Mock.FireEvent("UNIT_COMBAT", "player", "WOUND", "", 30, 1) end
+
+		it("puts Immolation Trap on the mob whose Fire tick sets it off", function()
+			Cast(PLACE_TRAP)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			Advance(10); Hit(21, 4)
+			assert.equals("84 dmg from 1 DoT(s)", Marker())
+			assert.is_nil(tracker.armed)
+			Advance(3); Hit(21, 4)
+			assert.equals("63 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("springs only on a Fire hit of the learned size", function()
+			Learn(IMMOLATION_TRAP, 21); Cast(PLACE_TRAP); Advance(5)
+			Hit(60, 4); Hit(21, 8)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			Hit(22, 4)
+			assert.equals("88 dmg from 1 DoT(s)", Marker())
+		end)
+
+		it("forgets a trap nobody walked into", function()
+			Cast(PLACE_TRAP); Advance(61); Hit(21, 4)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			assert.is_nil(tracker.armed)
+		end)
+
+		it("confirms Nature's Grasp on a Nature tick one interval after a melee hit on the player", function()
+			Cast(NATURES_GRASP); Advance(2)
+			Hit(5, 8)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			MeleeOnPlayer(); Advance(3); Hit(5, 8)
+			assert.equals("15 dmg from 1 DoT(s)", Marker())
+			assert.is_true(Mock.registeredEvents.UNIT_COMBAT)
+		end)
+
+		it("drops Nature's Grasp when its roots never tick", function()
+			Cast(NATURES_GRASP); MeleeOnPlayer(); Advance(4.5); Hit(5, 8)
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+			assert.is_nil(tracker.armed)
 		end)
 	end)
 end)

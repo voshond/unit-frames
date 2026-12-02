@@ -8,6 +8,23 @@ local AGONY_SHAPE = { 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5 }
 -- hunter pet's Scorpid Poison. Hunter Lacerate (24118) refreshes instead.
 local STACK_CAPS = { [414644] = 5, [24583] = 5 }
 
+-- Spells that arm a DoT instead of casting it: the trap or the buff puts it
+-- on whichever mob sets it off. Values: the DoT rank it applies, how long the
+-- arming lasts and, for Nature's Grasp, that a melee hit on the player fires it.
+local TRAP_SECONDS, GRASP_SECONDS = 60, 45
+local ARMING = {
+	[13795] = { dot = 13797, seconds = TRAP_SECONDS }, [14302] = { dot = 14298, seconds = TRAP_SECONDS },
+	[14303] = { dot = 14299, seconds = TRAP_SECONDS }, [14304] = { dot = 14300, seconds = TRAP_SECONDS },
+	[14305] = { dot = 14301, seconds = TRAP_SECONDS },
+	-- Nature's Grasp casts the matching Entangling Roots rank (19975-19970, same points and duration).
+	[16689] = { dot = 339, seconds = GRASP_SECONDS, melee = true },
+	[16810] = { dot = 1062, seconds = GRASP_SECONDS, melee = true },
+	[16811] = { dot = 5195, seconds = GRASP_SECONDS, melee = true },
+	[16812] = { dot = 5196, seconds = GRASP_SECONDS, melee = true },
+	[16813] = { dot = 9852, seconds = GRASP_SECONDS, melee = true },
+	[17329] = { dot = 9853, seconds = GRASP_SECONDS, melee = true },
+}
+
 -- Debuffs that raise some of the player's DoTs on the same mob: Hemorrhage
 -- (aura 271, damage taken from the caster) on Garrote and Rupture.
 local AMPLIFIERS = {
@@ -27,6 +44,11 @@ end
 function DotSpells.AwardedComboPoints(spellID)
 	if issecretvalue(spellID) then return nil end
 	return ns.DotCatalog.builders[spellID]
+end
+
+function DotSpells.Arming(spellID)
+	if issecretvalue(spellID) then return nil end
+	return ARMING[spellID]
 end
 
 function DotSpells.Amplifier(spellID)
