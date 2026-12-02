@@ -124,13 +124,13 @@ local function PaletteColor(name)
 	return PALETTE[index]
 end
 
-local function EntryColor(cfg, entry)
+function PendingDamage.EntryColor(cfg, entry)
 	if cfg.colorMode == "single" then return Util.UnpackColor(cfg.color) end
 	local rgb = cfg.colorMode == "school" and (PendingDamage.SCHOOL_COLORS[entry.school] or WHITE) or PaletteColor(entry.name)
 	return rgb[1], rgb[2], rgb[3], cfg.opacity
 end
 
-local function Switch(parent)
+function PendingDamage.Switch(parent)
 	local switch = CreateFrame("StatusBar", nil, parent)
 	switch:SetStatusBarTexture(SWITCH_TEXTURE)
 	switch:SetStatusBarColor(0, 0, 0, 0)
@@ -144,7 +144,7 @@ local function Lethal(parent, artwork)
 	local gate = CreateFrame("Frame", nil, parent)
 	gate:SetClipsChildren(true)
 	gate:Hide()
-	local probe = Switch(gate)
+	local probe = PendingDamage.Switch(gate)
 	probe:SetPoint("TOPRIGHT", gate, "TOPRIGHT")
 	probe:SetPoint("BOTTOMRIGHT", gate, "BOTTOMRIGHT")
 	probe:SetWidth(PROBE_LENGTH)
@@ -155,7 +155,7 @@ local function Lethal(parent, artwork)
 	return { gate = gate, probe = probe, texture = texture }
 end
 
-local function SetValue(statusBar, value, interpolation)
+function PendingDamage.SetValue(statusBar, value, interpolation)
 	if interpolation then statusBar:SetValue(value, interpolation) else statusBar:SetValue(value) end
 end
 
@@ -173,7 +173,7 @@ function PendingDamage:Build()
 	if self.segments then return end
 	self.segments = {}
 	for index = 1, PendingDamage.MAX_SEGMENTS do
-		local segment = { bar = Switch(self.holder) }
+		local segment = { bar = PendingDamage.Switch(self.holder) }
 		segment.pattern = segment.bar:CreateTexture(nil, "OVERLAY")
 		segment.pattern:SetTexture(STRIPES, "REPEAT", "REPEAT")
 		segment.pattern:SetHorizTile(true)
@@ -302,9 +302,9 @@ function PendingDamage:Draw()
 					for rest = max + 1, count do value = value + entries[rest].damage end
 				end
 			end
-			segment.bar:SetStatusBarColor(EntryColor(cfg, entries[index]))
+			segment.bar:SetStatusBarColor(PendingDamage.EntryColor(cfg, entries[index]))
 		end
-		SetValue(segment.bar, value, interpolation)
+		PendingDamage.SetValue(segment.bar, value, interpolation)
 		segment.divider:SetShown(cfg.dividers and not single and index < used)
 	end
 	if used > 0 and cfg.edge then
