@@ -31,6 +31,7 @@ Mock.Extend("UnitFrames", {
 		end
 		_G.C_NamePlate = {
 			GetNamePlateForUnit = function(unit)
+				if unit:find(".target") then error("Compound unit tokens are not allowed for this call", 2) end
 				local token = Mock.plates[unit]
 				return token and Frame(token) or nil
 			end,

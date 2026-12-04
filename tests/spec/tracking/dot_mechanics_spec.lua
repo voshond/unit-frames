@@ -113,6 +113,12 @@ describe("DoT tracker mechanics #dots", function()
 			assert.equals("10 dmg from 1 DoT(s)", Marker("other"))
 		end)
 
+		it("skips the pet's target while its GUID is secret", function()
+			Mock.guids.pettarget = Mock.Secret("Creature-0-1")
+			Learn(SCORPID_POISON, 2); Cast(SCORPID_POISON, "pet")
+			assert.equals("0 dmg from 0 DoT(s)", Marker())
+		end)
+
 		it("still ignores spells the player does not know", function()
 			Mock.unknownSpells[LACERATE] = true
 			Cast(LACERATE)
