@@ -82,8 +82,10 @@ local function PlateToken(plate)
 	return token
 end
 
+-- GetNamePlateForUnit rejects compound tokens (pettarget, targettarget).
 local function PlateTokenFor(unit)
 	if unit:find("^nameplate%d+$") then return unit end
+	if unit:find(".target") then return nil end
 	return PlateToken(C_NamePlate.GetNamePlateForUnit(unit))
 end
 
