@@ -23,6 +23,10 @@ apply function plus the paths it skipped; apply then cannot fail. The core
 "style" kind holds the theme and every unit's overrides; companions add
 their own style data to it with RegisterStyleSection(key, { export, prepare }).
 The "all" kind bundles every other kind in one string.
+
+Any string can also carry frame positions (Export with { positions = true }):
+the active Edit Mode layout's position of every frame, outside the kind data.
+Importing writes them into the active layout of the importing profile.
 ]]
 local Profiles = { kinds = {}, kindOrder = {}, sections = {}, sectionOrder = {} }
 ns.Profiles = Profiles
@@ -135,11 +139,13 @@ function Profiles:IsSupported()
 	return ns.Caps.encoding
 end
 
-function Profiles:Export(kindKey)
+-- options.positions: include the active layout's frame positions.
+function Profiles:Export(kindKey, options)
 	local kind = self.kinds[kindKey or "style"]
 	assert(kind, "Profiles: unknown kind " .. tostring(kindKey))
 	if not ns.Caps.encoding then return nil, "This client can't encode profile strings." end
 	local payload = { addon = "UnitFrames", kind = kindKey or "style", version = ns.version, data = kind.export() }
+	if options and options.positions then payload.positions = ns.EditMode:GetLayoutPositions() end
 	local E = C_EncodingUtil
 	local compressed = E.CompressString(E.SerializeCBOR(payload), Enum.CompressionMethod.Deflate,
 		Enum.CompressionLevel.OptimizeForSize)
@@ -178,10 +184,36 @@ function Profiles:Prepare(kindKey, data)
 	return kind.prepare(data)
 end
 
+local POINTS = { CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
+	TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true }
+
+local function Offset(value)
+	return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
+
+-- The positions of frames registered here with a valid anchor, plus the
+-- skipped paths added to `dropped`.
+local function PreparePositions(data, dropped)
+	local positions = {}
+	if type(data) ~= "table" then
+		dropped[#dropped + 1] = "positions"
+		return positions
+	end
+	for key, pos in pairs(data) do
+		if ns.EditMode.frames[key] and type(pos) == "table" and POINTS[pos.point] and Offset(pos.x) and Offset(pos.y) then
+			positions[key] = { point = pos.point, x = pos.x, y = pos.y }
+		else
+			dropped[#dropped + 1] = "positions." .. tostring(key)
+		end
+	end
+	return positions
+end
+
 --[[
 Imports a string. With `profileName` (different from the active profile) the
 data goes into a new profile, created and made active; otherwise it replaces
-the active profile's data. Positions are never imported.
+the active profile's data. Positions the string carries go into the active
+Edit Mode layout; without them the profile keeps its own.
 Returns true, the skipped paths and the kind's label, or false and a reason;
 nothing is written when it fails.
 ]]
@@ -192,13 +224,16 @@ function Profiles:Import(text, profileName)
 	if not kind then return false, "This string holds data this setup can't import (" .. payload.kind .. ")." end
 	local apply, dropped = kind.prepare(payload.data)
 	if not apply then return false, dropped end
+	dropped = dropped or {}
+	local positions = payload.positions ~= nil and PreparePositions(payload.positions, dropped)
 	if profileName and strtrim(profileName) ~= "" and strtrim(profileName) ~= self:GetCurrent() then
 		if kind.perProfile == false then return false, kind.label .. " aren't stored per profile." end
 		local ok, created = self:Create(profileName)
 		if not ok then return false, created end
 	end
 	apply()
-	return true, dropped or {}, kind.label
+	if positions then ns.EditMode:SetLayoutPositions(positions) end
+	return true, dropped, kind.label
 end
 
 -- The style kind ------------------------------------------------------------------

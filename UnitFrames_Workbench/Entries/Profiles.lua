@@ -7,7 +7,8 @@ local Profiles = UF.Profiles
 Profiles: the settings column manages AceDB profiles (switch, new, copy,
 delete, reset); the stage shares them as strings (Core/Profiles.lua).
 Profile operations change style only: the active profile keeps its Edit
-Mode positions, and strings never carry them.
+Mode positions. Strings carry the active layout's positions only when
+"Include frame positions" is ticked.
 ]]
 
 -- Unsaved form state of the settings column; deleting and resetting stay
@@ -18,6 +19,9 @@ local function ResetEditor()
 	editor.newName, editor.copyFrom, editor.deleteName, editor.unlocked = "", nil, nil, false
 end
 ResetEditor()
+
+-- Whether exports include frame positions; kept for the session.
+local includePositions = false
 
 local function Others()
 	local values, current = {}, Profiles:GetCurrent()
@@ -124,7 +128,7 @@ end
 
 local NOTE = "Share profiles as text. A style string holds the global theme, every unit frame's style and, with"
 	.. " ClickGrid loaded, its panel and bar styles. Click bindings import into your current specialization."
-	.. " All settings combines both. Frame positions are never included."
+	.. " All settings combines both. Frame positions are only included when ticked."
 local MAX_LISTED = 6
 
 local function Summary(dropped)
@@ -177,6 +181,14 @@ local function CreateStage(stage)
 			.. " of the active profile in the box below, ready to copy.", function() handle:Export(key) end)
 		button:SetEnabled(Profiles:IsSupported())
 	end
+	local positionsCheck = W.Checkbox:New(row, { label = "Include frame positions",
+		tooltip = "Exported strings also hold the position of every frame in the current Edit Mode layout."
+			.. " Importing such a string moves the frames in your current layout.",
+		onChange = function(value) includePositions = value end })
+	positionsCheck:SetWidth(160)
+	positionsCheck:SetPoint("TOPLEFT", previous, "TOPRIGHT", 10, -1)
+	positionsCheck:SetValue(includePositions)
+	handle.positionsCheck = positionsCheck
 
 	-- The string box: Blizzard's multi-line scrolling edit box.
 	local panel = CreateFrame("Frame", nil, frame, "BackdropTemplate")
@@ -194,7 +206,8 @@ local function CreateStage(stage)
 	handle.box = box
 
 	local nameBox = W.EditBox:New(frame, { label = "Import as a new profile (empty: replace the active profile)",
-		tooltip = "Name for a new profile to import a style string into. It starts with the current frame positions." })
+		tooltip = "Name for a new profile to import a style string into. It starts with the current frame positions,"
+			.. " or the string's positions when it has them." })
 	nameBox:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -6)
 	nameBox:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, -6)
 	nameBox:SetValue("")
@@ -233,7 +246,7 @@ local function CreateStage(stage)
 	end
 
 	function handle:Export(kind)
-		local text, reason = Profiles:Export(kind)
+		local text, reason = Profiles:Export(kind, { positions = includePositions })
 		if not text then return self:SetMessage(reason, true) end
 		box:SetText(text)
 		box:SetFocus()
@@ -261,6 +274,7 @@ local function CreateStage(stage)
 
 	function handle:Release()
 		for _, button in ipairs(self.buttons) do button:Release() end
+		positionsCheck:Release()
 		box:ClearFocus()
 		frame:Hide()
 	end

@@ -135,6 +135,49 @@ describe("Profiles #profiles", function()
 		assert.equals(12, y)
 	end)
 
+	it("exports the active layout's positions only when asked", function()
+		ns.EditMode.layout = "Healer"
+		ns.Config:SetPosition("Healer", "player", "TOPLEFT", 40, -50)
+		ns.Config:SetPosition("DPS", "player", "CENTER", 1, 1)
+		assert.is_nil(Profiles:Decode(Profiles:Export()).positions)
+		local text = Profiles:Export("style", { positions = true })
+		local positions = Profiles:Decode(text).positions
+		assert.same({ point = "TOPLEFT", x = 40, y = -50 }, positions.player)
+		assert.same(ns.Units.definitions.target.defaultPosition, positions.target, "unmoved frames export their default")
+
+		ns.EditMode.layout = "Tank"
+		local ok, dropped = Profiles:Import(text)
+		assert.is_true(ok)
+		assert.same({}, dropped)
+		assert.same({ point = "TOPLEFT", x = 40, y = -50 }, ns.Config:GetPosition("Tank", "player"))
+		assert.equals(1, ns.Config:GetPosition("DPS", "player").x, "other layouts stay")
+		local point, _, _, x, y = ns.Units.frames.player:GetPoint(1)
+		assert.equals("TOPLEFT", point)
+		assert.equals(40, x)
+		assert.equals(-50, y)
+	end)
+
+	it("imports positions into a new profile and skips invalid ones", function()
+		ns.Config:SetPosition(nil, "player", "CENTER", 5, 6)
+		local ok, dropped = Profiles:Import(Encode({ addon = "UnitFrames", kind = "style", data = {}, positions = {
+			player = { point = "BOTTOM", x = 7, y = 8 },
+			target = { point = "MIDDLE", x = 0, y = 0 },
+			focus = { point = "CENTER", x = "far", y = 0 },
+			pet = { point = "CENTER", x = 0 / 0, y = 0 },
+			raid40 = { point = "CENTER", x = 0, y = 0 },
+		} }), "Moved")
+		assert.is_true(ok)
+		table.sort(dropped)
+		assert.same({ "positions.focus", "positions.pet", "positions.raid40", "positions.target" }, dropped)
+		assert.same({ point = "BOTTOM", x = 7, y = 8 }, ns.Config:GetPosition(nil, "player"))
+		assert.is_true(Profiles:Switch(CHAR))
+		assert.equals(5, ns.Config:GetPosition(nil, "player").x, "the old profile keeps its positions")
+
+		ok, dropped = Profiles:Import(Encode({ addon = "UnitFrames", kind = "style", data = {}, positions = "x" }))
+		assert.is_true(ok)
+		assert.same({ "positions" }, dropped)
+	end)
+
 	it("reports clients without the encoding API", function()
 		ns.Caps.encoding = false
 		assert.is_nil((Profiles:Export()))
@@ -182,6 +225,15 @@ describe("Profiles Workbench entry #profiles", function()
 		assert.is_true(relative ~= handle.frame)
 		assert.equals("Export style", handle.buttons[1].text:GetText())
 		assert.equals(handle.nameBox, handle.buttons[2], "no all settings export with a single kind")
+	end)
+
+	it("includes positions in exports while the box is ticked", function()
+		ns.Config:SetPosition(nil, "player", "CENTER", 12, 34)
+		handle:Export("style")
+		assert.is_nil(ns.Profiles:Decode(handle.box:GetInputText()).positions)
+		handle.positionsCheck.frame:GetScript("OnClick")()
+		handle:Export("style")
+		assert.equals(12, ns.Profiles:Decode(handle.box:GetInputText()).positions.player.x)
 	end)
 
 	it("reports bad strings without changing anything", function()

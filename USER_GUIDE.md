@@ -178,8 +178,10 @@ The preview area shares profiles as text. **Export style** puts a string in
 the box (press Ctrl+C to copy it). It holds the global theme, every unit
 frame's style and, with ClickGrid loaded, its panel and bar styles. Paste a
 string and press **Import** to replace the active profile's style, or enter a
-name first to import it as a new profile. Positions are never exported or
-imported. Damaged or foreign strings change nothing; settings this version
+name first to import it as a new profile. Tick **Include frame positions**
+to add where every frame sits in your current Edit Mode layout. Importing such
+a string moves the frames in your current layout; strings without positions
+leave them where they are. Damaged or foreign strings change nothing; settings this version
 doesn't know, or with invalid values, are skipped and listed.
 
 **Export ClickGrid click bindings** is a separate string. Importing it replaces
