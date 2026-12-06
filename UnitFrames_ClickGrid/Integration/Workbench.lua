@@ -154,12 +154,22 @@ function CG:RegisterBindingEntry(wb)
 		{ key = "modifier", type = "select", label = "Modifiers", default = "none", values = B.modifierValues },
 		{ key = "friendly", type = "group", label = "Friendly unit", schema = ReactionSchema("friendly") },
 		{ key = "hostile", type = "group", label = "Hostile unit", schema = ReactionSchema("hostile") },
-		{ key = "smart", type = "group", label = "Smart resurrect", schema = B.smartSchema },
 	}
+	-- Smart casts are per specialization like the grid, not per grid cell.
+	local smart = {}
+	for _, feature in ipairs(B.SMART) do
+		schema[#schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = feature.schema }
+		smart[feature.key] = true
+	end
+	local function SmartPath(path)
+		local feature, field = path:match("^(%w+)%.(.+)$")
+		if smart[feature] then return feature, field end
+	end
 	local function Selected()
 		local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
 		local selected = UF.Util.Copy(all["button" .. editor.button][editor.modifier])
-		selected.button, selected.modifier, selected.smart = editor.button, editor.modifier, all.smart
+		selected.button, selected.modifier = editor.button, editor.modifier
+		for key in pairs(smart) do selected[key] = all[key] end
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
 			local choice = selected[reaction]
 			choice.drop = { action = choice.action, spell = choice.action == "spell" and choice.spell or nil,
@@ -173,7 +183,7 @@ function CG:RegisterBindingEntry(wb)
 	}
 	-- The grid fills the stage: column widths and row heights follow it, between
 	-- these bounds; the stage scale only zooms the content.
-	local FONT_SIZE, NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP = 10, 54, 16, 84, 3
+	local FONT_SIZE, NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP = 10, 66, 16, 84, 3
 	local MIN_WIDTH, MIN_HEIGHT, MAX_HEIGHT = 64, 30, 52
 	local function Font() return UF.Media:GetFontObject(UF.Config:GetTheme().font, FONT_SIZE) end
 	wb:Register({ id = "clickgrid.bindings", name = "Click spells", category = "Party & raid (ClickGrid)", fillStage = true,
@@ -331,7 +341,7 @@ function CG:RegisterBindingEntry(wb)
 				local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
 				note:SetFontObject(font)
 				note:SetText(owner .. "\nSpecialization: " .. CG.Config:SpecKey() .. ((CG.pending or CG.pendingBindings) and " — changes pending until combat ends" or "")
-					.. " · " .. B:DescribeSmart(all.smart)
+					.. "\n" .. B:DescribeSmart(B.SMART[1], all.resurrect) .. " · " .. B:DescribeSmart(B.SMART[2], all.summon)
 					.. (#errors > 0 and "\n" .. errors[1] .. (#errors > 1 and " (and " .. (#errors - 1) .. " more inactive bindings)" or "") or "")
 					.. (self.message and "\n|cffff5a4d" .. self.message .. "|r" or ""))
 				for _, label in ipairs(self.columns) do label:SetFontObject(font) end
@@ -376,7 +386,7 @@ function CG:RegisterBindingEntry(wb)
 			return { schema = schema,
 				get = function(path)
 					if path == "button" or path == "modifier" then return editor[path] end
-					if path:match("^smart%.") then return UF.Util.GetPath(CG.Config:GetBindings(), path) end
+					if SmartPath(path) then return UF.Util.GetPath(CG.Config:GetBindings(), path) end
 					-- A drop slot is overridden when its whole group is.
 					path = path:gsub("%.drop$", "")
 					return UF.Util.GetPath(CG.Config:GetBindings(), "button" .. editor.button .. "." .. editor.modifier .. "." .. path)
@@ -386,8 +396,8 @@ function CG:RegisterBindingEntry(wb)
 				set = function(path, value)
 					local ok, reason = true, nil
 					if path == "button" or path == "modifier" then editor[path] = value or (path == "button" and 1 or "none")
-					elseif path:match("^smart%.") then
-						ok, reason = CG.Config:SetSmart(path:match("^smart%.(.+)$"), value)
+					elseif SmartPath(path) then
+						ok, reason = CG.Config:SetSmart(SmartPath(path), value)
 						if not ok then Report(reason) end
 					else
 						local reaction, field = path:match("^(%w+)%.(%w+)$")
