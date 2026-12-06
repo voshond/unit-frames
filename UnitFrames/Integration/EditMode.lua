@@ -275,6 +275,25 @@ function EditMode:ApplyPositions()
 	end
 end
 
+-- Every frame's position in the current layout, stored or default (copies).
+function EditMode:GetLayoutPositions()
+	local positions = {}
+	for key, entry in pairs(self.frames) do
+		local pos = ns.Config:GetPosition(self.layout, key) or entry.default
+		positions[key] = { point = pos.point, x = pos.x, y = pos.y }
+	end
+	return positions
+end
+
+-- Stores positions ({ [key] = { point, x, y } }) in the current layout and
+-- moves the frames there.
+function EditMode:SetLayoutPositions(positions)
+	for key, pos in pairs(positions) do
+		ns.Config:SetPosition(self.layout, key, pos.point, pos.x, pos.y)
+	end
+	self:ApplyPositions()
+end
+
 -- Positions are stored in the profile.
 ns.Events.RegisterCallback(EditMode, "ProfileChanged", function() EditMode:ApplyPositions() end)
 
