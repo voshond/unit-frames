@@ -32,6 +32,39 @@ for button, name in ipairs(B.buttons) do
 	B.schema[#B.schema + 1] = { key = "button" .. button, type = "group", label = name, schema = modifiers }
 end
 
+-- Smart resurrect: the trigger click on a dead friendly member casts a
+-- resurrection instead of its binding. Empty spells use the class's own.
+-- Druids have no out-of-combat resurrection in this client: Rebirth serves both.
+B.RESURRECT = {
+	DRUID = { outOfCombat = 20484, inCombat = 20484 },
+	PALADIN = { outOfCombat = 7328 },
+	PRIEST = { outOfCombat = 2006 },
+	SHAMAN = { outOfCombat = 2008 },
+}
+B.SMART_PHASES = { { "outOfCombat", "ooc" }, { "inCombat", "combat" } }
+B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
+local buttonValues, modifierValues = {}, {}
+for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
+for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
+B.buttonValues, B.modifierValues = buttonValues, modifierValues
+local function SmartOff(c) return not c.enabled end
+B.smartSchema = {
+	{ key = "enabled", type = "toggle", label = "Smart resurrect", default = true,
+		tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
+			.. " binding. Released ghosts and living members keep the normal binding." },
+	{ key = "button", type = "select", label = "Trigger button", default = 1, values = buttonValues, hidden = SmartOff },
+	{ key = "modifier", type = "select", label = "Trigger modifiers", default = "none", values = modifierValues, hidden = SmartOff },
+	{ key = "outOfCombat", type = "toggle", label = "Out of combat", default = true, hidden = SmartOff },
+	{ key = "outOfCombatSpell", type = "text", label = "Out-of-combat spell", default = "",
+		tooltip = "Spell ID or localized name. Empty uses your class's resurrection.",
+		hidden = function(c) return not c.enabled or not c.outOfCombat end },
+	{ key = "inCombat", type = "toggle", label = "In combat", default = true, hidden = SmartOff },
+	{ key = "inCombatSpell", type = "text", label = "In-combat spell", default = "",
+		tooltip = "Spell ID or localized name. Empty uses your class's combat resurrection (Druid: Rebirth).",
+		hidden = function(c) return not c.enabled or not c.inCombat end },
+}
+B.schema[#B.schema + 1] = { key = "smart", type = "group", label = "Smart resurrect", schema = B.smartSchema }
+
 function B:ResolveSpell(text)
 	text = strtrim(text)
 	if text == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then return nil, "Unknown or unavailable spell" end
@@ -44,6 +77,58 @@ function B:ResolveSpell(text)
 	if issecretvalue(known) or not known then return nil, "Not learned in this specialization" end
 	return id
 end
+
+local function PlayerClass()
+	local _, class = UnitClass("player")
+	if not issecretvalue(class) then return class end
+end
+
+-- The spell a smart resurrect phase casts, by name: a name casts the highest
+-- known rank, a spell ID only that rank. Off phases and classes without a
+-- resurrection return nil without a reason.
+function B:SmartSpell(smart, phase)
+	if not smart.enabled or not smart[phase] then return nil end
+	local text = strtrim(smart[phase .. "Spell"] or "")
+	if text == "" then
+		local default = (self.RESURRECT[PlayerClass()] or {})[phase]
+		if not default then return nil end
+		text = tostring(default)
+	end
+	local id, reason = self:ResolveSpell(text)
+	if not id then return nil, reason end
+	local info = C_Spell.GetSpellInfo(id)
+	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
+	return info.name
+end
+
+-- One line for the binding grid: what a trigger click on a dead member casts.
+function B:DescribeSmart(smart)
+	if not smart.enabled then return "Smart resurrect: off" end
+	local parts = {}
+	for _, phase in ipairs(self.SMART_PHASES) do
+		local name = self:SmartSpell(smart, phase[1])
+		if name then parts[#parts + 1] = name .. (phase[1] == "inCombat" and " in combat" or " out of combat") end
+	end
+	if #parts == 0 then return "Smart resurrect: no resurrection spell" end
+	return "Smart resurrect (" .. self.buttons[smart.button] .. "): " .. table.concat(parts, ", ")
+end
+
+-- The secure pre-click wrapper of every grid button. A matching trigger click
+-- on a dead, assistable unit that has not released becomes the virtual button
+-- of the current combat phase; any other click keeps its binding. Runs in the
+-- restricted environment: the unit is the button's own or its cell's.
+B.SMART_CLICK = [[
+	if button ~= self:GetAttribute("ufcg-smart-button") then return end
+	local modifiers = (IsAltKeyDown() and "alt-" or "") .. (IsControlKeyDown() and "ctrl-" or "")
+		.. (IsShiftKeyDown() and "shift-" or "")
+	if modifiers ~= self:GetAttribute("ufcg-smart-modifiers") then return end
+	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
+	if not unit then return end
+	unit = unit .. (self:GetAttribute("unitsuffix") or "")
+	if UnitIsGhost(unit) or not SecureCmdOptionParse("[@" .. unit .. ",help,dead] dead") then return end
+	local phase = PlayerInCombat() and "combat" or "ooc"
+	if self:GetAttribute("*spell-ufcgres" .. phase) then return "ufcgres" .. phase end
+]]
 
 -- Macros are stored by name: indices shift when macros are created or
 -- deleted. Account macros come first, then character macros from
@@ -155,6 +240,23 @@ function B:Compile(config)
 			end
 		end
 	end
+	-- The wrapper stays inert until a phase has a spell: no trigger attributes.
+	local smart, armed = resolved.smart, false
+	for _, phase in ipairs(self.SMART_PHASES) do
+		local name, reason = self:SmartSpell(smart, phase[1])
+		if reason then
+			errors[#errors + 1] = "Smart resurrect / " .. (phase[1] == "inCombat" and "in combat" or "out of combat") .. ": " .. reason
+		end
+		armed = armed or name ~= nil
+		Set("*type-ufcgres" .. phase[2], name and "spell" or nil)
+		Set("*spell-ufcgres" .. phase[2], name)
+	end
+	local prefix
+	for _, modifier in ipairs(self.modifiers) do
+		if modifier[1] == smart.modifier then prefix = modifier[3] end
+	end
+	Set("ufcg-smart-button", armed and self.MOUSE_BUTTONS[smart.button] or nil)
+	Set("ufcg-smart-modifiers", armed and prefix or nil)
 	return plan, errors
 end
 
@@ -172,6 +274,7 @@ function B:Apply(frame, plan)
 		last = {}
 		applied[frame] = last
 		frame:RegisterForClicks("AnyUp")
+		SecureHandlerWrapScript(frame, "OnClick", CG.panel, self.SMART_CLICK)
 	end
 	for _, attribute in ipairs(plan) do
 		local value = attribute.value

@@ -125,9 +125,6 @@ end
 function CG:RegisterBindingEntry(wb)
 	local B = self.Bindings
 	local editor = { button = 1, modifier = "none" }
-	local buttonValues, modifierValues = {}, {}
-	for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
-	for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
 	-- Openers are disabled in combat rather than queueing a window to open later.
 	local extras = {}
 	if self.Caps.spellBook then
@@ -153,15 +150,16 @@ function CG:RegisterBindingEntry(wb)
 		}, B.actionSchema)
 	end
 	local schema = {
-		{ key = "button", type = "select", label = "Mouse button", default = 1, values = buttonValues },
-		{ key = "modifier", type = "select", label = "Modifiers", default = "none", values = modifierValues },
+		{ key = "button", type = "select", label = "Mouse button", default = 1, values = B.buttonValues },
+		{ key = "modifier", type = "select", label = "Modifiers", default = "none", values = B.modifierValues },
 		{ key = "friendly", type = "group", label = "Friendly unit", schema = ReactionSchema("friendly") },
 		{ key = "hostile", type = "group", label = "Hostile unit", schema = ReactionSchema("hostile") },
+		{ key = "smart", type = "group", label = "Smart resurrect", schema = B.smartSchema },
 	}
 	local function Selected()
 		local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
 		local selected = UF.Util.Copy(all["button" .. editor.button][editor.modifier])
-		selected.button, selected.modifier = editor.button, editor.modifier
+		selected.button, selected.modifier, selected.smart = editor.button, editor.modifier, all.smart
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
 			local choice = selected[reaction]
 			choice.drop = { action = choice.action, spell = choice.action == "spell" and choice.spell or nil,
@@ -330,13 +328,14 @@ function CG:RegisterBindingEntry(wb)
 					or "Drop a spell or macro from your spellbook, action bars or macro window onto a friendly (F) or hostile (H)"
 						.. " line, or click a line to edit it. All bindings are applied on mouse release."
 				local errors = CG.bindingErrors or {}
+				local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
 				note:SetFontObject(font)
 				note:SetText(owner .. "\nSpecialization: " .. CG.Config:SpecKey() .. ((CG.pending or CG.pendingBindings) and " — changes pending until combat ends" or "")
+					.. " · " .. B:DescribeSmart(all.smart)
 					.. (#errors > 0 and "\n" .. errors[1] .. (#errors > 1 and " (and " .. (#errors - 1) .. " more inactive bindings)" or "") or "")
 					.. (self.message and "\n|cffff5a4d" .. self.message .. "|r" or ""))
 				for _, label in ipairs(self.columns) do label:SetFontObject(font) end
 				for _, label in ipairs(self.rows) do label:SetFontObject(font) end
-				local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
 				for row, modifier in ipairs(B.modifiers) do
 					for column in ipairs(B.buttons) do
 						local cell = self.cells[row .. ":" .. column]
@@ -377,6 +376,7 @@ function CG:RegisterBindingEntry(wb)
 			return { schema = schema,
 				get = function(path)
 					if path == "button" or path == "modifier" then return editor[path] end
+					if path:match("^smart%.") then return UF.Util.GetPath(CG.Config:GetBindings(), path) end
 					-- A drop slot is overridden when its whole group is.
 					path = path:gsub("%.drop$", "")
 					return UF.Util.GetPath(CG.Config:GetBindings(), "button" .. editor.button .. "." .. editor.modifier .. "." .. path)
@@ -386,6 +386,9 @@ function CG:RegisterBindingEntry(wb)
 				set = function(path, value)
 					local ok, reason = true, nil
 					if path == "button" or path == "modifier" then editor[path] = value or (path == "button" and 1 or "none")
+					elseif path:match("^smart%.") then
+						ok, reason = CG.Config:SetSmart(path:match("^smart%.(.+)$"), value)
+						if not ok then Report(reason) end
 					else
 						local reaction, field = path:match("^(%w+)%.(%w+)$")
 						if field == "drop" then

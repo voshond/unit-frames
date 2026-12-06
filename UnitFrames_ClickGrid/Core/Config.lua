@@ -152,6 +152,10 @@ function Config:SetBinding(button, modifier, reaction, field, value)
 	return self.bindings:Set("button" .. button .. "." .. modifier .. "." .. reaction .. "." .. field, value)
 end
 
+function Config:SetSmart(field, value)
+	return self.bindings:Set("smart." .. field, value)
+end
+
 -- One commit for a whole action group: never an intermediate action/argument
 -- pair. nil resets the group to its default.
 function Config:SetAction(button, modifier, reaction, action)
