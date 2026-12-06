@@ -32,6 +32,50 @@ for button, name in ipairs(B.buttons) do
 	B.schema[#B.schema + 1] = { key = "button" .. button, type = "group", label = name, schema = modifiers }
 end
 
+-- Smart casts: a trigger click on a member in the right state casts a class
+-- spell instead of the click's binding. Each slot is one virtual button with
+-- its class defaults; an empty spell uses them. Druids have no out-of-combat
+-- resurrection in this client: Rebirth serves both.
+B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
+local buttonValues, modifierValues = {}, {}
+for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
+for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
+B.buttonValues, B.modifierValues = buttonValues, modifierValues
+B.SMART = {
+	{ key = "resurrect", label = "Smart resurrect", button = 1, slots = {
+		{ virtual = "ufcgresooc", toggle = "outOfCombat", spell = "outOfCombatSpell", label = "out of combat",
+			defaults = { DRUID = 20484, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
+		{ virtual = "ufcgrescombat", toggle = "inCombat", spell = "inCombatSpell", label = "in combat",
+			defaults = { DRUID = 20484 } },
+	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
+		.. " binding. Released ghosts and living members keep the normal binding." },
+	{ key = "summon", label = "Smart summon", button = 3, slots = {
+		{ virtual = "ufcgport", spell = "spell", label = "", defaults = { WARLOCK = 698 } },
+	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
+		.. " instead of the click's binding." },
+}
+local function SmartOff(c) return not c.enabled end
+for _, feature in ipairs(B.SMART) do
+	local schema = {
+		{ key = "enabled", type = "toggle", label = feature.label, default = true, tooltip = feature.tooltip },
+		{ key = "button", type = "select", label = "Trigger button", default = feature.button, values = buttonValues, hidden = SmartOff },
+		{ key = "modifier", type = "select", label = "Trigger modifiers", default = "none", values = modifierValues, hidden = SmartOff },
+	}
+	for _, slot in ipairs(feature.slots) do
+		local toggle = slot.toggle
+		if toggle then
+			schema[#schema + 1] = { key = toggle, type = "toggle", label = slot.label:gsub("^%l", string.upper), default = true,
+				hidden = SmartOff }
+		end
+		schema[#schema + 1] = { key = slot.spell, type = "text", default = "",
+			label = slot.label == "" and "Spell" or "Spell " .. slot.label,
+			tooltip = "Spell ID or localized name. Empty uses your class's own.",
+			hidden = function(c) return not c.enabled or toggle ~= nil and not c[toggle] end }
+	end
+	feature.schema = schema
+	B.schema[#B.schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = schema }
+end
+
 function B:ResolveSpell(text)
 	text = strtrim(text)
 	if text == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then return nil, "Unknown or unavailable spell" end
@@ -44,6 +88,68 @@ function B:ResolveSpell(text)
 	if issecretvalue(known) or not known then return nil, "Not learned in this specialization" end
 	return id
 end
+
+local function PlayerClass()
+	local _, class = UnitClass("player")
+	if not issecretvalue(class) then return class end
+end
+
+-- The spell a smart slot casts, by name: a name casts the highest known
+-- rank, a spell ID only that rank. Off slots and classes without a default
+-- return nil without a reason.
+function B:SmartSpell(cfg, slot)
+	if not cfg.enabled or slot.toggle and not cfg[slot.toggle] then return nil end
+	local text = strtrim(cfg[slot.spell] or "")
+	if text == "" then
+		local default = slot.defaults[PlayerClass()]
+		if not default then return nil end
+		text = tostring(default)
+	end
+	local id, reason = self:ResolveSpell(text)
+	if not id then return nil, reason end
+	local info = C_Spell.GetSpellInfo(id)
+	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
+	return info.name
+end
+
+-- One line per feature for the binding grid: what its trigger click casts.
+function B:DescribeSmart(feature, cfg)
+	if not cfg.enabled then return feature.label .. ": off" end
+	local parts = {}
+	for _, slot in ipairs(feature.slots) do
+		local name = self:SmartSpell(cfg, slot)
+		if name then parts[#parts + 1] = name .. (slot.label ~= "" and " " .. slot.label or "") end
+	end
+	if #parts == 0 then return feature.label .. ": no spell for your class" end
+	local modifier = ""
+	for _, entry in ipairs(self.modifiers) do
+		if entry[1] == cfg.modifier and entry[1] ~= "none" then modifier = entry[2] .. " + " end
+	end
+	return feature.label .. " (" .. modifier .. self.buttons[cfg.button] .. "): " .. table.concat(parts, ", ")
+end
+
+-- The secure pre-click wrapper of every grid button. A matching trigger click
+-- becomes a smart virtual button: resurrect on a dead, assistable unit that
+-- has not released, in the current combat phase; summon on a living party or
+-- raid member. Any other click keeps its binding. Runs in the restricted
+-- environment: the unit is the button's own or its cell's.
+B.SMART_CLICK = [[
+	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
+	if not unit then return end
+	unit = unit .. (self:GetAttribute("unitsuffix") or "")
+	local modifiers = (IsAltKeyDown() and "alt-" or "") .. (IsControlKeyDown() and "ctrl-" or "")
+		.. (IsShiftKeyDown() and "shift-" or "")
+	if button == self:GetAttribute("ufcg-resurrect-button") and modifiers == self:GetAttribute("ufcg-resurrect-modifiers")
+		and not UnitIsGhost(unit) and SecureCmdOptionParse("[@" .. unit .. ",help,dead] dead") then
+		local virtual = PlayerInCombat() and "ufcgrescombat" or "ufcgresooc"
+		if self:GetAttribute("*spell-" .. virtual) then return virtual end
+	end
+	if button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
+		and unit ~= "player" and (UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit))
+		and SecureCmdOptionParse("[@" .. unit .. ",help,nodead] alive") then
+		return "ufcgport"
+	end
+]]
 
 -- Macros are stored by name: indices shift when macros are created or
 -- deleted. Account macros come first, then character macros from
@@ -155,6 +261,25 @@ function B:Compile(config)
 			end
 		end
 	end
+	-- A feature's trigger stays unset until one of its slots has a spell.
+	for _, feature in ipairs(self.SMART) do
+		local cfg, armed = resolved[feature.key], false
+		for _, slot in ipairs(feature.slots) do
+			local name, reason = self:SmartSpell(cfg, slot)
+			if reason then
+				errors[#errors + 1] = feature.label .. (slot.label ~= "" and " / " .. slot.label or "") .. ": " .. reason
+			end
+			armed = armed or name ~= nil
+			Set("*type-" .. slot.virtual, name and "spell" or nil)
+			Set("*spell-" .. slot.virtual, name)
+		end
+		local prefix
+		for _, modifier in ipairs(self.modifiers) do
+			if modifier[1] == cfg.modifier then prefix = modifier[3] end
+		end
+		Set("ufcg-" .. feature.key .. "-button", armed and self.MOUSE_BUTTONS[cfg.button] or nil)
+		Set("ufcg-" .. feature.key .. "-modifiers", armed and prefix or nil)
+	end
 	return plan, errors
 end
 
@@ -172,6 +297,7 @@ function B:Apply(frame, plan)
 		last = {}
 		applied[frame] = last
 		frame:RegisterForClicks("AnyUp")
+		SecureHandlerWrapScript(frame, "OnClick", CG.panel, self.SMART_CLICK)
 	end
 	for _, attribute in ipairs(plan) do
 		local value = attribute.value

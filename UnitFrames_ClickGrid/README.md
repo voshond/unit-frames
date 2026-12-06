@@ -102,6 +102,22 @@ client after adding it. For local builds and incremental updates, see the
   stay inactive. Spell/talent/spec/macro updates rebuild bindings outside
   combat. With Clique loaded, Clique owns clicks
   and this addon's binding editor does not control live actions.
+- **Smart resurrect** (Click spells page, on by default): a left click on a dead
+  friendly member, or on a member's target, casts a resurrection instead of
+  the click's binding. Out of combat it casts the class spell (Resurrection,
+  Redemption, Ancestral Spirit, or Rebirth for Druids, who have no other
+  resurrection). In combat only Druids get one, Rebirth. Choose another
+  trigger button and modifiers, switch either phase off, or type another
+  spell for it. Spells cast by name, so the highest known rank is used.
+  A secure pre-click wrapper decides when you click, so it works in combat.
+  Released ghosts and living members keep the normal binding. The grid's
+  note shows the active spells.
+- **Smart summon** (Click spells page, on by default): a Warlock's middle click
+  on a living party or raid member casts Ritual of Summoning on them instead
+  of the click's binding. Set its own trigger button and modifiers, or type
+  another spell. Dead members, units outside the group and the player keep
+  the normal binding. Both smart casts are saved per character and
+  specialization, like the bindings.
 - Independent native buff/debuff rows, own-cast/dispel filters, timers,
   stacks, borders, duration limits and native sorting. The buff row is on by
   default with **My heals & shields**: your own heals over time, shields and
@@ -172,7 +188,9 @@ Visual settings share the UnitFrames AceDB profile in a separate `ClickGrid`
 namespace. Click bindings are per character and specialization index and do
 not change when switching visual profiles. Positions remain per Edit Mode
 layout. Default unmodified left/right clicks target/open the menu; no healing
-spells are guessed or automatically assigned.
+spells are guessed or automatically assigned. The smart casts are the only
+default spells: resurrection on dead members, and summoning on living ones
+for Warlocks.
 
 Configuration is saved during combat and applied after combat. Existing
 headers own roster assignment; configuration never selects spells from live
@@ -205,6 +223,10 @@ Before relying on the panel for healing, verify on the actual Forever client:
    rejected item drops keeping the cursor, macro creation/deletion/renaming,
    the Spellbook and Macros openers and their combat lock, grid resizing and
    tooltips, and switching cells or Workbench entries after a drop.
+   Smart resurrect on dead members, member targets and released ghosts, in
+   and out of combat, with each trigger button and modifier. Smart summon on
+   party and raid members, that Ritual of Summoning takes the clicked unit as
+   its target, and that the player and dead members keep their binding.
 3. Targets appearing/disappearing, native buff slots, aura timers/counts/dispel
    colors, private auras, status transitions and opaque values during combat.
 4. Full-health/damaged shields in both placements, style/theme/profile switches,

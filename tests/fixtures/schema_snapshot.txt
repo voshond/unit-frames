@@ -29651,6 +29651,19 @@ option button5.altctrlshift.hostile type="group" label="hostile" defaults={actio
 option button5.altctrlshift.hostile.action type="select" label="Action" default="none" values=#8ff8f2f0
 option button5.altctrlshift.hostile.spell type="text" label="Spell ID or localized name" default="" hidden
 option button5.altctrlshift.hostile.macro type="text" label="Macro name" default="" hidden
+option resurrect type="group" label="Smart resurrect"
+option resurrect.enabled type="toggle" label="Smart resurrect" default=true tooltip=#8b106f8b
+option resurrect.button type="select" label="Trigger button" default=1 values=#b88f788d hidden
+option resurrect.modifier type="select" label="Trigger modifiers" default="none" values=#5793d708 hidden
+option resurrect.outOfCombat type="toggle" label="Out of combat" default=true hidden
+option resurrect.outOfCombatSpell type="text" label="Spell out of combat" default="" tooltip=#464c6809 hidden
+option resurrect.inCombat type="toggle" label="In combat" default=true hidden
+option resurrect.inCombatSpell type="text" label="Spell in combat" default="" tooltip=#464c6809 hidden
+option summon type="group" label="Smart summon"
+option summon.enabled type="toggle" label="Smart summon" default=true tooltip=#cf43284f
+option summon.button type="select" label="Trigger button" default=3 values=#b88f788d hidden
+option summon.modifier type="select" label="Trigger modifiers" default="none" values=#5793d708 hidden
+option summon.spell type="text" label="Spell" default="" tooltip=#464c6809 hidden
 default button1.alt.friendly.action = "none"
 default button1.alt.friendly.macro = ""
 default button1.alt.friendly.spell = ""
@@ -29891,6 +29904,17 @@ default button5.shift.friendly.spell = ""
 default button5.shift.hostile.action = "none"
 default button5.shift.hostile.macro = ""
 default button5.shift.hostile.spell = ""
+default resurrect.button = 1
+default resurrect.enabled = true
+default resurrect.inCombat = true
+default resurrect.inCombatSpell = ""
+default resurrect.modifier = "none"
+default resurrect.outOfCombat = true
+default resurrect.outOfCombatSpell = ""
+default summon.button = 3
+default summon.enabled = true
+default summon.modifier = "none"
+default summon.spell = ""
 resolved button1.alt.friendly.action = "none"
 resolved button1.alt.friendly.macro = ""
 resolved button1.alt.friendly.spell = ""
@@ -30131,3 +30155,14 @@ resolved button5.shift.friendly.spell = ""
 resolved button5.shift.hostile.action = "none"
 resolved button5.shift.hostile.macro = ""
 resolved button5.shift.hostile.spell = ""
+resolved resurrect.button = 1
+resolved resurrect.enabled = true
+resolved resurrect.inCombat = true
+resolved resurrect.inCombatSpell = ""
+resolved resurrect.modifier = "none"
+resolved resurrect.outOfCombat = true
+resolved resurrect.outOfCombatSpell = ""
+resolved summon.button = 3
+resolved summon.enabled = true
+resolved summon.modifier = "none"
+resolved summon.spell = ""
