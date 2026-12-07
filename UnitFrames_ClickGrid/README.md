@@ -205,7 +205,12 @@ Blizzard party/raid frames remain visible by default. In **Panel Layout**, enabl
 **Hide Blizzard party and raid frames** to hide the native party frames, raid
 frames and raid manager while ClickGrid is enabled. Changes wait until combat
 ends. Turning the option off or disabling the panel restores Blizzard's
-visibility rules. This is not yet a verified replacement. Missing-buff warnings, action icons,
+visibility rules. While they are hidden, **Show group tools** (on by default)
+puts a tab on the left screen edge in a group. It opens a drawer with target
+markers, world markers (when the client supports them), pings, ready and role checks, a 10
+second countdown, raid/party conversion and "Everyone is assistant". The
+drawer also opens and closes in combat and remembers its state per character.
+This is not yet a verified replacement. Missing-buff warnings, action icons,
 items, communications, plugins and sound alerts remain future work.
 Arbitrary spell-ID priority logic for restricted friendly debuffs is not
 promised; native selection and private-aura presentation are used instead.

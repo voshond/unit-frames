@@ -25,6 +25,7 @@ Groups\Pets.lua
 Groups\Style.lua
 Groups\Refresh.lua
 Groups\Panel.lua
+Integration\GroupTools.lua
 Integration\BlizzardFrames.lua
 Groups\Runtime.lua
 Preview.lua

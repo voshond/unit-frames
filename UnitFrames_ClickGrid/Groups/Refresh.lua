@@ -33,7 +33,7 @@ function CG:RefreshChanges(kind, path)
 	local root = path:match("^[^%.]+")
 	if root == "indicators" or root == "slots" then return { [root] = true } end
 	if root == "titles" or root == "border" or root == "panel" then
-		return { layout = true, blizzard = root == "panel" }
+		return { layout = true, blizzard = root ~= "titles" }
 	end
 	return { full = true }
 end
