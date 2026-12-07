@@ -49,7 +49,10 @@ local function IconButton(parent, template, icon, x, y)
 	button:SetPoint("TOPLEFT", PADDING + x * (ICON + GAP), y)
 	button.icon = button:CreateTexture(nil, "ARTWORK")
 	button.icon:SetAllPoints()
-	if icon then SetRaidTargetIconTexture(button.icon, icon)
+	-- SetRaidTargetIconTexture only picks the sheet cell, not the file.
+	if icon then
+		button.icon:SetTexture([[Interface\TargetingFrame\UI-RaidTargetingIcons]])
+		SetRaidTargetIconTexture(button.icon, icon)
 	else button.icon:SetTexture([[Interface\Buttons\UI-GroupLoot-Pass-Up]]) end
 	button:SetHighlightTexture([[Interface\Buttons\ButtonHilight-Square]], "ADD")
 	return button

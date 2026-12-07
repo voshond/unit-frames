@@ -43,6 +43,27 @@ local function OnboardingGroupHeals()
 	return ob.Steps.Extras.map
 end
 
+-- The group tools drawer, open, as a raid leader or a party member.
+local function GroupTools(leader)
+	return function()
+		local _, cg = Helpers.LoadClickGrid()
+		Helpers.groupAPI.leader = leader
+		Helpers.Mock.inParty, Helpers.Mock.inRaid = true, leader
+		Helpers.Mock.groupSize = leader and 17 or 3
+		Helpers.Mock.raidTargets = { target = 8 }
+		cg.Config.db.char.groupToolsOpen = true
+		cg.Config:Set("panel.hideBlizzardFrames", true)
+		-- wowproof paints the HIGHLIGHT layer always, without ADD blending;
+		-- the client shows it on mouseover only.
+		local drawer = cg:GetGroupTools().drawer
+		for _, child in ipairs({ drawer:GetChildren() }) do
+			local highlight = child.GetHighlightTexture and child:GetHighlightTexture()
+			if highlight then highlight:Hide() end
+		end
+		return drawer
+	end
+end
+
 -- The mock's ScrollBox view creates no rows, so the sidebar's items are laid
 -- out here through the list's own row code.
 local function GlobalSettingsMenu()
@@ -106,5 +127,7 @@ return {
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },
 	{ name = "clickgrid-buffs-inside", build = BuffShowcase(2) },
 	{ name = "clickgrid-buffs-bar", build = BuffShowcase(3) },
+	{ name = "clickgrid-group-tools-leader", build = GroupTools(true) },
+	{ name = "clickgrid-group-tools-member", build = GroupTools(false) },
 	{ name = "onboarding-group-heals", build = OnboardingGroupHeals },
 }
