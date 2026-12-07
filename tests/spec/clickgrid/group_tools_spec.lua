@@ -2,18 +2,16 @@ local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
 describe("ClickGrid group tools", function()
-	local CG, api
+	local UF, CG, api
 
-	-- The mock records SetEnabled without modelling it.
-	local function Enabled(frame)
-		local value
-		for _, call in ipairs(frame.__calls) do if call[1] == "SetEnabled" then value = call[2] end end
-		return value
+	-- Unavailable actions dim (icon alpha, label colour) instead of disabling.
+	local function Lit(button)
+		if button.icon then return button.icon:GetAlpha() == 1 end
+		return button.label.__state.textColor[1] == UF.Skin.colors.text[1]
 	end
 
 	local function Load()
-		local _
-		_, CG = Helpers.LoadClickGrid()
+		UF, CG = Helpers.LoadClickGrid()
 		api = Helpers.groupAPI
 	end
 
@@ -70,19 +68,29 @@ describe("ClickGrid group tools", function()
 		Load()
 		Mock.inParty = true
 		local tools = Hide()
-		assert.is_false(Enabled(tools.readyCheck))
-		assert.is_false(Enabled(tools.convert))
+		assert.is_false(Lit(tools.readyCheck))
+		assert.is_false(Lit(tools.convert))
 		api.leader = true
+		Mock.inCombat = true
 		Mock.FireEvent("PARTY_LEADER_CHANGED")
-		assert.is_true(Enabled(tools.readyCheck))
-		assert.is_true(Enabled(tools.countdown))
-		assert.is_true(Enabled(tools.rolePoll))
-		assert.is_true(Enabled(tools.convert))
-		tools.readyCheck:GetScript("OnClick")(tools.readyCheck)
+		Mock.inCombat = false
+		assert.is_true(Lit(tools.readyCheck))
+		assert.is_true(Lit(tools.countdown))
+		assert.is_true(Lit(tools.rolePoll))
+		assert.is_true(Lit(tools.convert))
 		tools.rolePoll:GetScript("OnClick")(tools.rolePoll)
-		tools.countdown:GetScript("OnClick")(tools.countdown)
 		tools.convert:GetScript("OnClick")(tools.convert)
-		assert.same({ { "DoReadyCheck" }, { "InitiateRolePoll" }, { "DoCountdown", 10 }, { "ConvertToRaid" } }, api.calls)
+		assert.same({ { "InitiateRolePoll" }, { "ConvertToRaid" } }, api.calls)
+	end)
+
+	it("runs protected group commands through secure macros", function()
+		Load()
+		local tools = Hide()
+		for button, macro in pairs({ [tools.readyCheck] = "/readycheck", [tools.countdown] = "/countdown 10" }) do
+			assert.is_true(button:IsProtected())
+			assert.equals("macro", button:GetAttribute("type"))
+			assert.equals(macro, button:GetAttribute("macrotext"))
+		end
 	end)
 
 	it("wears the panel border and follows its changes", function()
@@ -111,19 +119,27 @@ describe("ClickGrid group tools", function()
 		assert.equals("/ping [@target,exists][@player] onmyway", tools.pings[3]:GetAttribute("macrotext"))
 	end)
 
-	it("marks the target and disables its current marker", function()
+	it("marks the target through secure buttons and dims its current marker", function()
 		Load()
 		Mock.inParty = true
 		Mock.raidTargets = { target = 8 }
 		local tools = Hide()
 		local skull, star = tools.markers[1], tools.markers[8]
-		assert.equals(8, skull.marker)
-		assert.is_false(Enabled(skull))
-		assert.is_true(Enabled(star))
-		assert.is_true(Enabled(tools.clearMarker))
-		star:GetScript("OnClick")(star)
-		tools.clearMarker:GetScript("OnClick")(tools.clearMarker)
-		assert.same({ { "SetRaidTarget", "target", 1 }, { "SetRaidTarget", "target", 0 } }, api.calls)
+		Mock.inCombat = true
+		Mock.FireEvent("PLAYER_TARGET_CHANGED")
+		Mock.inCombat = false
+		assert.is_false(Lit(skull))
+		assert.is_true(Lit(star))
+		assert.is_true(Lit(tools.clearMarker))
+		for _, button in ipairs({ skull, star, tools.clearMarker }) do
+			assert.is_true(button:IsProtected())
+			assert.equals("raidtarget", button:GetAttribute("type"))
+			assert.equals("target", button:GetAttribute("unit"))
+		end
+		assert.equals(8, skull:GetAttribute("marker"))
+		assert.equals("set", star:GetAttribute("action"))
+		assert.equals(1, star:GetAttribute("marker"))
+		assert.equals("clear", tools.clearMarker:GetAttribute("action"))
 		Mock.raidTargets = nil
 	end)
 

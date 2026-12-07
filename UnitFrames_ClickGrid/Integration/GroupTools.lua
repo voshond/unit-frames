@@ -7,9 +7,10 @@ local Backdrop = UF.Components.Backdrop
 -- ClickGrid hides it (markers, ready and role checks, countdown, raid
 -- conversion). It wears the panel's own border settings.
 -- A tab on the left screen edge slides the drawer out. The world marker
--- buttons are secure, so the tab toggles the drawer in a secure snippet and
--- the layout never changes: rows disable instead of hiding, which stays
--- safe in combat.
+-- and target markers are protected calls, so their buttons are secure, the
+-- tab toggles the drawer in a secure snippet and the layout never changes.
+-- Rows dim instead of hiding or disabling, which stays safe in combat; the
+-- game refuses an action the player may not take.
 local PADDING, ICON, GAP, TAB_WIDTH, TAB_HEIGHT, BUTTON_HEIGHT = 10, 18, 3, 20, 64, 24
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
 local HALF = (WIDTH - PADDING * 2 - GAP) / 2
@@ -71,21 +72,27 @@ local function IconButton(parent, template, icon, x, y)
 	return button
 end
 
+-- Textures only: secure buttons can't be disabled in combat.
 local function SetIconEnabled(button, enabled)
-	button:SetEnabled(enabled)
 	button.icon:SetDesaturated(not enabled)
-	button:SetAlpha(enabled and 1 or 0.5)
+	button.icon:SetAlpha(enabled and 1 or 0.5)
 end
 
 -- Push buttons in the panel border; Style fills them a shade lighter than
--- the drawer so they read as buttons.
-local function ActionButton(parent, text, tooltip, onClick)
-	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+-- the drawer so they read as buttons. action: an OnClick function, or the
+-- macro text of a secure button for protected group commands.
+local function ActionButton(parent, text, tooltip, action)
+	local secure = type(action) == "string"
+	local button = CreateFrame("Button", nil, parent, secure and "SecureActionButtonTemplate, BackdropTemplate" or "BackdropTemplate")
 	button:SetSize(HALF, BUTTON_HEIGHT)
 	button.label = Skin.FontString(button)
 	button.label:SetPoint("CENTER")
 	button.label:SetText(text or "")
-	button:SetScript("OnClick", onClick)
+	if secure then
+		button:RegisterForClicks("AnyUp")
+		button:SetAttribute("type", "macro")
+		button:SetAttribute("macrotext", action)
+	else button:SetScript("OnClick", action) end
 	button:SetScript("OnEnter", function(self) Backdrop.SetBorderColor(self, unpack(Skin.colors.accent)) end)
 	button:SetScript("OnLeave", function(self) Backdrop.SetBorderColor(self, UF.Util.UnpackColor(tools.border.color)) end)
 	UF.Widget.AttachTooltip(button, text, tooltip)
@@ -94,7 +101,6 @@ local function ActionButton(parent, text, tooltip, onClick)
 end
 
 local function SetButtonEnabled(button, enabled)
-	button:SetEnabled(enabled)
 	button.label:SetTextColor(unpack(enabled and Skin.colors.text or Skin.colors.textDim))
 end
 
@@ -170,14 +176,18 @@ local function Build()
 	Label(drawer, "Target markers", y)
 	y = y - 16
 	tools.markers = {}
-	for slot = 1, 8 do
-		local button = IconButton(drawer, nil, 9 - slot, slot - 1, y)
-		button.marker = 9 - slot
-		button:SetScript("OnClick", function(self) SetRaidTarget("target", self.marker) end)
+	for slot = 1, 9 do
+		local marker = slot < 9 and 9 - slot or nil
+		local button = IconButton(drawer, "SecureActionButtonTemplate", marker, slot - 1, y)
+		button.marker = marker
+		button:RegisterForClicks("AnyUp")
+		button:SetAttribute("type", "raidtarget")
+		button:SetAttribute("unit", "target")
+		button:SetAttribute("marker", marker)
+		button:SetAttribute("action", marker and "set" or "clear")
 		tools.markers[slot] = button
 	end
-	tools.clearMarker = IconButton(drawer, nil, nil, 8, y)
-	tools.clearMarker:SetScript("OnClick", function() SetRaidTarget("target", 0) end)
+	tools.clearMarker = table.remove(tools.markers)
 	y = y - ICON - 10
 
 	-- World markers need protected calls, so they are secure action buttons
@@ -217,15 +227,14 @@ local function Build()
 		y = y - ICON - 10
 	end
 
-	tools.readyCheck = ActionButton(drawer, "Ready check", nil, function() C_PartyInfo.DoReadyCheck() end)
+	tools.readyCheck = ActionButton(drawer, "Ready check", nil, "/readycheck")
 	tools.readyCheck:SetPoint("TOPLEFT", PADDING, y)
 	tools.rolePoll = ActionButton(drawer, "Role check", "Asks every member to confirm their role.",
 		function() InitiateRolePoll() end)
 	tools.rolePoll:SetPoint("TOPLEFT", PADDING + HALF + GAP, y)
 	y = y - BUTTON_HEIGHT - GAP
 
-	tools.countdown = ActionButton(drawer, "Countdown", "Starts a 10 second pull timer for the group.",
-		function() C_PartyInfo.DoCountdown(10) end)
+	tools.countdown = ActionButton(drawer, "Countdown", "Starts a 10 second pull timer for the group.", "/countdown 10")
 	tools.countdown:SetPoint("TOPLEFT", PADDING, y)
 	tools.convert = ActionButton(drawer, nil, nil, function()
 		if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
