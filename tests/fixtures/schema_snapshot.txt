@@ -28718,6 +28718,7 @@ definition width = 85
 option panel type="group" label="Panel layout"
 option panel.enabled type="toggle" label="Show healing panel" default=true
 option panel.hideBlizzardFrames type="toggle" label="Hide Blizzard party and raid frames" default=false tooltip=#1cad414b
+option panel.groupTools type="toggle" label="Show group tools" default=true tooltip=#a60ed05c hidden
 option panel.showSolo type="toggle" label="Show when solo" default=true
 option panel.roleOrder type="select" label="Member role order" default="roster" values=#46f36583 tooltip=#b8409360
 option panel.mode type="select" label="Raid layout" default="subgroups" values=#6a064e0e
@@ -28936,6 +28937,7 @@ default indicators.threatStyle = "highlight"
 default panel.columns = 4
 default panel.enabled = true
 default panel.flow = "down"
+default panel.groupTools = true
 default panel.hideBlizzardFrames = false
 default panel.mode = "subgroups"
 default panel.roleOrder = "roster"
@@ -29071,6 +29073,7 @@ resolved indicators.threatStyle = "highlight"
 resolved panel.columns = 4
 resolved panel.enabled = true
 resolved panel.flow = "down"
+resolved panel.groupTools = true
 resolved panel.hideBlizzardFrames = false
 resolved panel.mode = "subgroups"
 resolved panel.roleOrder = "roster"

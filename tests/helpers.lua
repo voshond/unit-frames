@@ -71,11 +71,32 @@ function Helpers.LoadOnboarding(saved)
 	return ns, ns.Onboarding, ob
 end
 
+-- Documented group and marker API the mock does not install yet (group
+-- tools). Returns the state the stubs read and the calls they record.
+function Helpers.InstallGroupAPI()
+	local api = { calls = {}, leader = false, assistant = false }
+	local function Record(...) api.calls[#api.calls + 1] = { ... } end
+	_G.UnitIsGroupLeader = function() return api.leader end
+	_G.UnitIsGroupAssistant = function() return api.assistant end
+	_G.CanBeRaidTarget = function() return true end
+	_G.SetRaidTarget = function(unit, index) Record("SetRaidTarget", unit, index) end
+	_G.IsRaidMarkerSystemEnabled = function() return true end
+	_G.C_PartyInfo = {
+		DoReadyCheck = function() Record("DoReadyCheck") end,
+		DoCountdown = function(seconds) Record("DoCountdown", seconds) end,
+		ConvertToRaid = function() Record("ConvertToRaid") end,
+		ConvertToParty = function() Record("ConvertToParty") end,
+	}
+	Helpers.groupAPI = api
+	return api
+end
+
 -- saved: the ClickGrid profile found at load ({ settings, member, target, pet }).
 function Helpers.LoadClickGrid(workbench, saved)
 	local db = saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
 	local ns = Helpers.LoadAddon(true, true, db)
 	Mock.InstallUI()
+	Helpers.InstallGroupAPI()
 	local cg = Helpers.LoadToc("UnitFrames_ClickGrid/UnitFrames_ClickGrid.toc", "UnitFrames_ClickGrid")
 	Mock.FireEvent("ADDON_LOADED", "UnitFrames_ClickGrid")
 	Mock.FireEvent("PLAYER_LOGIN")

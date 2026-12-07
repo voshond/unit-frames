@@ -20,6 +20,7 @@ function CG:UpdateBlizzardFrames()
 			end
 		end
 	end
+	self:UpdateGroupTools(hidden)
 	if hidden then return end
 	for frame, rolesets in pairs(originals) do
 		frame:SetRolesets(table.concat(rolesets, ","))
