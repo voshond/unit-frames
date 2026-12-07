@@ -10,12 +10,21 @@ local Backdrop = UF.Components.Backdrop
 -- buttons are secure, so the tab toggles the drawer in a secure snippet and
 -- the layout never changes: rows disable instead of hiding, which stays
 -- safe in combat.
-local PADDING, ICON, GAP, TAB_WIDTH, TAB_HEIGHT = 10, 18, 3, 20, 64
+local PADDING, ICON, GAP, TAB_WIDTH, TAB_HEIGHT, BUTTON_HEIGHT = 10, 18, 3, 20, 64, 24
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
+local HALF = (WIDTH - PADDING * 2 - GAP) / 2
 -- Blizzard's world marker order: skull first, star last. Each world marker
 -- shows the target marker icon of the same colour.
 local WORLD_MARKERS = { 8, 4, 1, 7, 2, 3, 6, 5 }
 local WORLD_ICONS = { 6, 4, 3, 7, 1, 2, 5, 8 }
+-- The radial ping wheel's four pings, sent like its /ping macro: at the
+-- target, or at you without one.
+local PINGS = {
+	{ "attack", "Attack", "Ping_Wheel_Icon_Attack" },
+	{ "warning", "Warning", "Ping_Wheel_Icon_Warning" },
+	{ "onmyway", "On my way", "Ping_Wheel_Icon_OnMyWay" },
+	{ "assist", "Assist", "Ping_Wheel_Icon_Assist" },
+}
 local TOGGLE = [[
 	local drawer = self:GetFrameRef("drawer")
 	self:ClearAllPoints()
@@ -51,8 +60,10 @@ local function IconButton(parent, template, icon, x, y)
 	button:SetPoint("TOPLEFT", PADDING + x * (ICON + GAP), y)
 	button.icon = button:CreateTexture(nil, "ARTWORK")
 	button.icon:SetAllPoints()
+	-- icon: a raid target index, an atlas name, or nil for "clear".
 	-- SetRaidTargetIconTexture only picks the sheet cell, not the file.
-	if icon then
+	if type(icon) == "string" then button.icon:SetAtlas(icon)
+	elseif icon then
 		button.icon:SetTexture([[Interface\TargetingFrame\UI-RaidTargetingIcons]])
 		SetRaidTargetIconTexture(button.icon, icon)
 	else button.icon:SetTexture([[Interface\Buttons\UI-GroupLoot-Pass-Up]]) end
@@ -64,6 +75,27 @@ local function SetIconEnabled(button, enabled)
 	button:SetEnabled(enabled)
 	button.icon:SetDesaturated(not enabled)
 	button:SetAlpha(enabled and 1 or 0.5)
+end
+
+-- Push buttons in the panel border; Style fills them a shade lighter than
+-- the drawer so they read as buttons.
+local function ActionButton(parent, text, tooltip, onClick)
+	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+	button:SetSize(HALF, BUTTON_HEIGHT)
+	button.label = Skin.FontString(button)
+	button.label:SetPoint("CENTER")
+	button.label:SetText(text or "")
+	button:SetScript("OnClick", onClick)
+	button:SetScript("OnEnter", function(self) Backdrop.SetBorderColor(self, unpack(Skin.colors.accent)) end)
+	button:SetScript("OnLeave", function(self) Backdrop.SetBorderColor(self, UF.Util.UnpackColor(tools.border.color)) end)
+	UF.Widget.AttachTooltip(button, text, tooltip)
+	tools.buttons[#tools.buttons + 1] = button
+	return button
+end
+
+local function SetButtonEnabled(button, enabled)
+	button:SetEnabled(enabled)
+	button.label:SetTextColor(unpack(enabled and Skin.colors.text or Skin.colors.textDim))
 end
 
 local function Place(open)
@@ -88,11 +120,11 @@ local function Update()
 		SetIconEnabled(button, markable and not (known and button.marker == index))
 	end
 	SetIconEnabled(tools.clearMarker, markable and (not known or index ~= nil))
-	tools.readyCheck:SetEnabled(canLead)
-	tools.rolePoll:SetEnabled(canLead)
-	tools.countdown:SetEnabled(canLead)
-	tools.convert:SetText(raid and "Convert to party" or "Convert to raid")
-	tools.convert:SetEnabled(leader and (not raid or GetNumGroupMembers() <= 5))
+	SetButtonEnabled(tools.readyCheck, canLead)
+	SetButtonEnabled(tools.rolePoll, canLead)
+	SetButtonEnabled(tools.countdown, canLead)
+	tools.convert.label:SetText(raid and "Convert to party" or "Convert to raid")
+	SetButtonEnabled(tools.convert, leader and (not raid or GetNumGroupMembers() <= 5))
 	if tools.assist then
 		tools.assist:SetValue(IsEveryoneAssistant())
 		tools.assist.frame:SetEnabled(raid and leader)
@@ -101,7 +133,7 @@ local function Update()
 end
 
 local function Build()
-	tools = {}
+	tools = { buttons = {} }
 	local root = CreateFrame("Frame", "UnitFramesClickGridGroupTools", UIParent, "SecureHandlerStateTemplate")
 	root:SetSize(TAB_WIDTH, TAB_HEIGHT)
 	root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -140)
@@ -170,25 +202,36 @@ local function Build()
 		y = y - ICON - 10
 	end
 
-	local half = (WIDTH - PADDING * 2 - GAP) / 2
-	tools.readyCheck = UF.Widgets.Button:New(drawer, { text = "Ready check", width = half,
-		onClick = function() C_PartyInfo.DoReadyCheck() end })
-	tools.readyCheck:SetPoint("TOPLEFT", PADDING, y)
-	tools.rolePoll = UF.Widgets.Button:New(drawer, { text = "Role check", width = half,
-		tooltip = "Asks every member to confirm their role.",
-		onClick = function() InitiateRolePoll() end })
-	tools.rolePoll:SetPoint("TOPLEFT", tools.readyCheck.frame, "TOPRIGHT", GAP, 0)
-	y = y - 22 - GAP
+	if C_Ping.IsPingSystemEnabled() then
+		Label(drawer, "Pings (target, or you)", y)
+		y = y - 16
+		tools.pings = {}
+		for slot, ping in ipairs(PINGS) do
+			local button = IconButton(drawer, "SecureActionButtonTemplate", ping[3], slot - 1, y)
+			button:RegisterForClicks("AnyUp")
+			button:SetAttribute("type", "macro")
+			button:SetAttribute("macrotext", "/ping [@target,exists][@player] " .. ping[1])
+			UF.Widget.AttachTooltip(button, ping[2], "Pings your target, or yourself without one.")
+			tools.pings[slot] = button
+		end
+		y = y - ICON - 10
+	end
 
-	tools.countdown = UF.Widgets.Button:New(drawer, { text = "Countdown", width = half,
-		tooltip = "Starts a 10 second pull timer for the group.",
-		onClick = function() C_PartyInfo.DoCountdown(10) end })
+	tools.readyCheck = ActionButton(drawer, "Ready check", nil, function() C_PartyInfo.DoReadyCheck() end)
+	tools.readyCheck:SetPoint("TOPLEFT", PADDING, y)
+	tools.rolePoll = ActionButton(drawer, "Role check", "Asks every member to confirm their role.",
+		function() InitiateRolePoll() end)
+	tools.rolePoll:SetPoint("TOPLEFT", PADDING + HALF + GAP, y)
+	y = y - BUTTON_HEIGHT - GAP
+
+	tools.countdown = ActionButton(drawer, "Countdown", "Starts a 10 second pull timer for the group.",
+		function() C_PartyInfo.DoCountdown(10) end)
 	tools.countdown:SetPoint("TOPLEFT", PADDING, y)
-	tools.convert = UF.Widgets.Button:New(drawer, { width = half, onClick = function()
+	tools.convert = ActionButton(drawer, nil, nil, function()
 		if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
-	end })
-	tools.convert:SetPoint("TOPLEFT", tools.countdown.frame, "TOPRIGHT", GAP, 0)
-	y = y - 22
+	end)
+	tools.convert:SetPoint("TOPLEFT", PADDING + HALF + GAP, y)
+	y = y - BUTTON_HEIGHT
 
 	if IsEveryoneAssistant then
 		y = y - GAP
@@ -210,6 +253,10 @@ end
 local function Style(border)
 	tools.border = border
 	for _, frame in ipairs({ tools.drawer, tools.tab }) do Backdrop.ApplyTo(frame, border) end
+	for _, button in ipairs(tools.buttons) do
+		Backdrop.ApplyTo(button, border)
+		button:SetBackdropColor(unpack(Skin.colors.button))
+	end
 end
 
 -- Called out of combat by UpdateBlizzardFrames, which already defers.

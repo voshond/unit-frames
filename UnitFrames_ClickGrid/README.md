@@ -207,7 +207,7 @@ frames and raid manager while ClickGrid is enabled. Changes wait until combat
 ends. Turning the option off or disabling the panel restores Blizzard's
 visibility rules. While they are hidden, **Show group tools** (on by default)
 puts a tab on the left screen edge in a group. It opens a drawer with target
-markers, world markers (when the client supports them), ready and role checks, a 10
+markers, world markers (when the client supports them), pings, ready and role checks, a 10
 second countdown, raid/party conversion and "Everyone is assistant". The
 drawer also opens and closes in combat and remembers its state per character.
 This is not yet a verified replacement. Missing-buff warnings, action icons,

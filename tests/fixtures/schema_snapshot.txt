@@ -28718,7 +28718,7 @@ definition width = 85
 option panel type="group" label="Panel layout"
 option panel.enabled type="toggle" label="Show healing panel" default=true
 option panel.hideBlizzardFrames type="toggle" label="Hide Blizzard party and raid frames" default=false tooltip=#1cad414b
-option panel.groupTools type="toggle" label="Show group tools" default=true tooltip=#7a17da74 hidden
+option panel.groupTools type="toggle" label="Show group tools" default=true tooltip=#49945ee1 hidden
 option panel.showSolo type="toggle" label="Show when solo" default=true
 option panel.roleOrder type="select" label="Member role order" default="roster" values=#46f36583 tooltip=#b8409360
 option panel.mode type="select" label="Raid layout" default="subgroups" values=#6a064e0e

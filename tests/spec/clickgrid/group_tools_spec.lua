@@ -70,18 +70,18 @@ describe("ClickGrid group tools", function()
 		Load()
 		Mock.inParty = true
 		local tools = Hide()
-		assert.is_false(Enabled(tools.readyCheck.frame))
-		assert.is_false(Enabled(tools.convert.frame))
+		assert.is_false(Enabled(tools.readyCheck))
+		assert.is_false(Enabled(tools.convert))
 		api.leader = true
 		Mock.FireEvent("PARTY_LEADER_CHANGED")
-		assert.is_true(Enabled(tools.readyCheck.frame))
-		assert.is_true(Enabled(tools.countdown.frame))
-		assert.is_true(Enabled(tools.rolePoll.frame))
-		assert.is_true(Enabled(tools.convert.frame))
-		tools.readyCheck.frame:GetScript("OnClick")(tools.readyCheck.frame)
-		tools.rolePoll.frame:GetScript("OnClick")(tools.rolePoll.frame)
-		tools.countdown.frame:GetScript("OnClick")(tools.countdown.frame)
-		tools.convert.frame:GetScript("OnClick")(tools.convert.frame)
+		assert.is_true(Enabled(tools.readyCheck))
+		assert.is_true(Enabled(tools.countdown))
+		assert.is_true(Enabled(tools.rolePoll))
+		assert.is_true(Enabled(tools.convert))
+		tools.readyCheck:GetScript("OnClick")(tools.readyCheck)
+		tools.rolePoll:GetScript("OnClick")(tools.rolePoll)
+		tools.countdown:GetScript("OnClick")(tools.countdown)
+		tools.convert:GetScript("OnClick")(tools.convert)
 		assert.same({ { "DoReadyCheck" }, { "InitiateRolePoll" }, { "DoCountdown", 10 }, { "ConvertToRaid" } }, api.calls)
 	end)
 
@@ -89,13 +89,26 @@ describe("ClickGrid group tools", function()
 		Load()
 		local tools = Hide()
 		local border = CG.Config:Resolved().border
-		for _, frame in ipairs({ tools.drawer, tools.tab }) do
+		local frames = { tools.drawer, tools.tab, tools.readyCheck, tools.convert }
+		for _, frame in ipairs(frames) do
 			assert.equals(border.size, frame:GetBackdrop().edgeSize)
 		end
 		CG.Config:Set("border.size", 16)
-		for _, frame in ipairs({ tools.drawer, tools.tab }) do
+		for _, frame in ipairs(frames) do
 			assert.equals(16, frame:GetBackdrop().edgeSize)
 		end
+	end)
+
+	it("sends the ping wheel's pings through secure macros", function()
+		Load()
+		local tools = Hide()
+		assert.equals(4, #tools.pings)
+		for _, button in ipairs(tools.pings) do
+			assert.is_true(button:IsProtected())
+			assert.equals("macro", button:GetAttribute("type"))
+		end
+		assert.equals("/ping [@target,exists][@player] attack", tools.pings[1]:GetAttribute("macrotext"))
+		assert.equals("/ping [@target,exists][@player] onmyway", tools.pings[3]:GetAttribute("macrotext"))
 	end)
 
 	it("marks the target and disables its current marker", function()

@@ -82,6 +82,7 @@ function Helpers.InstallGroupAPI()
 	_G.SetRaidTarget = function(unit, index) Record("SetRaidTarget", unit, index) end
 	_G.IsRaidMarkerSystemEnabled = function() return true end
 	_G.InitiateRolePoll = function() Record("InitiateRolePoll") return true end
+	_G.C_Ping = { IsPingSystemEnabled = function() return true end }
 	_G.C_PartyInfo = {
 		DoReadyCheck = function() Record("DoReadyCheck") end,
 		DoCountdown = function(seconds) Record("DoCountdown", seconds) end,
