@@ -55,6 +55,14 @@ local function Label(parent, text, y)
 	return label
 end
 
+-- Mouse clicks fire on release. With the ActionButtonUseKeyDown CVar on (the
+-- default), a secure action button only acts on the down half of a click,
+-- so an up-only registration would never act.
+local function SecureClicks(button)
+	button:RegisterForClicks("AnyUp")
+	button:SetAttribute("useOnKeyDown", false)
+end
+
 local function IconButton(parent, template, icon, x, y)
 	local button = CreateFrame("Button", nil, parent, template)
 	button:SetSize(ICON, ICON)
@@ -89,7 +97,7 @@ local function ActionButton(parent, text, tooltip, action)
 	button.label:SetPoint("CENTER")
 	button.label:SetText(text or "")
 	if secure then
-		button:RegisterForClicks("AnyUp")
+		SecureClicks(button)
 		button:SetAttribute("type", "macro")
 		button:SetAttribute("macrotext", action)
 	else button:SetScript("OnClick", action) end
@@ -180,7 +188,7 @@ local function Build()
 		local marker = slot < 9 and 9 - slot or nil
 		local button = IconButton(drawer, "SecureActionButtonTemplate", marker, slot - 1, y)
 		button.marker = marker
-		button:RegisterForClicks("AnyUp")
+		SecureClicks(button)
 		button:SetAttribute("type", "raidtarget")
 		button:SetAttribute("unit", "target")
 		button:SetAttribute("marker", marker)
@@ -198,14 +206,14 @@ local function Build()
 		tools.worldMarkers = {}
 		for slot, marker in ipairs(WORLD_MARKERS) do
 			local button = IconButton(drawer, "SecureActionButtonTemplate", WORLD_ICONS[marker], slot - 1, y)
-			button:RegisterForClicks("AnyUp")
+			SecureClicks(button)
 			button:SetAttribute("type", "worldmarker")
 			button:SetAttribute("marker", marker)
 			button:SetAttribute("action", "toggle")
 			tools.worldMarkers[slot] = button
 		end
 		local clear = IconButton(drawer, "SecureActionButtonTemplate", nil, 8, y)
-		clear:RegisterForClicks("AnyUp")
+		SecureClicks(clear)
 		clear:SetAttribute("type", "worldmarker")
 		clear:SetAttribute("action", "clear")
 		tools.worldMarkers[9] = clear
@@ -218,7 +226,7 @@ local function Build()
 		tools.pings = {}
 		for slot, ping in ipairs(PINGS) do
 			local button = IconButton(drawer, "SecureActionButtonTemplate", ping[3], slot - 1, y)
-			button:RegisterForClicks("AnyUp")
+			SecureClicks(button)
 			button:SetAttribute("type", "macro")
 			button:SetAttribute("macrotext", "/ping [@target,exists][@player] " .. ping[1])
 			UF.Widget.AttachTooltip(button, ping[2], "Pings your target, or yourself without one.")

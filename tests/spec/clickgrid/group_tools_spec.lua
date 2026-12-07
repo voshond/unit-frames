@@ -154,4 +154,12 @@ describe("ClickGrid group tools", function()
 		assert.equals("clear", secure[9]:GetAttribute("action"))
 		for _, button in ipairs(secure) do assert.is_true(button:IsProtected()) end
 	end)
+
+	it("acts on mouse release whatever ActionButtonUseKeyDown says", function()
+		Load()
+		local tools = Hide()
+		local buttons = { tools.readyCheck, tools.countdown, tools.clearMarker, tools.pings[1], tools.worldMarkers[1] }
+		for _, button in ipairs(tools.markers) do buttons[#buttons + 1] = button end
+		for _, button in ipairs(buttons) do assert.is_false(button:GetAttribute("useOnKeyDown")) end
+	end)
 end)
