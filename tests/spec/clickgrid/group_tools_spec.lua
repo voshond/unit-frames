@@ -76,11 +76,26 @@ describe("ClickGrid group tools", function()
 		Mock.FireEvent("PARTY_LEADER_CHANGED")
 		assert.is_true(Enabled(tools.readyCheck.frame))
 		assert.is_true(Enabled(tools.countdown.frame))
+		assert.is_true(Enabled(tools.rolePoll.frame))
 		assert.is_true(Enabled(tools.convert.frame))
 		tools.readyCheck.frame:GetScript("OnClick")(tools.readyCheck.frame)
+		tools.rolePoll.frame:GetScript("OnClick")(tools.rolePoll.frame)
 		tools.countdown.frame:GetScript("OnClick")(tools.countdown.frame)
 		tools.convert.frame:GetScript("OnClick")(tools.convert.frame)
-		assert.same({ { "DoReadyCheck" }, { "DoCountdown", 10 }, { "ConvertToRaid" } }, api.calls)
+		assert.same({ { "DoReadyCheck" }, { "InitiateRolePoll" }, { "DoCountdown", 10 }, { "ConvertToRaid" } }, api.calls)
+	end)
+
+	it("wears the panel border and follows its changes", function()
+		Load()
+		local tools = Hide()
+		local border = CG.Config:Resolved().border
+		for _, frame in ipairs({ tools.drawer, tools.tab }) do
+			assert.equals(border.size, frame:GetBackdrop().edgeSize)
+		end
+		CG.Config:Set("border.size", 16)
+		for _, frame in ipairs({ tools.drawer, tools.tab }) do
+			assert.equals(16, frame:GetBackdrop().edgeSize)
+		end
 	end)
 
 	it("marks the target and disables its current marker", function()

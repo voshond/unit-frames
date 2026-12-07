@@ -1,14 +1,16 @@
 local _, CG = ...
 local UF = CG.UF
 local Skin = UF.Skin
+local Backdrop = UF.Components.Backdrop
 
 -- Group tools: the part of Blizzard's raid manager that still matters when
--- ClickGrid hides it (markers, ready check, countdown, raid conversion).
+-- ClickGrid hides it (markers, ready and role checks, countdown, raid
+-- conversion). It wears the panel's own border settings.
 -- A tab on the left screen edge slides the drawer out. The world marker
 -- buttons are secure, so the tab toggles the drawer in a secure snippet and
 -- the layout never changes: rows disable instead of hiding, which stays
 -- safe in combat.
-local PADDING, ICON, GAP, TAB_WIDTH, TAB_HEIGHT = 8, 18, 3, 14, 64
+local PADDING, ICON, GAP, TAB_WIDTH, TAB_HEIGHT = 10, 18, 3, 20, 64
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
 -- Blizzard's world marker order: skull first, star last. Each world marker
 -- shows the target marker icon of the same colour.
@@ -22,7 +24,7 @@ local TOGGLE = [[
 		self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", 0, 0)
 	else
 		drawer:Show()
-		self:SetPoint("TOPLEFT", drawer, "TOPRIGHT", -1, 0)
+		self:SetPoint("TOPLEFT", drawer, "TOPRIGHT", -5, 0)
 	end
 ]]
 local EVENTS = { "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE" }
@@ -67,7 +69,7 @@ end
 local function Place(open)
 	tools.drawer:SetShown(open)
 	tools.tab:ClearAllPoints()
-	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", -1, 0)
+	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", -5, 0)
 	else tools.tab:SetPoint("TOPLEFT", tools.root, "TOPLEFT", 0, 0) end
 	tools.arrow:SetText(open and "<" or ">")
 end
@@ -87,6 +89,7 @@ local function Update()
 	end
 	SetIconEnabled(tools.clearMarker, markable and (not known or index ~= nil))
 	tools.readyCheck:SetEnabled(canLead)
+	tools.rolePoll:SetEnabled(canLead)
 	tools.countdown:SetEnabled(canLead)
 	tools.convert:SetText(raid and "Convert to party" or "Convert to raid")
 	tools.convert:SetEnabled(leader and (not raid or GetNumGroupMembers() <= 5))
@@ -108,12 +111,10 @@ local function Build()
 	local drawer = CreateFrame("Frame", nil, root, "SecureHandlerBaseTemplate, BackdropTemplate")
 	drawer:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
 	drawer:EnableMouse(true)
-	Skin.ApplyPanel(drawer, "window")
 	tools.drawer = drawer
 
 	local tab = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate, BackdropTemplate")
 	tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
-	Skin.ApplyPanel(tab, "window")
 	tools.arrow = Skin.FontString(tab, "title")
 	tools.arrow:SetPoint("CENTER")
 	tools.arrow:SetTextColor(unpack(Skin.colors.accent))
@@ -123,8 +124,8 @@ local function Build()
 		CG.Config.db.char.groupToolsOpen = drawer:IsShown()
 		tools.arrow:SetText(drawer:IsShown() and "<" or ">")
 	end)
-	tab:SetScript("OnEnter", function() tab:SetBackdropBorderColor(unpack(Skin.colors.accent)) end)
-	tab:SetScript("OnLeave", function() tab:SetBackdropBorderColor(unpack(Skin.colors.border)) end)
+	tab:SetScript("OnEnter", function() Backdrop.SetBorderColor(tab, unpack(Skin.colors.accent)) end)
+	tab:SetScript("OnLeave", function() Backdrop.SetBorderColor(tab, UF.Util.UnpackColor(tools.border.color)) end)
 	tools.tab = tab
 
 	local y = -PADDING
@@ -173,16 +174,20 @@ local function Build()
 	tools.readyCheck = UF.Widgets.Button:New(drawer, { text = "Ready check", width = half,
 		onClick = function() C_PartyInfo.DoReadyCheck() end })
 	tools.readyCheck:SetPoint("TOPLEFT", PADDING, y)
+	tools.rolePoll = UF.Widgets.Button:New(drawer, { text = "Role check", width = half,
+		tooltip = "Asks every member to confirm their role.",
+		onClick = function() InitiateRolePoll() end })
+	tools.rolePoll:SetPoint("TOPLEFT", tools.readyCheck.frame, "TOPRIGHT", GAP, 0)
+	y = y - 22 - GAP
+
 	tools.countdown = UF.Widgets.Button:New(drawer, { text = "Countdown", width = half,
 		tooltip = "Starts a 10 second pull timer for the group.",
 		onClick = function() C_PartyInfo.DoCountdown(10) end })
-	tools.countdown:SetPoint("TOPLEFT", tools.readyCheck.frame, "TOPRIGHT", GAP, 0)
-	y = y - 22 - GAP
-
-	tools.convert = UF.Widgets.Button:New(drawer, { width = WIDTH - PADDING * 2, onClick = function()
+	tools.countdown:SetPoint("TOPLEFT", PADDING, y)
+	tools.convert = UF.Widgets.Button:New(drawer, { width = half, onClick = function()
 		if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
 	end })
-	tools.convert:SetPoint("TOPLEFT", PADDING, y)
+	tools.convert:SetPoint("TOPLEFT", tools.countdown.frame, "TOPRIGHT", GAP, 0)
 	y = y - 22
 
 	if IsEveryoneAssistant then
@@ -201,11 +206,19 @@ local function Build()
 	Place(CG.Config.db.char.groupToolsOpen == true)
 end
 
+-- The panel's border, so the drawer and its tab match the healing panel.
+local function Style(border)
+	tools.border = border
+	for _, frame in ipairs({ tools.drawer, tools.tab }) do Backdrop.ApplyTo(frame, border) end
+end
+
 -- Called out of combat by UpdateBlizzardFrames, which already defers.
 function CG:UpdateGroupTools(hidden)
-	local active = hidden and self.Config:Resolved().panel.groupTools
+	local cfg = self.Config:Resolved()
+	local active = hidden and cfg.panel.groupTools
 	if active and not tools then Build() end
 	if not tools then return end
+	Style(cfg.border)
 	for _, event in ipairs(EVENTS) do
 		if active then tools.root:RegisterEvent(event) else tools.root:UnregisterEvent(event) end
 	end

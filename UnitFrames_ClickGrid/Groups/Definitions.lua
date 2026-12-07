@@ -65,7 +65,7 @@ CG.LayoutSchema = {
 		tooltip = "Hide Blizzard's party frames, raid frames and raid manager while ClickGrid is enabled. Changes wait until combat ends. Turning this off or disabling ClickGrid restores Blizzard's visibility rules." },
 	{ key = "groupTools", type = "toggle", label = "Show group tools", default = true,
 		hidden = function(c) return not c.hideBlizzardFrames end,
-		tooltip = "While Blizzard's raid manager is hidden, a tab on the left screen edge opens target markers, world markers, ready check, countdown and raid conversion." },
+		tooltip = "While Blizzard's raid manager is hidden, a tab on the left screen edge opens target markers, world markers, ready and role checks, countdown and raid conversion." },
 	{ key = "showSolo", type = "toggle", label = "Show when solo", default = true },
 	{ key = "roleOrder", type = "select", label = "Member role order", default = "roster",
 		values = { { "roster", "Roster order" },
