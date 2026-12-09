@@ -136,10 +136,12 @@ describe("ClickGrid smart casts #bindings", function()
 			Class("WARLOCK")
 			assert.equals("MiddleButton", frame:GetAttribute("ufcg-summon-button"))
 			assert.equals("", frame:GetAttribute("ufcg-summon-modifiers"))
-			assert.equals("spell", frame:GetAttribute("*type-ufcgport"))
+			assert.equals("macro", frame:GetAttribute("*type-ufcgport"))
 			assert.equals("Spell 698", frame:GetAttribute("*spell-ufcgport"))
 			assert.is_nil(frame:GetAttribute("ufcg-resurrect-button"), "warlocks have no resurrection")
 			assert.equals("ufcgport", Click("MiddleButton"))
+			assert.equals("/target party1\n/cast Spell 698", frame:GetAttribute("*macrotext-ufcgport"),
+				"the ritual summons the current target, so the click targets the member first")
 			assert.is_nil(Click("LeftButton"))
 			Mock.dead.party1 = true
 			assert.is_nil(Click("MiddleButton"), "the dead keep the binding")
