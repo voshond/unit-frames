@@ -35,7 +35,9 @@ end
 -- Smart casts: a trigger click on a member in the right state casts a class
 -- spell instead of the click's binding. Each slot is one virtual button with
 -- its class defaults; an empty spell uses them. Druids have no out-of-combat
--- resurrection in this client: Rebirth serves both.
+-- resurrection in this client: Rebirth serves both. A targeted slot's spell
+-- ignores the unit attribute and acts on the current target (Ritual of
+-- Summoning), so its click targets the unit first through a macro.
 B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
 local buttonValues, modifierValues = {}, {}
 for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
@@ -50,7 +52,7 @@ B.SMART = {
 	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
 		.. " binding. Released ghosts and living members keep the normal binding." },
 	{ key = "summon", label = "Smart summon", button = 3, slots = {
-		{ virtual = "ufcgport", spell = "spell", label = "", defaults = { WARLOCK = 698 } },
+		{ virtual = "ufcgport", spell = "spell", label = "", targeted = true, defaults = { WARLOCK = 698 } },
 	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
 		.. " instead of the click's binding." },
 }
@@ -131,8 +133,8 @@ end
 -- The secure pre-click wrapper of every grid button. A matching trigger click
 -- becomes a smart virtual button: resurrect on a dead, assistable unit that
 -- has not released, in the current combat phase; summon on a living party or
--- raid member. Any other click keeps its binding. Runs in the restricted
--- environment: the unit is the button's own or its cell's.
+-- raid member, targeting them first. Any other click keeps its binding. Runs
+-- in the restricted environment: the unit is the button's own or its cell's.
 B.SMART_CLICK = [[
 	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
 	if not unit then return end
@@ -144,9 +146,11 @@ B.SMART_CLICK = [[
 		local virtual = PlayerInCombat() and "ufcgrescombat" or "ufcgresooc"
 		if self:GetAttribute("*spell-" .. virtual) then return virtual end
 	end
-	if button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
+	local port = self:GetAttribute("*spell-ufcgport")
+	if port and button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
 		and unit ~= "player" and (UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit))
 		and SecureCmdOptionParse("[@" .. unit .. ",help,nodead] alive") then
+		self:SetAttribute("*macrotext-ufcgport", "/target " .. unit .. "\n/cast " .. port)
 		return "ufcgport"
 	end
 ]]
@@ -270,7 +274,7 @@ function B:Compile(config)
 				errors[#errors + 1] = feature.label .. (slot.label ~= "" and " / " .. slot.label or "") .. ": " .. reason
 			end
 			armed = armed or name ~= nil
-			Set("*type-" .. slot.virtual, name and "spell" or nil)
+			Set("*type-" .. slot.virtual, name and (slot.targeted and "macro" or "spell") or nil)
 			Set("*spell-" .. slot.virtual, name)
 		end
 		local prefix
