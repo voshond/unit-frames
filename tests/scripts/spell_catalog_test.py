@@ -150,12 +150,12 @@ class SpellCatalogTests(unittest.TestCase):
         procs = self.report["procs"]
         self.assertEqual(procs["deadlyPoison"]["stacks"], 5)
         self.assertEqual(procs["deadlyPoison"]["school"], 8)
-        self.assertEqual(procs["deadlyPoison"]["ranks"][0], {"cast": 2823, "aura": 2818, "damage": 24})
+        self.assertEqual(procs["deadlyPoison"]["ranks"][0], {"cast": 2823, "aura": 2818, "damage": 32})
         self.assertEqual(procs["explosiveTrap"]["ranks"][0]["damage"], 150)
         self.assertEqual(procs["devouringPlague"]["ranks"][0]["damage"], 128)
         lua = catalog.lua_catalog(self.report)
         self.assertIn('deadlyPoison = { class = "ROGUE", school = 8, stacks = 5, ranks = {', lua)
-        self.assertIn("{ cast = 25351, aura = 25349, damage = 92 },", lua)
+        self.assertIn("{ cast = 25351, aura = 25349, damage = 124 },", lua)
 
     def test_procs_without_an_enemy_aura_are_rejected(self):
         # Flamestrike's burn is an area trigger's direct hits on Forever: nothing for a native slot to show.

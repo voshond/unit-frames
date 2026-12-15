@@ -88,7 +88,7 @@ describe("Procs and poisons after the DoT marker #dots #procs", function()
 		local strip = Strip()
 		assert.equals(0, strip.scale:GetValue(), "an item spell: no size before the first coating")
 		Coat(11355)
-		assert.equals(56 * 5, strip.scale:GetValue())
+		assert.equals(76 * 5, strip.scale:GetValue())
 		assert.equals(11355, ns.Config.db.char.procRanks.deadlyPoison)
 
 		-- The engine's ApplyApplicationBar for three applications, then the timer at 60%.
@@ -100,10 +100,10 @@ describe("Procs and poisons after the DoT marker #dots #procs", function()
 		end)
 		assert.same({ "ALL", host.stacks:GetStatusBarTexture() }, host.timer.__state.points[1])
 		local _, cap = host.stacks:GetMinMaxValues()
-		assert.equals(56 * 3, strip.scale:GetValue() * host.stacks:GetValue() / cap)
+		assert.equals(76 * 3, strip.scale:GetValue() * host.stacks:GetValue() / cap)
 
 		Coat(25351)
-		assert.equals(92 * 5, strip.scale:GetValue())
+		assert.equals(124 * 5, strip.scale:GetValue())
 	end)
 
 	it("starts at the marker's total and steps a tracked Devouring Plague aside", function()

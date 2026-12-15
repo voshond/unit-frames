@@ -37,7 +37,7 @@ BUFF_EXTRAS = {
 PROC_SPELLS = {
     "deadlyPoison": {"class": "ROGUE", "stacks": 5,
         "ranks": ((2823, 2818), (2824, 2819), (11355, 11353), (11356, 11354), (25351, 25349))},
-    "explosiveTrap": {"class": "HUNTER", "ranks": ((13813, 13812), (14316, 14314), (14317, 14315))},
+    "explosiveTrap": {"class": "HUNTER", "ranks": ((13813, 1334727), (14316, 1334724), (14317, 1334709))},
     "devouringPlague": {"class": "PRIEST",
         "ranks": ((2944, 2944), (19276, 19276), (19277, 19277), (19278, 19278), (19279, 19279), (19280, 19280))},
 }
