@@ -11,6 +11,8 @@ local FUI = LibStub("FramesUI-1.0")
 -- game refuses an action the player may not take.
 local UI = FUI:New("UnitFrames_ClickGrid", { preset = "bagsmith" })
 local PADDING, HEADER, ICON, GAP, LABEL, TAB_WIDTH, TAB_HEIGHT = 12, 32, 24, 2, 18, 22, 64
+-- The chevron of Blizzard's raid manager toggle (16x35), scaled into the tab.
+local ARROW_WIDTH, ARROW_HEIGHT = 12, 26
 local BUTTON_HEIGHT = UI.theme.controls.sm
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
 local HALF = (WIDTH - PADDING * 2 - GAP) / 2
@@ -121,12 +123,21 @@ local function SetLit(button, lit)
 	button.widget:SetState("disabled", not lit)
 end
 
+-- Forward while the drawer is shut, back while it is open; hover and press
+-- swap the atlas as Blizzard's RaidFrameToggleButtonMixin does.
+local function UpdateArrow()
+	local tab = tools.tab
+	local state = tab.widget.state
+	local look = state.pressed and "pressed" or state.hover and "hover" or "normal"
+	tab.arrow:SetAtlas(tools.drawer:IsShown() and "GM-btnBack-" .. look or "GM-btnForward-" .. look)
+end
+
 local function Place(open)
 	tools.drawer:SetShown(open)
 	tools.tab:ClearAllPoints()
 	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", 2, 0)
 	else tools.tab:SetPoint("TOPLEFT", tools.root, "TOPLEFT", 0, 0) end
-	tools.tab.widget:SetText(open and "<" or ">")
+	UpdateArrow()
 end
 
 local function Update()
@@ -175,12 +186,18 @@ local function Build()
 
 	local tab = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate")
 	tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
-	Dress(tab, UI:Button(tab, { text = ">", width = TAB_WIDTH, height = TAB_HEIGHT }))
+	Dress(tab, UI:Button(tab, { width = TAB_WIDTH, height = TAB_HEIGHT }))
+	tab.arrow = tab.widget:GetFrame():CreateTexture(nil, "OVERLAY")
+	tab.arrow:SetSize(ARROW_WIDTH, ARROW_HEIGHT)
+	tab.arrow:SetPoint("CENTER")
+	for _, script in ipairs({ "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do
+		tab:HookScript(script, UpdateArrow)
+	end
 	SecureHandlerSetFrameRef(tab, "drawer", drawer)
 	tab:SetAttribute("_onclick", TOGGLE)
 	tab:SetScript("PostClick", function()
 		CG.Config.db.char.groupToolsOpen = drawer:IsShown()
-		tab.widget:SetText(drawer:IsShown() and "<" or ">")
+		UpdateArrow()
 	end)
 	tools.tab = tab
 
