@@ -127,7 +127,9 @@ function Inspector:UpdateControl(row, target, resolved)
 	end
 	local kind = control.kind
 	if kind.options then control:SetOptions(kind.options(opt)) end
+	-- Unit-level options (Show frame) are not in a preview's resolved style.
 	local value = Util.GetPath(resolved, row.path)
+	if value == nil then value = opt.default end
 	if value ~= nil then kind.show(control, value) end
 	local overridden = target.get(row.path) ~= nil
 	if control.SetLabelColor then
