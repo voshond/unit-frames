@@ -6,7 +6,7 @@ A push button in the tooltip border.
 
 	UI:Button(parent, {
 		text = "Post",
-		variant = "primary",     -- "default", "primary" or "ghost"
+		variant = "primary",     -- "default", "primary", "ghost" or "tab" (a side tab, in its panel's colours)
 		size = "md",             -- "sm", "md", "lg": the theme's control heights
 		icon = 134400,           -- optional, a texture path or file ID, left of the text
 		glyph = "chevron",       -- or a glyph of Art/Icons.tga, in the text's colour
@@ -15,6 +15,8 @@ A push button in the tooltip border.
 		tooltip = "Posts the selected auctions", tooltipText = "...",
 	})
 
+corners and open shape its box (see Box; button.box:SetShape changes it),
+shadow gives it one ("inner" or "outer"), as a side tab on a panel needs.
 States: hover, pressed, selected (SetSelected: a toggle or the current
 page), disabled (SetEnabled). The border casts a soft inner shadow
 (inset = false turns it off); bevel = true shades the fill lighter at the
@@ -35,7 +37,7 @@ function Button:OnCreate(parent, opts)
 	self.frame = frame
 	frame:RegisterForClicks("LeftButtonUp")
 	self.box = self.context:Box(frame, {
-		corners = opts.corners, fill = "surface", shadow = false,
+		corners = opts.corners, open = opts.open, fill = "surface", shadow = opts.shadow or false,
 		shine = opts.shine ~= false, halo = opts.halo or "outer",
 		inset = opts.inset ~= false, bevel = opts.bevel,
 	})

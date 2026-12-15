@@ -10,9 +10,13 @@ local FUI = LibStub("FramesUI-1.0")
 -- Rows dim instead of hiding or disabling, which stays safe in combat; the
 -- game refuses an action the player may not take.
 local UI = FUI:New("UnitFrames_ClickGrid", { preset = "bagsmith" })
-local PADDING, HEADER, ICON, GAP, LABEL, TAB_WIDTH, TAB_HEIGHT = 12, 32, 24, 2, 18, 22, 64
--- The chevron of Blizzard's raid manager toggle (16x35), scaled into the tab.
-local ARROW_WIDTH, ARROW_HEIGHT = 12, 26
+local PADDING, TITLE, ICON, GAP, LABEL, TAB_WIDTH, TAB_HEIGHT = 12, 26, 24, 2, 18, 22, 64
+-- The tab's shapes: a side tab on the drawer's right wall, or alone against
+-- the screen's left edge.
+local OPEN = { corners = { tl = "through", bl = "joinChamfer" }, open = { left = true } }
+local CLOSED = { corners = { tl = "through", bl = "through" }, open = { left = true } }
+-- FramesUI's chevron, stretched tall like the raid manager's toggle.
+local ARROW_WIDTH, ARROW_HEIGHT = 10, 22
 local BUTTON_HEIGHT = UI.theme.controls.sm
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
 local HALF = (WIDTH - PADDING * 2 - GAP) / 2
@@ -36,7 +40,7 @@ local TOGGLE = [[
 		self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT", 0, 0)
 	else
 		drawer:Show()
-		self:SetPoint("TOPLEFT", drawer, "TOPRIGHT", 2, 0)
+		self:SetPoint("TOPLEFT", drawer, "TOPRIGHT", 0, 0)
 	end
 ]]
 local EVENTS = { "GROUP_ROSTER_UPDATE", "PARTY_LEADER_CHANGED", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE" }
@@ -123,27 +127,50 @@ local function SetLit(button, lit)
 	button.widget:SetState("disabled", not lit)
 end
 
--- Forward while the drawer is shut, back while it is open; hover and press
--- swap the atlas as Blizzard's RaidFrameToggleButtonMixin does.
+-- The chevron glyph points down; its cell's corners turned a quarter make it
+-- point right (drawer shut) or left (drawer open). It takes the tab
+-- variant's text colour for the button's state.
 local function UpdateArrow()
 	local tab = tools.tab
-	local state = tab.widget.state
-	local look = state.pressed and "pressed" or state.hover and "hover" or "normal"
-	tab.arrow:SetAtlas(tools.drawer:IsShown() and "GM-btnBack-" .. look or "GM-btnForward-" .. look)
+	local icons = FUI.Atlas.icons
+	local left = icons.glyphs.chevron * icons.cell / icons.width
+	local right = left + icons.cell / icons.width
+	if tools.drawer:IsShown() then
+		tab.arrow:SetTexCoord(left, 1, right, 1, left, 0, right, 0)
+	else
+		tab.arrow:SetTexCoord(right, 0, left, 0, right, 1, left, 1)
+	end
+	local styles = UI.theme.buttons.tab
+	local style = styles[tab.widget:GetStateName(styles)] or styles.normal
+	tab.arrow:SetVertexColor(UI:ColorRGBA(style.text))
+end
+
+-- Open, the tab's look reaches one border cell left, over the drawer's wall
+-- column, and joins that wall. Only the look changes: it is the secure
+-- tab's child, so this is safe in combat.
+local function ShapeTab()
+	local tab = tools.tab
+	local open = tools.drawer:IsShown()
+	local frame = tab.widget:GetFrame()
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", tab, "TOPLEFT", open and -UI:BorderSize(tab) or 0, 0)
+	frame:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT")
+	tab.widget.box:SetShape(open and OPEN or CLOSED)
+	UpdateArrow()
 end
 
 local function Place(open)
 	tools.drawer:SetShown(open)
 	tools.tab:ClearAllPoints()
-	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", 2, 0)
+	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", 0, 0)
 	else tools.tab:SetPoint("TOPLEFT", tools.root, "TOPLEFT", 0, 0) end
-	UpdateArrow()
+	ShapeTab()
 end
 
 local function Update()
 	if not tools.root:IsShown() then return end
 	local raid, leader, canLead = IsInRaid(), IsLeader(), CanLead()
-	tools.panel:SetTitle(raid and "Raid" or "Party")
+	tools.title:SetText(raid and "Raid" or "Party")
 	tools.count:SetText(GetNumGroupMembers() .. "/" .. (raid and 40 or 5))
 	-- Raid members need lead or assist to mark; party members can always.
 	local mark = not raid or canLead
@@ -173,21 +200,30 @@ local function Build()
 	root:SetFrameStrata("LOW")
 	tools.root = root
 
+	-- Levels, bottom up: the tab, the panel (its fill covers the tab's shadow
+	-- where they join; both draw their lines on overlays above), the controls.
 	local drawer = CreateFrame("Frame", nil, root, "SecureHandlerBaseTemplate")
+	drawer:SetFrameLevel(root:GetFrameLevel() + 4)
 	drawer:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
 	drawer:EnableMouse(true)
 	tools.drawer = drawer
 	-- The panel only draws; it sits at the drawer's level, under the buttons.
-	tools.panel = UI:Panel(drawer, { title = "Party", header = HEADER })
+	-- It gives its top-right cell to the tab and starts its wall below it.
+	tools.panel = UI:Panel(drawer, { corners = { tr = false }, edgeStart = { right = TAB_HEIGHT } })
 	tools.panel:SetAllPoints(drawer)
 	tools.panel:GetFrame():SetFrameLevel(drawer:GetFrameLevel())
-	tools.count = UI:Text(tools.panel:GetHeader(), { style = "h3", color = "textMuted" })
-	tools.count:SetPoint("RIGHT", tools.panel:GetHeader(), "RIGHT", -PADDING + UI:BorderSize(drawer), 0)
+	tools.title = UI:Heading(tools.panel:GetFrame(), { text = "Party", level = 2 })
+	tools.title:SetPoint("TOPLEFT", PADDING, -PADDING)
+	tools.count = UI:Text(tools.panel:GetFrame(), { style = "h3", color = "textMuted" })
+	tools.count:SetPoint("TOPRIGHT", -PADDING, -PADDING)
 
 	local tab = CreateFrame("Button", nil, root, "SecureHandlerClickTemplate")
 	tab:SetSize(TAB_WIDTH, TAB_HEIGHT)
-	Dress(tab, UI:Button(tab, { width = TAB_WIDTH, height = TAB_HEIGHT }))
+	tab:SetFrameLevel(root:GetFrameLevel() + 1)
+	Dress(tab, UI:Button(tab, { width = TAB_WIDTH, height = TAB_HEIGHT, variant = "tab",
+		shadow = "outer", halo = "both", inset = false }))
 	tab.arrow = tab.widget:GetFrame():CreateTexture(nil, "OVERLAY")
+	FUI.Pieces.SetIcon(tab.arrow, "chevron")
 	tab.arrow:SetSize(ARROW_WIDTH, ARROW_HEIGHT)
 	tab.arrow:SetPoint("CENTER")
 	for _, script in ipairs({ "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do
@@ -197,11 +233,11 @@ local function Build()
 	tab:SetAttribute("_onclick", TOGGLE)
 	tab:SetScript("PostClick", function()
 		CG.Config.db.char.groupToolsOpen = drawer:IsShown()
-		UpdateArrow()
+		ShapeTab()
 	end)
 	tools.tab = tab
 
-	local y = -(HEADER + PADDING)
+	local y = -(PADDING + TITLE)
 	Label("Target markers", y)
 	y = y - LABEL
 	tools.markers = {}

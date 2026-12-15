@@ -65,7 +65,7 @@ local function GroupTools(leader, open)
 			if highlight then highlight:Hide() end
 		end
 		if not open then return tools.tab end
-		tools.root:SetSize(tools.drawer:GetWidth() + tools.tab:GetWidth() - 5, tools.drawer:GetHeight())
+		tools.root:SetSize(tools.drawer:GetWidth() + tools.tab:GetWidth(), tools.drawer:GetHeight())
 		return tools.root
 	end
 end

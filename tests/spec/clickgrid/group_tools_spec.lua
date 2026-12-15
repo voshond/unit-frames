@@ -52,16 +52,20 @@ describe("ClickGrid group tools", function()
 			tools.tab:GetScript("PostClick")(tools.tab)
 		end
 		assert.is_false(tools.drawer:IsShown())
-		assert.equals("GM-btnForward-normal", tools.tab.arrow.__state.atlas)
+		assert.equals("through", tools.tab.widget.box.opts.corners.bl)
 		assert.is_true(tools.tab:IsProtected())
 		Mock.inCombat = true
 		Click()
 		assert.is_true(tools.drawer:IsShown())
 		assert.is_true(CG.Config.db.char.groupToolsOpen)
 		assert.equals(tools.drawer, select(2, tools.tab:GetPoint(1)))
-		assert.equals("GM-btnBack-normal", tools.tab.arrow.__state.atlas)
+		-- Open, the tab joins the drawer's right wall with a chamfer.
+		assert.equals("joinChamfer", tools.tab.widget.box.opts.corners.bl)
+		-- The chevron takes the tab variant's text colour for its state.
+		local colors = tools.ui.theme.colors
+		assert.same(colors.text, tools.tab.arrow.__state.vertexColor)
 		tools.tab:GetScript("OnEnter")(tools.tab)
-		assert.equals("GM-btnBack-hover", tools.tab.arrow.__state.atlas)
+		assert.same(colors.heading, tools.tab.arrow.__state.vertexColor)
 		tools.tab:GetScript("OnLeave")(tools.tab)
 		Click()
 		assert.is_false(tools.drawer:IsShown())

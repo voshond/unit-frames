@@ -101,6 +101,14 @@ Theme.defaults = {
 			pressed = { fill = "surfacePressed", border = "borderHover", text = "accent" },
 			disabled = { fill = "surface", border = "borderDisabled", text = "textDisabled" },
 		},
+		-- A side tab joined to a panel: the panel's fill and line in every
+		-- state, so the two read as one shape. Hover shows as the wash.
+		tab = {
+			normal = { fill = "panel", border = "border", text = "text" },
+			hover = { fill = "panel", border = "border", text = "heading" },
+			pressed = { fill = "panel", border = "border", text = "text" },
+			disabled = { fill = "panel", border = "border", text = "textDisabled" },
+		},
 		ghost = {
 			normal = { fill = "transparent", border = "transparent", text = "textMuted" },
 			hover = { fill = "transparent", border = "transparent", text = "heading" },

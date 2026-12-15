@@ -5,7 +5,7 @@ if not FUI.__building then return end
 Highlights from unit-frames:
 
 - The wash (unit-frames' mouseover highlight): a light colour over a box's
-  fill, inside the border's inset. The chamfers are partly transparent, so a
+  fill, exactly where the fill is. The chamfers are partly transparent, so a
   wash reaching further would show past the corners.
 - The glow (unit-frames' frame glow, drawn under the frame): Box:SetGlow,
   in the border's own shape.
@@ -26,12 +26,10 @@ function Highlight.Wash(box)
 	return wash
 end
 
--- Call again after the box's border size changes (from OnApply).
+-- On the box's fill, so it follows the box's shape (Box:SetShape).
 function Highlight.PlaceWash(wash, box)
-	local inset = box:GetInset()
 	wash:ClearAllPoints()
-	wash:SetPoint("TOPLEFT", box.host, "TOPLEFT", inset, -inset)
-	wash:SetPoint("BOTTOMRIGHT", box.host, "BOTTOMRIGHT", -inset, inset)
+	wash:SetAllPoints(box.fill)
 end
 
 -- token: a colour token or table, the theme's "hover" by default.
