@@ -158,6 +158,12 @@ local function ShapeTab()
 	frame:SetPoint("TOPLEFT", tab, "TOPLEFT", open and -UI:BorderSize(tab) or 0, 0)
 	frame:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT")
 	tab.widget.box:SetShape(open and OPEN or CLOSED)
+	-- The chevron centres between the lines on screen: the tab's right line
+	-- (2.5 texels in) and the drawer's wall line just left of the tab, or
+	-- the screen's edge.
+	local _, texel = UI:BorderSize(tab)
+	tab.arrow:ClearAllPoints()
+	tab.arrow:SetPoint("CENTER", tab, "CENTER", -(open and 2.5 or 1.25) * texel, 0)
 	UpdateArrow()
 end
 
@@ -290,7 +296,6 @@ local function Build()
 		shadow = "outer", halo = "both", inset = false }))
 	tab.arrow = tab.widget:GetFrame():CreateTexture(nil, "OVERLAY")
 	tab.arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
-	tab.arrow:SetPoint("CENTER")
 	for _, script in ipairs({ "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do
 		tab:HookScript(script, UpdateArrow)
 	end
