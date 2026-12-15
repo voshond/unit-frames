@@ -5,7 +5,7 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # FramesUI's commit on github.com/voshond/frames-ui-lib (fetch-libs.sh FRAMES_UI_REF).
-frames_ui_commit=634d4d37ea6dd43a7139297ee5d6b802174c13b4
+frames_ui_commit=d46a6f7d15576a86fc442fd3e39b848a0e29612d
 library_folders=(UnitFrames/Libs UnitFrames_Media/Libs UnitFrames_Workbench/Libs UnitFrames_ClickGrid/Libs)
 for folder in "${library_folders[@]}"; do
 	destination="$repo_dir/$folder"
