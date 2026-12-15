@@ -6,6 +6,7 @@ A slider: a label and a value field above a track with a thumb.
 
 	local scale = UI:Slider(parent, {
 		label = "Scale",
+		description = "The frame's size.",       -- muted, under the track
 		min = 0.5, max = 2, step = 0.05, value = 1,
 		width = 220,
 		format = "%.2f",                          -- or function(value) return text end
@@ -50,9 +51,9 @@ function Slider:OnCreate(parent, opts)
 	self.step = opts.step or 1
 	self:SetBounds(opts.min or 0, opts.max or 1)
 	self.value = self:Normalize(opts.value or self.min)
-	if opts.label then self.label = self.context:Text(frame, { text = opts.label, style = "label" }) end
+	self:CreateFormText(frame, true, "formLabel")
 	self.field = self.context:Input(frame, {
-		width = FIELD_WIDTH, height = FIELD_HEIGHT, corners = opts.corners, disabled = opts.disabled,
+		width = FIELD_WIDTH, height = FIELD_HEIGHT, corners = opts.corners, disabled = opts.disabled, form = false,
 		onSubmit = function(_, text) self:Submit(text) end,
 	})
 	local edit = self.field.edit
@@ -89,7 +90,8 @@ function Slider:OnApply(theme)
 	-- As thin as a box gets: two border sizes; the thumb is as tall.
 	local trackHeight = 2 * (self.box:GetMetrics())
 	local width = self.opts.width or WIDTH
-	frame:SetSize(width, fieldHeight + GAP + trackHeight)
+	local height = fieldHeight + GAP + trackHeight
+	frame:SetSize(width, height + self:LayoutDescription(frame, 0, height, width))
 	self.field:ClearAllPoints()
 	self.field:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
 	if self.label then
@@ -113,12 +115,12 @@ end
 function Slider:ApplyState()
 	local styles = self.context.theme.slider
 	local disabled = self.state.disabled
-	self.box:SetColors(styles.track.fill, styles.track.border)
+	self.box:SetColors(styles.track.fill, self:ErrorBorder(styles.track.border))
 	self.bar:SetVertexColor(self.context:ColorRGBA(disabled and styles.fill.disabled or styles.fill.normal))
 	local style = styles[self:GetStateName(styles)] or styles.normal
 	self.thumbBox:SetColors(style.fill, style.border)
 	self.thumbBox:SetGlow(style.glow ~= nil, style.glow)
-	if self.label then self.label:SetState("disabled", disabled) end
+	self:ApplyFormState()
 end
 
 function Slider:SetBounds(min, max)
@@ -231,6 +233,6 @@ function Slider:OnRelease()
 	self.field:Release()
 	self.box:Release()
 	self.thumbBox:Release()
-	if self.label then self.label:Release() end
+	self:ReleaseFormText()
 	self.opts.onChange = nil
 end

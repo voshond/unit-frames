@@ -6,6 +6,7 @@ A colour swatch with a label; a click opens Blizzard's colour picker.
 
 	local color = UI:ColorSwatch(parent, {
 		label = "Border colour",
+		description = "Around every frame.",      -- muted, under the label
 		color = { 1, 0.82, 0, 1 },                -- r, g, b, a
 		hasAlpha = true,                          -- the picker's opacity slider (default true)
 		tooltip = "Border colour",
@@ -67,7 +68,7 @@ function ColorSwatch:OnCreate(parent, opts)
 	-- Over the checks by layer, which are made later.
 	self.fill = self.swatch:CreateTexture(nil, "ARTWORK")
 	self.fill:SetAllPoints(self.box.fill)
-	if opts.label then self.label = self.context:Text(frame, { text = opts.label, style = "label" }) end
+	self:CreateFormText(frame, true)
 	State.Track(self, frame)
 	frame:SetScript("OnClick", function()
 		if not self.state.disabled then self:Open() end
@@ -92,8 +93,6 @@ function ColorSwatch:OnApply(theme)
 	local height = math.max(SWATCH_HEIGHT, 2 * border)
 	local width = FUI.Pixel.Snap(self.swatch, math.max(SWATCH_WIDTH, 1.5 * height))
 	self.swatch:SetSize(width, height)
-	self.swatch:ClearAllPoints()
-	self.swatch:SetPoint("LEFT", self.frame, "LEFT", 0, 0)
 	-- Two rows of square checks across the fill.
 	local inset = self.box:GetInset()
 	local innerWidth, innerHeight = width - 2 * inset, height - 2 * inset
@@ -112,27 +111,20 @@ function ColorSwatch:OnApply(theme)
 		end
 	end
 	for index = count + 1, #self.checks do self.checks[index]:Hide() end
-	local frameWidth, frameHeight = width, height
-	if self.label then
-		self.label:ClearAllPoints()
-		self.label:SetPoint("LEFT", self.swatch, "RIGHT", LABEL_GAP, 0)
-		frameWidth = width + LABEL_GAP + FUI.Widget.TextWidth(self.label:GetFrame())
-		frameHeight = math.max(height, FUI.Widget.TextHeight(self.label:GetFrame()))
-	end
-	self.frame:SetSize(frameWidth, frameHeight)
+	self:LayoutRow(self.swatch, LABEL_GAP)
 	self:ShowColor()
 end
 
 function ColorSwatch:ApplyState()
 	local styles = self.context.theme.swatch
 	local style = styles[self:GetStateName(styles)] or styles.normal
-	self.box:SetColors(false, style.border)
-	self.box:SetGlow(style.glow ~= nil, style.glow)
+	self.box:SetColors(false, self:ErrorBorder(style.border))
+	self.box:SetGlow(style.glow ~= nil, style.glow and self:ErrorBorder(style.glow))
 	for _, check in ipairs(self.checks) do
 		check:SetVertexColor(self.context:ColorRGBA(styles.backing[check.tone or 1]))
 	end
 	self.fill:SetAlpha(self.state.disabled and DISABLED_ALPHA or 1)
-	if self.label then self.label:SetState("disabled", self.state.disabled) end
+	self:ApplyFormState()
 end
 
 function ColorSwatch:ShowColor()
@@ -205,6 +197,6 @@ function ColorSwatch:OnRelease()
 		if ColorPickerFrame:IsShown() then ColorPickerFrame:Hide() end
 	end
 	self.box:Release()
-	if self.label then self.label:Release() end
+	self:ReleaseFormText()
 	self.opts.onChange = nil
 end

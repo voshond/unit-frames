@@ -26,6 +26,8 @@ Theme.defaults = {
 		surface = { 0.13, 0.13, 0.15, 1 },
 		surfaceHover = { 0.19, 0.19, 0.22, 1 },
 		surfacePressed = { 0.09, 0.09, 0.11, 1 },
+		-- A disabled control's fill: dimmer than any other.
+		surfaceDisabled = { 0.09, 0.09, 0.1, 0.6 },
 		selected = { 0.31, 0.64, 1, 0.22 },
 		border = { 0.5, 0.5, 0.5, 1 },
 		borderHover = { 0.75, 0.75, 0.75, 1 },
@@ -50,6 +52,11 @@ Theme.defaults = {
 		closeFill = { 0.24, 0.25, 0.28, 1 },
 		closeFillHover = { 0.32, 0.33, 0.37, 1 },
 		danger = { 1, 0.35, 0.3, 1 },
+		-- A Toggle's track: green when on, red when off.
+		toggleOn = { 0.2, 0.52, 0.27, 1 },
+		toggleOnHover = { 0.25, 0.61, 0.32, 1 },
+		toggleOff = { 0.5, 0.18, 0.16, 1 },
+		toggleOffHover = { 0.6, 0.23, 0.2, 1 },
 		-- The mouseover wash over a fill (unit-frames' default is 0.12).
 		hover = { 1, 1, 1, 0.08 },
 		-- A darker band over a fill: a scroll bar's gutter, a list's section
@@ -79,6 +86,9 @@ Theme.defaults = {
 		muted = { font = "body", face = "regular", color = "textMuted" },
 		label = { font = "label", face = "medium", color = "text" },
 		small = { font = "small", face = "regular", color = "textMuted" },
+		-- A field's label above it, and the subtext under a control.
+		formLabel = { font = "label", face = "medium", color = "textMuted" },
+		description = { font = "small", face = "regular", color = "textMuted" },
 	},
 	spacing = { xs = 2, sm = 4, md = 8, lg = 12, xl = 16, xxl = 24 },
 	-- Control heights; a control is at least two border sizes tall.
@@ -129,14 +139,14 @@ Theme.defaults = {
 		hover = { fill = "surfaceHover", border = "borderHover" },
 		pressed = { fill = "surfacePressed", border = "borderHover" },
 		checked = { fill = "surface", border = "borderHover" },
-		disabled = { fill = "surface", border = "borderDisabled" },
+		disabled = { fill = "surfaceDisabled", border = "borderDisabled" },
 	},
 	-- Text fields: Input, SearchBox and the Select button.
 	input = {
 		normal = { fill = "background", border = "border", text = "text" },
 		hover = { fill = "background", border = "borderHover", text = "text" },
 		focused = { fill = "background", border = "accent", text = "heading", glow = "accent" },
-		disabled = { fill = "surface", border = "borderDisabled", text = "textDisabled" },
+		disabled = { fill = "surfaceDisabled", border = "borderDisabled", text = "textDisabled" },
 	},
 	-- Drag handles and resize grips: the colour of their glyph.
 	handle = {
@@ -181,6 +191,17 @@ Theme.defaults = {
 		pressed = { fill = "surfacePressed", border = "accent", glow = "accent" },
 		disabled = { fill = "surface", border = "borderDisabled" },
 	},
+	-- A Toggle: its track by value and state, and its knob by state.
+	toggle = {
+		on = { normal = { fill = "toggleOn", border = "border" }, hover = { fill = "toggleOnHover", border = "borderHover" } },
+		off = { normal = { fill = "toggleOff", border = "border" }, hover = { fill = "toggleOffHover", border = "borderHover" } },
+		disabled = { fill = "surfaceDisabled", border = "borderDisabled" },
+		knob = {
+			normal = { fill = "surface", border = "borderHover" },
+			hover = { fill = "surfaceHover", border = "borderStrong" },
+			disabled = { fill = "surface", border = "borderDisabled" },
+		},
+	},
 	-- A ColorSwatch: the two tones of the checks under its colour, and its
 	-- border by state (focused: the colour picker is open for it).
 	swatch = {
@@ -192,15 +213,18 @@ Theme.defaults = {
 		disabled = { border = "borderDisabled" },
 	},
 	-- Rows of a NavList: the chosen one has the selected fill and an accent
-	-- bar (marker), hover shows the wash. Headers are category labels on a
-	-- darker band with a rail under it; a header pinned to the top draws on
-	-- backing first, as the rows scroll under it.
+	-- bar (marker), hover shows the wash. Headers are category labels over a
+	-- rail with a soft halo (halo: its colour, at the glow's opacity); a
+	-- header pinned to the top draws on backing first, as the rows scroll
+	-- under it.
 	nav = {
 		normal = { fill = "transparent", text = "text" },
 		hover = { fill = "transparent", text = "heading" },
 		selected = { fill = "selected", text = "heading", marker = "accent" },
 		disabled = { fill = "transparent", text = "textDisabled" },
-		header = { fill = "sunken", text = "category", rail = "border", backing = "background" },
+		header = { fill = "transparent", text = "category", rail = "border", halo = "category", backing = "background" },
+		-- The chevron of an item with deeper items.
+		toggle = { normal = "textMuted", hover = "heading" },
 	},
 	-- A SplitPanel's rails and their grips: at rest, under the mouse, dragged.
 	split = { normal = "border", hover = "borderHover", dragging = "accent" },

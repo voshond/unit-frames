@@ -10,6 +10,7 @@ several with multiple = true.
 		options = { { value = "uncommon", label = "Uncommon" }, { value = "rare", label = "Rare" } },
 		value = "rare",
 		placeholder = "Quality",
+		label = "Quality", description = "The lowest quality to list.",
 		onChange = function(select, value) end,
 	})
 
@@ -25,6 +26,21 @@ row toggles. A click anywhere else closes it. An option can carry an icon
 (texture path or file ID) and disabled = true. The list shows up to
 maxRows rows (8) and scrolls past that; it opens with the first chosen row
 in view.
+
+Previews, for picking media (LibSharedMedia fonts, statusbars,
+backgrounds): an option with font = path draws its label in that font, at
+the body size, in its row and in the closed button; texture = path draws a
+strip of that texture behind its label, tinted with textureColor (a token
+or { r, g, b, a }; statusbar art is grey, made to be tinted), and the label
+gets a black shadow to stay readable on it. A font the client can't load
+falls back to the theme's.
+
+	{ value = "Friz", label = "Friz Quadrata", font = "Fonts\\FRIZQT__.TTF" }
+	{ value = "Blizzard", label = "Blizzard", texture = "Interface\\TargetingFrame\\UI-StatusBar" }
+
+For a Select inside another control (a SearchBox's scope): bare = true
+draws no border or fill of its own, only the text, the chevron and the
+hover wash; anchor = frame hangs the list under that frame, as wide as it.
 ]]
 local Motion = FUI.Motion
 local Pieces = FUI.Pieces
@@ -33,19 +49,25 @@ local State = FUI.State
 local Select = FUI.Widget:Extend("Select")
 
 local PADDING, ROW_HEIGHT, GAP, MAX_ROWS = 6, 22, 2, 8
+-- How far a texture preview stays inside its row's or the button's edges.
+local PREVIEW_INSET = 2
 
 function Select:OnCreate(parent, opts)
 	local frame = CreateFrame("Button", nil, parent)
-	self.frame = frame
+	self.frame = self:WrapField(frame)
 	frame:RegisterForClicks("LeftButtonUp")
 	self.box = self.context:Box(frame, {
 		corners = opts.corners, fill = "background", shadow = false, halo = "outer", inset = true, shine = true,
 	})
+	-- Hidden, its fill still places the wash.
+	if opts.bare then self.box:SetShown(false) end
 	self.wash = FUI.Highlight.Wash(self.box)
 	self.text = frame:CreateFontString(nil, "OVERLAY")
 	self.text:SetFont(self.context:Font("body"))
 	self.text:SetJustifyH("LEFT")
 	self.text:SetWordWrap(false)
+	self.preview = frame:CreateTexture(nil, "BORDER")
+	self.preview:Hide()
 	self.chevron = frame:CreateTexture(nil, "ARTWORK")
 	Pieces.SetIcon(self.chevron, "chevron")
 	self.options = opts.options or {}
@@ -66,7 +88,7 @@ function Select:OnCreate(parent, opts)
 end
 
 function Select:OnApply(theme)
-	local frame = self.frame
+	local frame = self.control
 	local border = self.box:GetMetrics()
 	local height = math.max(self.opts.height or theme.controls[self.opts.size or "md"], 2 * border)
 	frame:SetSize(self.opts.width or 160, height)
@@ -80,15 +102,20 @@ function Select:OnApply(theme)
 	self.text:ClearAllPoints()
 	self.text:SetPoint("LEFT", frame, "LEFT", pad, 0)
 	self.text:SetPoint("RIGHT", self.chevron, "LEFT", -2, 0)
+	local inset = self.box:GetInset() + PREVIEW_INSET
+	self.preview:ClearAllPoints()
+	self.preview:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+	self.preview:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(pad + chevron), inset)
 	self:UpdateText()
 	if self.popup then self:LayoutPopup() end
+	self:LayoutField()
 end
 
 function Select:ApplyState()
 	local styles = self.context.theme.input
 	local style = styles[self:GetStateName(styles)] or styles.normal
-	self.box:SetColors(style.fill, style.border)
-	self.box:SetGlow(style.glow ~= nil, style.glow)
+	self.box:SetColors(style.fill, self:ErrorBorder(style.border))
+	self.box:SetGlow(style.glow ~= nil, style.glow and self:ErrorBorder(style.glow))
 	local state = self.state
 	FUI.Highlight.SetWash(self.context, self.wash, state.hover and not state.focused and not state.disabled)
 	local empty = next(self.values) == nil
@@ -96,14 +123,21 @@ function Select:ApplyState()
 	self.text:SetTextColor(self.context:ColorRGBA(token))
 	self.chevron:SetVertexColor(self.context:ColorRGBA(state.disabled and "textDisabled" or "textMuted"))
 	if self.popup then self:StyleRows() end
+	self:ApplyFormState()
 end
 
 -- The button's text: the chosen labels, a count past two, or the placeholder.
 function Select:UpdateText()
-	local labels = {}
+	local labels, chosen = {}, nil
 	for _, option in ipairs(self.options) do
-		if self.values[option.value] then labels[#labels + 1] = option.label or tostring(option.value) end
+		if self.values[option.value] then
+			labels[#labels + 1] = option.label or tostring(option.value)
+			chosen = chosen or option
+		end
 	end
+	-- One choice shows its preview; several or none show plain text.
+	local preview = #labels == 1 and chosen or nil
+	self:ShowPreview(self.text, self.preview, preview)
 	local text
 	if #labels == 0 then
 		text = self.opts.placeholder or "Select"
@@ -113,6 +147,26 @@ function Select:UpdateText()
 		text = table.concat(labels, ", ")
 	end
 	self.text:SetText(text)
+end
+
+-- Draws `option`'s font on `text` and its texture on `strip` (nil: the
+-- theme's font, no strip).
+function Select:ShowPreview(text, strip, option)
+	local font, size, flags = self.context:Font("body")
+	if not (option and option.font and text:SetFont(option.font, size, flags) ~= false) then
+		text:SetFont(font, size, flags)
+	end
+	if option and option.texture then
+		strip:SetTexture(option.texture)
+		strip:SetVertexColor(1, 1, 1, 1)
+		if option.textureColor then strip:SetVertexColor(self.context:ColorRGBA(option.textureColor)) end
+		strip:Show()
+		text:SetShadowColor(0, 0, 0, 1)
+		text:SetShadowOffset(1, -1)
+	else
+		strip:Hide()
+		text:SetShadowOffset(0, 0)
+	end
 end
 
 -- The popout: a panel above everything, and a catcher under it that closes
@@ -148,6 +202,9 @@ function Select:Row(index)
 	row.text:SetFont(self.context:Font("body"))
 	row.text:SetJustifyH("LEFT")
 	row.text:SetWordWrap(false)
+	-- Over the row's fill, under its text.
+	row.preview = row:CreateTexture(nil, "BORDER")
+	row.preview:Hide()
 	row:SetScript("OnEnter", function() row.hover = true; self:StyleRows() end)
 	row:SetScript("OnLeave", function() row.hover = false; self:StyleRows() end)
 	row:SetScript("OnClick", function()
@@ -158,7 +215,7 @@ function Select:Row(index)
 end
 
 function Select:LayoutPopup()
-	local popup, frame = self.popup, self.frame
+	local popup, frame = self.popup, self.opts.anchor or self.control
 	local inset = self.popupBox:GetInset() + 2
 	local shown = math.min(#self.options, self.opts.maxRows or MAX_ROWS)
 	popup:ClearAllPoints()
@@ -181,7 +238,7 @@ function Select:LayoutPopup()
 		row.check:ClearAllPoints()
 		row.check:SetPoint("LEFT", row, "LEFT", 2, 0)
 		row.icon:SetShown(option.icon ~= nil)
-		row.text:SetFont(self.context:Font("body"))
+		self:ShowPreview(row.text, row.preview, option)
 		row.text:ClearAllPoints()
 		if option.icon then
 			row.icon:SetTexture(option.icon)
@@ -194,6 +251,10 @@ function Select:LayoutPopup()
 		end
 		row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
 		row.text:SetText(option.label or tostring(option.value))
+		-- The strip runs from where the label starts to the row's end.
+		row.preview:ClearAllPoints()
+		row.preview:SetPoint("TOPLEFT", row.text, "LEFT", -2, ROW_HEIGHT / 2 - PREVIEW_INSET)
+		row.preview:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PREVIEW_INSET, PREVIEW_INSET)
 		row:Show()
 	end
 	for index = #self.options + 1, #self.rows do self.rows[index]:Hide() end
@@ -306,6 +367,7 @@ end
 function Select:OnRelease()
 	self:Close()
 	self.box:Release()
+	self:ReleaseFormText()
 	if self.popupBox then
 		self.popupBox:Release()
 		self.area:Release()

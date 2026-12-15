@@ -13,6 +13,7 @@ segment separators, a tab's link to its header.
 		ends = "tee",                           -- or { "tee", "fade" }
 		shadow = "inner",
 		shine = true,                           -- a brighter line, for a rail that is a top edge itself
+		shadowColor = "category",               -- the shadow as added light in a colour token: a halo
 	})
 
 A horizontal rail spans from the top-left corner of its first end piece to
@@ -129,7 +130,15 @@ function Rail:ApplyShadow(key, target, name, texel)
 	shadow = shadow or self:Texture(key, "railShadow")
 	Pieces.SetShadow(shadow, tier, name)
 	Pieces.PlaceShadow(shadow, target, texel)
-	shadow:SetVertexColor(0, 0, 0, 1)
+	if self.opts.shadowColor then
+		-- A halo, added like a box's glow.
+		local color = self.context:Color(self.opts.shadowColor)
+		shadow:SetBlendMode("ADD")
+		shadow:SetVertexColor(color[1], color[2], color[3], (color[4] or 1) * self.context.theme.glow.opacity)
+	else
+		shadow:SetBlendMode("BLEND")
+		shadow:SetVertexColor(0, 0, 0, 1)
+	end
 	shadow:Show()
 end
 

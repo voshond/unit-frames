@@ -6,13 +6,15 @@ A checkbox with a label; the whole row is clickable.
 
 	UI:Checkbox(parent, {
 		label = "Show minimap button",
+		description = "Also on the addon compartment.",   -- muted, under the label
 		checked = true,
 		onChange = function(checkbox, checked) end,
 	})
 
 The box lights up on hover and darkens while pressed (theme.checkbox). The
 tick is Blizzard's own, the addon list's checkmark-minimal. With width, the
-label wraps beside the box and the row grows to fit it (check Lists).
+label wraps beside the box and the row grows to fit it (check Lists); a
+description stacks under the label (Widget:LayoutRow).
 ]]
 local State = FUI.State
 
@@ -43,6 +45,7 @@ function Checkbox:OnCreate(parent, opts)
 			text = opts.label, style = "label", wrap = opts.width ~= nil, justifyV = opts.width and "TOP" or nil,
 		})
 	end
+	self:CreateFormText(frame, false)
 	State.Track(self, frame)
 	frame:SetScript("OnClick", function()
 		if not self.state.disabled then self:SetChecked(not self.state.checked) end
@@ -59,41 +62,23 @@ end
 function Checkbox:OnApply(theme)
 	local size = Checkbox.BoxSize(self.context, self.boxFrame)
 	self.boxFrame:SetSize(size, size)
-	self.boxFrame:ClearAllPoints()
-	local point = self.opts.width and "TOPLEFT" or "LEFT"
-	self.boxFrame:SetPoint(point, self.frame, point)
 	-- Inside the line, with a little room to the walls.
 	local tick = size - 2 * (self.box:GetInset() + 1)
 	self.check:SetSize(tick, tick)
 	self.check:ClearAllPoints()
 	self.check:SetPoint("CENTER", self.boxFrame, "CENTER", TICK_OFFSET_X * tick, TICK_OFFSET_Y * tick)
 	FUI.Highlight.PlaceWash(self.wash, self.box)
-	local width, height = size, size
-	if self.label and self.opts.width then
-		-- The first line centred on the box, the others below it.
-		local _, fontSize = self.context:Font("label")
-		local top = (size - fontSize) / 2
-		self.label:SetWidth(self.opts.width - size - LABEL_GAP)
-		self.label:ClearAllPoints()
-		self.label:SetPoint("TOPLEFT", self.boxFrame, "TOPRIGHT", LABEL_GAP, -top)
-		width = self.opts.width
-		height = math.max(size, top + FUI.Widget.TextHeight(self.label:GetFrame()))
-	elseif self.label then
-		self.label:ClearAllPoints()
-		self.label:SetPoint("LEFT", self.boxFrame, "RIGHT", LABEL_GAP, 0)
-		width = width + LABEL_GAP + self.label:GetStringWidth()
-	end
-	self.frame:SetSize(width, height)
+	self:LayoutRow(self.boxFrame, LABEL_GAP)
 end
 
 function Checkbox:ApplyState()
 	local styles = self.context.theme.checkbox
 	local style = styles[self:GetStateName(styles)] or styles.normal
-	self.box:SetColors(style.fill, style.border)
+	self.box:SetColors(style.fill, self:ErrorBorder(style.border))
 	FUI.Highlight.SetWash(self.context, self.wash, self.state.hover and not self.state.pressed and not self.state.disabled)
 	self.check:SetShown(self.state.checked == true)
 	self.check:SetAtlas(self.state.disabled and "checkmark-minimal-disabled" or "checkmark-minimal")
-	if self.label then self.label:SetState("disabled", self.state.disabled) end
+	self:ApplyFormState()
 end
 
 -- silent skips onChange (for setting the value from saved settings).
@@ -110,6 +95,6 @@ end
 
 function Checkbox:OnRelease()
 	self.box:Release()
-	if self.label then self.label:Release() end
+	self:ReleaseFormText()
 	self.opts.onChange = nil
 end

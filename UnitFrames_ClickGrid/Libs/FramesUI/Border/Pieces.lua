@@ -44,9 +44,39 @@ Pieces.LAYERS = {
 	overlay = { "BORDER", 2, top = true },
 }
 
--- How far above its host the overlay frame sits.
+-- How far above its host the overlay frame sits, at least.
 local OVERLAY_LEVELS = 10
 local overlays = setmetatable({}, { __mode = "k" })
+
+-- The highest frame level in a frame's subtree, the frame included.
+local function DeepestLevel(frame)
+	local deepest = frame:GetFrameLevel() or 0
+	for _, child in ipairs({ frame:GetChildren() }) do
+		if child.IsObjectType and child:IsObjectType("Frame") then deepest = math.max(deepest, DeepestLevel(child)) end
+	end
+	return deepest
+end
+
+--[[
+Keeps the overlays of the hosts around `frame` above it, however deep its
+frame levels go (a ScrollArea's rows, a pinned header, the overlays of boxes
+inside): a host's lines always draw over its content. Overlays only move up,
+so only the new content's levels are measured. Widgets call it once built;
+content that changes levels later calls it again.
+]]
+function Pieces.RaiseAbove(frame)
+	if not (frame and frame.GetParent and frame.GetFrameLevel) then return end
+	local level = DeepestLevel(frame)
+	local parent = frame:GetParent()
+	while parent do
+		local overlay = overlays[parent]
+		if overlay and overlay ~= frame then
+			if overlay:GetFrameLevel() <= level then overlay:SetFrameLevel(level + 1) end
+			level = math.max(level, overlay:GetFrameLevel())
+		end
+		parent = parent:GetParent()
+	end
+end
 
 -- The frame a host's border lines draw on, above the host's content.
 function Pieces.Overlay(host)
@@ -55,8 +85,15 @@ function Pieces.Overlay(host)
 		overlay = CreateFrame("Frame", nil, host)
 		overlay:SetAllPoints(host)
 		overlays[host] = overlay
+		overlay:SetFrameLevel(host:GetFrameLevel() + OVERLAY_LEVELS)
+		-- Above what the host holds already, and below the boxes around it.
+		for _, child in ipairs({ host:GetChildren() }) do
+			if child ~= overlay and child.IsObjectType and child:IsObjectType("Frame") then Pieces.RaiseAbove(child) end
+		end
+		Pieces.RaiseAbove(overlay)
+	elseif overlay:GetFrameLevel() < host:GetFrameLevel() + OVERLAY_LEVELS then
+		overlay:SetFrameLevel(host:GetFrameLevel() + OVERLAY_LEVELS)
 	end
-	overlay:SetFrameLevel(host:GetFrameLevel() + OVERLAY_LEVELS)
 	return overlay
 end
 

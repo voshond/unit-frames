@@ -33,5 +33,6 @@
 	<Script file="Components\Slider.lua"/>
 	<Script file="Components\ColorSwatch.lua"/>
 	<Script file="Components\NavList.lua"/>
+	<Script file="Components\Toggle.lua"/>
 	<Script file="Core\Finish.lua"/>
 </Ui>
