@@ -35,6 +35,9 @@ Theme.defaults = {
 		textMuted = { 0.6, 0.6, 0.64, 1 },
 		textDisabled = { 0.42, 0.42, 0.45, 1 },
 		heading = { 1, 1, 1, 1 },
+		-- Category headers, in the gold of Blizzard's settings sidebar
+		-- (NORMAL_FONT_COLOR).
+		category = { 1, 0.82, 0, 1 },
 		accent = { 0.31, 0.64, 1, 1 },
 		accentHover = { 0.45, 0.73, 1, 1 },
 		accentPressed = { 0.24, 0.52, 0.86, 1 },
@@ -49,6 +52,9 @@ Theme.defaults = {
 		danger = { 1, 0.35, 0.3, 1 },
 		-- The mouseover wash over a fill (unit-frames' default is 0.12).
 		hover = { 1, 1, 1, 0.08 },
+		-- A darker band over a fill: a scroll bar's gutter, a list's section
+		-- headers.
+		sunken = { 0, 0, 0, 0.28 },
 		transparent = { 0, 0, 0, 0 },
 	},
 	fonts = {
@@ -165,10 +171,45 @@ Theme.defaults = {
 		selected = { fill = "panel", border = "border", text = "heading" },
 		disabled = { fill = "background", border = "borderDisabled", text = "textDisabled" },
 	},
+	-- A Slider: its track (a segment rail), the filled part up to the thumb,
+	-- and the thumb by state.
+	slider = {
+		track = { fill = "background", border = "borderDisabled" },
+		fill = { normal = "accent", disabled = "borderDisabled" },
+		normal = { fill = "surface", border = "borderHover" },
+		hover = { fill = "surfaceHover", border = "borderStrong" },
+		pressed = { fill = "surfacePressed", border = "accent", glow = "accent" },
+		disabled = { fill = "surface", border = "borderDisabled" },
+	},
+	-- A ColorSwatch: the two tones of the checks under its colour, and its
+	-- border by state (focused: the colour picker is open for it).
+	swatch = {
+		backing = { "textMuted", "textDisabled" },
+		normal = { border = "border" },
+		hover = { border = "borderHover" },
+		pressed = { border = "borderHover" },
+		focused = { border = "accent", glow = "accent" },
+		disabled = { border = "borderDisabled" },
+	},
+	-- Rows of a NavList: the chosen one has the selected fill and an accent
+	-- bar (marker), hover shows the wash. Headers are category labels on a
+	-- darker band with a rail under it; a header pinned to the top draws on
+	-- backing first, as the rows scroll under it.
+	nav = {
+		normal = { fill = "transparent", text = "text" },
+		hover = { fill = "transparent", text = "heading" },
+		selected = { fill = "selected", text = "heading", marker = "accent" },
+		disabled = { fill = "transparent", text = "textDisabled" },
+		header = { fill = "sunken", text = "category", rail = "border", backing = "background" },
+	},
 	-- A SplitPanel's rails and their grips: at rest, under the mouse, dragged.
 	split = { normal = "border", hover = "borderHover", dragging = "accent" },
-	-- A ScrollArea's bar: its thumb, and the thumb under the mouse or dragged.
-	scroll = { thumb = "border", thumbHover = "borderHover" },
+	-- A ScrollArea's bar: its gutter, the rail the thumb runs on, the thumb
+	-- (under the mouse or dragged: thumbHover), and the arrows at its ends.
+	scroll = {
+		gutter = "sunken", rail = "borderDisabled", thumb = "border", thumbHover = "borderHover",
+		stepper = { normal = "textMuted", hover = "heading", pressed = "accent", disabled = "textDisabled" },
+	},
 	-- The glow around selected and focused controls (its reach is in the art).
 	glow = { opacity = 0.55 },
 	-- duration: colour fades and scrolls. slide: the spring a SegmentButton's

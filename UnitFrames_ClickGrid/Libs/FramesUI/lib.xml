@@ -30,5 +30,8 @@
 	<Script file="Components\Modal.lua"/>
 	<Script file="Components\SplitPanel.lua"/>
 	<Script file="Components\Tabs.lua"/>
+	<Script file="Components\Slider.lua"/>
+	<Script file="Components\ColorSwatch.lua"/>
+	<Script file="Components\NavList.lua"/>
 	<Script file="Core\Finish.lua"/>
 </Ui>

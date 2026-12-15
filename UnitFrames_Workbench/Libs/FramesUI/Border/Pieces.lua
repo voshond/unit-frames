@@ -204,6 +204,30 @@ function Pieces.SetSymbol(texture, name, finish)
 		cell[2] * size / symbols.height, (cell[2] + 1) * size / symbols.height)
 end
 
+--[[
+A scroll bar's thumb, three-sliced from the "scroll_thumb" symbol (plain
+finish) like Blizzard's minimal scroll bar: the round top end, a band of
+the middle that stretches, the bottom end. Rows and columns are texels of
+its 80 texel cell as baked, shadow included; the ends are 14 texels of 29
+wide (Pieces.THUMB_END: an end's height per unit of the thumb's width).
+]]
+local THUMB = { left = 27, right = 56, top = { 6, 20 }, middle = { 39, 41 }, bottom = { 64, 78 } }
+Pieces.THUMB_END = (THUMB.top[2] - THUMB.top[1]) / (THUMB.right - THUMB.left)
+
+function Pieces.SetThumb(top, middle, bottom)
+	local symbols = FUI.Atlas.symbols
+	local cell = symbols.finishes.plain.scroll_thumb
+	local x, y = cell[1] * symbols.cell, cell[2] * symbols.cell
+	local function Slice(texture, rows)
+		texture:SetTexture(FUI:Media(symbols.file), nil, nil, "TRILINEAR")
+		texture:SetTexCoord((x + THUMB.left) / symbols.width, (x + THUMB.right) / symbols.width,
+			(y + rows[1]) / symbols.height, (y + rows[2]) / symbols.height)
+	end
+	Slice(top, THUMB.top)
+	Slice(middle, THUMB.middle)
+	Slice(bottom, THUMB.bottom)
+end
+
 function Pieces.IsHorizontal(kind)
 	return STRIPS[kind].horizontal == true
 end

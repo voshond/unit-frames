@@ -2,8 +2,8 @@ local FUI = LibStub("FramesUI-1.0")
 if not FUI.__building then return end
 
 --[[
-A frame whose content scrolls. The mouse wheel moves it, and a thin bar on
-the right shows where it is while the content is taller than the area.
+A frame whose content scrolls. The mouse wheel moves it, and a bar on the
+right shows where it is while the content is taller than the area.
 
 	local area = UI:ScrollArea(parent, { width = 260, height = 180 })
 	local list = UI:List(area:GetContent(), { items = items, width = 240 })
@@ -13,21 +13,35 @@ the right shows where it is while the content is taller than the area.
 
 opts: width, height, step (how far one wheel notch goes; three lines of
 body text), bar (false: no bar), content (a frame of your own to scroll,
-such as an EditBox; it gets the area's width and keeps its own height).
+such as an EditBox; it gets the area's width and keeps its own height),
+onScroll (function(area, offset), at every step of a scroll: for content
+that draws only what is in view).
 
-The content is as wide as the area, less the bar while it shows. Wheel
-steps and clicks on the bar's track ease where motion is on; dragging the
-thumb follows the cursor. The area draws no border: a scroll frame clips
+The bar is built like Blizzard's minimal scroll bar: a darker, padded
+gutter with an arrow at each end that scrolls a wheel step, a rail between
+them, and a thumb on the rail, three-sliced from the baked "scroll_thumb"
+symbol so its round ends keep their shape at any length. The content is as
+wide as the area, less the bar while it shows. Wheel steps, arrows and
+clicks on the gutter ease where motion is on; dragging the thumb follows
+the cursor. The area draws no border: a scroll frame clips
 what it holds, a border's overlay with it, so put a Box on a frame around
 the area instead. Colours: theme.scroll.
 ]]
 local Motion = FUI.Motion
+local Pieces = FUI.Pieces
 
 local ScrollArea = FUI.Widget:Extend("ScrollArea")
 
-local BAR_WIDTH, BAR_GAP, MIN_THUMB, WHEEL_LINES = 4, 4, 16, 3
+-- GUTTER: the bar's width, and its arrows' side. PAD: the gutter's room
+-- above and below its arrows. GAP: between the content and the gutter, and
+-- between an arrow and the rail.
+local GUTTER, PAD, GAP, THUMB_WIDTH, MIN_THUMB, WHEEL_LINES = 14, 2, 2, 6, 16, 3
 -- The bar sits over the content, so it takes the mouse first.
 local BAR_LEVELS = 5
+-- The thumb sits above the rail's overlay (10 levels up).
+local THUMB_LEVELS = 12
+-- How far past its sides the thin thumb takes the mouse.
+local THUMB_REACH = 4
 
 function ScrollArea:OnCreate(parent, opts)
 	local frame = CreateFrame("Frame", nil, parent)
@@ -47,7 +61,8 @@ function ScrollArea:OnCreate(parent, opts)
 	self:CreateBar()
 end
 
--- The bar: a track that pages on a click, and a thumb that drags.
+-- The bar: a gutter that pages on a click, arrows, a rail between them
+-- (the track), and a thumb on the rail that drags.
 function ScrollArea:CreateBar()
 	local bar = CreateFrame("Button", nil, self.frame)
 	self.bar = bar
@@ -55,12 +70,23 @@ function ScrollArea:CreateBar()
 	bar:EnableMouseWheel(true)
 	bar:SetScript("OnMouseWheel", function(_, delta) self:Wheel(delta) end)
 	bar:SetScript("OnClick", function() self:Page() end)
+	bar.fill = bar:CreateTexture(nil, "BACKGROUND")
+	bar.fill:SetAllPoints()
+	bar.fill:SetColorTexture(1, 1, 1, 1)
+	self.up = self:Stepper("keyboard_arrow_up", 1)
+	self.down = self:Stepper("keyboard_arrow_down", -1)
+	self.track = CreateFrame("Frame", nil, bar)
+	-- The rail's line is its cell's fourth texel: from is moved to centre it.
+	self.railFrom, self.railTo = { self.track, "TOP", 0, 0 }, { self.track, "BOTTOM", 0, 0 }
+	self.rail = self.context:Rail(bar, { axis = "v", from = self.railFrom, to = self.railTo, ends = "cap" })
 	local thumb = CreateFrame("Frame", nil, bar)
 	self.thumb = thumb
 	thumb:EnableMouse(true)
-	thumb.fill = thumb:CreateTexture(nil, "ARTWORK")
-	thumb.fill:SetAllPoints()
-	thumb.fill:SetColorTexture(1, 1, 1, 1)
+	thumb:SetHitRectInsets(-THUMB_REACH, -THUMB_REACH, 0, 0)
+	thumb.top = thumb:CreateTexture(nil, "ARTWORK")
+	thumb.middle = thumb:CreateTexture(nil, "ARTWORK")
+	thumb.bottom = thumb:CreateTexture(nil, "ARTWORK")
+	Pieces.SetThumb(thumb.top, thumb.middle, thumb.bottom)
 	thumb:SetScript("OnEnter", function() self:SetState("hover", true) end)
 	thumb:SetScript("OnLeave", function() self:SetState("hover", false) end)
 	thumb:SetScript("OnMouseDown", function(_, button)
@@ -70,15 +96,49 @@ function ScrollArea:CreateBar()
 	bar:Hide()
 end
 
+-- An arrow at an end of the bar: a click scrolls one wheel step.
+function ScrollArea:Stepper(symbol, delta)
+	local button = CreateFrame("Button", nil, self.bar)
+	button:RegisterForClicks("LeftButtonUp")
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetAllPoints()
+	Pieces.SetSymbol(button.icon, symbol, "plain")
+	button:SetScript("OnEnter", function() button.hover = true; self:StyleSteppers() end)
+	button:SetScript("OnLeave", function() button.hover, button.pressed = false, false; self:StyleSteppers() end)
+	button:SetScript("OnMouseDown", function() button.pressed = true; self:StyleSteppers() end)
+	button:SetScript("OnMouseUp", function() button.pressed = false; self:StyleSteppers() end)
+	button:SetScript("OnClick", function() self:Wheel(delta) end)
+	return button
+end
+
 function ScrollArea:OnApply(theme)
 	if self.opts.width and self.opts.height then self.frame:SetSize(self.opts.width, self.opts.height) end
+	local _, texel = self.rail:GetMetrics()
+	self.railFrom[3], self.railTo[3] = -3.5 * texel, -3.5 * texel
+	self.rail:Apply()
 	self:Layout()
 end
 
 function ScrollArea:ApplyState()
 	local styles = self.context.theme.scroll
 	local active = self.state.hover or self.state.pressed
-	self.thumb.fill:SetVertexColor(self.context:ColorRGBA(active and styles.thumbHover or styles.thumb))
+	local r, g, b, a = self.context:ColorRGBA(active and styles.thumbHover or styles.thumb)
+	local thumb = self.thumb
+	for _, texture in ipairs({ thumb.top, thumb.middle, thumb.bottom }) do texture:SetVertexColor(r, g, b, a) end
+	self.bar.fill:SetVertexColor(self.context:ColorRGBA(styles.gutter))
+	self.rail:SetColor(styles.rail)
+	self:StyleSteppers()
+end
+
+-- An arrow is disabled at its end of the range.
+function ScrollArea:StyleSteppers()
+	local styles = self.context.theme.scroll.stepper
+	local range = self:GetRange()
+	for _, button in ipairs({ self.up, self.down }) do
+		local atEnd = (button == self.up and self.offset <= 0) or (button == self.down and self.offset >= range)
+		local name = (atEnd and "disabled") or (button.pressed and "pressed") or (button.hover and "hover") or "normal"
+		button.icon:SetVertexColor(self.context:ColorRGBA(styles[name]))
+	end
 end
 
 -- Sizes the scroll frame and the content to the area, and the bar to the
@@ -89,7 +149,7 @@ function ScrollArea:Layout()
 	local frame = self.frame
 	local width, height = frame:GetWidth() or 0, frame:GetHeight() or 0
 	local scrolls = self.opts.bar ~= false and self:GetContentHeight() > height
-	local view = math.max(0, width - (scrolls and BAR_WIDTH + BAR_GAP or 0))
+	local view = math.max(0, width - (scrolls and GUTTER + GAP or 0))
 	self.scroll:ClearAllPoints()
 	self.scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 	self.scroll:SetSize(view, height)
@@ -97,9 +157,20 @@ function ScrollArea:Layout()
 	local bar = self.bar
 	bar:ClearAllPoints()
 	bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-	bar:SetSize(BAR_WIDTH + BAR_GAP, height)
+	bar:SetSize(GUTTER, height)
 	bar:SetFrameLevel(frame:GetFrameLevel() + BAR_LEVELS)
 	bar:SetShown(scrolls)
+	self.up:ClearAllPoints()
+	self.up:SetPoint("TOP", bar, "TOP", 0, -PAD)
+	self.up:SetSize(GUTTER, GUTTER)
+	self.down:ClearAllPoints()
+	self.down:SetPoint("BOTTOM", bar, "BOTTOM", 0, PAD)
+	self.down:SetSize(GUTTER, GUTTER)
+	local track = self.track
+	track:ClearAllPoints()
+	track:SetPoint("TOP", bar, "TOP", 0, -(PAD + GUTTER + GAP))
+	track:SetSize(GUTTER, math.max(0, height - 2 * (PAD + GUTTER + GAP)))
+	self.thumb:SetFrameLevel(bar:GetFrameLevel() + THUMB_LEVELS)
 	self.laying = false
 	-- The content may have shrunk under the offset.
 	self:ScrollTo(self.offset, true)
@@ -186,21 +257,35 @@ function ScrollArea:WriteOffset(offset)
 	offset = math.max(0, offset)
 	self.scroll:SetVerticalScroll(offset)
 	self:PlaceThumb(offset)
+	self:StyleSteppers()
+	if self.opts.onScroll then self.opts.onScroll(self, offset) end
 end
 
--- The thumb: as tall as the view's share of the content, as far down as
--- the offset is through the range.
+-- The thumb: as tall as the view's share of the content, as far down the
+-- rail as the offset is through the range. Its ends keep their shape; the
+-- middle stretches between them.
 function ScrollArea:PlaceThumb(offset)
-	local track = self.bar:GetHeight() or 0
+	local track = self.track:GetHeight() or 0
 	local content = self:GetContentHeight()
 	if content <= 0 then return end
 	local thumbHeight = math.min(track, math.max(MIN_THUMB, track * (self.scroll:GetHeight() or 0) / content))
 	local range = self:GetRange()
 	local ratio = range > 0 and math.min(1, offset / range) or 0
 	self.thumbTravel = track - thumbHeight
-	self.thumb:ClearAllPoints()
-	self.thumb:SetPoint("TOPRIGHT", self.bar, "TOPRIGHT", 0, -self.thumbTravel * ratio)
-	self.thumb:SetSize(BAR_WIDTH, thumbHeight)
+	local thumb = self.thumb
+	thumb:ClearAllPoints()
+	thumb:SetPoint("TOP", self.track, "TOP", 0, -self.thumbTravel * ratio)
+	thumb:SetSize(THUMB_WIDTH, thumbHeight)
+	local cap = math.min(thumbHeight / 2, THUMB_WIDTH * Pieces.THUMB_END)
+	thumb.top:ClearAllPoints()
+	thumb.top:SetPoint("TOPLEFT", thumb, "TOPLEFT")
+	thumb.top:SetSize(THUMB_WIDTH, cap)
+	thumb.bottom:ClearAllPoints()
+	thumb.bottom:SetPoint("BOTTOMLEFT", thumb, "BOTTOMLEFT")
+	thumb.bottom:SetSize(THUMB_WIDTH, cap)
+	thumb.middle:ClearAllPoints()
+	thumb.middle:SetPoint("TOPLEFT", thumb.top, "BOTTOMLEFT")
+	thumb.middle:SetPoint("BOTTOMRIGHT", thumb.bottom, "TOPRIGHT")
 end
 
 -- Dragging the thumb: the content follows the cursor, at once.
@@ -224,4 +309,6 @@ end
 
 function ScrollArea:OnRelease()
 	self:StopDrag()
+	self.rail:Release()
+	self.opts.onScroll = nil
 end
