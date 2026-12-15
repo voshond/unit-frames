@@ -5,11 +5,18 @@ local FUI = LibStub("FramesUI-1.0")
 -- ClickGrid hides it (markers, ready and role checks, countdown, raid
 -- conversion). Drawn with FramesUI in its bagsmith preset.
 -- A tab on the left screen edge slides the drawer out. The world marker
--- and target markers are protected calls, so their buttons are secure, the
--- tab toggles the drawer in a secure snippet and the layout never changes.
+-- and target markers are protected calls, so their buttons are secure and
+-- the layout never changes. Out of combat the drawer slides in from the
+-- screen's edge (Polymorph); in combat a secure snippet toggles it at once.
+-- Dragging moves the tools up and down; the open drawer also takes a left
+-- margin. The closed tab always sits flush on the screen's edge.
 -- Rows dim instead of hiding or disabling, which stays safe in combat; the
 -- game refuses an action the player may not take.
 local UI = FUI:New("UnitFrames_ClickGrid", { preset = "bagsmith" })
+local Poly = LibStub("Polymorph-1.0")
+local DEFAULT_Y, MAX_MARGIN = -140, 100
+local SLIDE_IN = { duration = 0.22, ease = "outCubic" }
+local SLIDE_OUT = { duration = 0.18, ease = "inQuad" }
 local PADDING, TITLE, ICON, GAP, LABEL, TAB_WIDTH, TAB_HEIGHT = 12, 26, 24, 2, 18, 22, 64
 -- The tab's shapes: a side tab on the drawer's right wall, or alone against
 -- the screen's left edge.
@@ -32,7 +39,9 @@ local PINGS = {
 	{ "onmyway", "On my way", "Ping_Wheel_Icon_OnMyWay" },
 	{ "assist", "Assist", "Ping_Wheel_Icon_Assist" },
 }
+-- In combat only: out of combat PostClick slides the drawer instead.
 local TOGGLE = [[
+	if not PlayerInCombat() then return end
 	local drawer = self:GetFrameRef("drawer")
 	self:ClearAllPoints()
 	if drawer:IsShown() then
@@ -159,12 +168,74 @@ local function ShapeTab()
 	UpdateArrow()
 end
 
+-- Open, the tab rides on the drawer's right wall; closed, on the screen's
+-- edge.
 local function Place(open)
 	tools.drawer:SetShown(open)
 	tools.tab:ClearAllPoints()
 	if open then tools.tab:SetPoint("TOPLEFT", tools.drawer, "TOPRIGHT", 0, 0)
 	else tools.tab:SetPoint("TOPLEFT", tools.root, "TOPLEFT", 0, 0) end
 	ShapeTab()
+end
+
+local function Saved()
+	local saved = CG.Config.db.char
+	return saved.groupToolsY or DEFAULT_Y, saved.groupToolsMargin or 0
+end
+
+-- The root's height on screen and the drawer's margin from the saved values.
+-- Out of combat only: both frames are protected.
+local function Anchor()
+	local y, margin = Saved()
+	tools.root:ClearAllPoints()
+	tools.root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, y)
+	tools.drawer:ClearAllPoints()
+	tools.drawer:SetPoint("TOPLEFT", tools.root, "TOPLEFT", margin, 0)
+end
+
+-- Slides the drawer in from the screen's left edge or back out to it, the
+-- tab riding on its wall. Hidden, the drawer rests at its margin again.
+local function Slide(open)
+	local _, margin = Saved()
+	local away = { alpha = 0, x = -(margin + WIDTH) }
+	if not FUI.motion then return Place(open) end
+	if open then
+		Poly(tools.drawer):show(away, SLIDE_IN)
+		Place(true)
+	else
+		Poly(tools.drawer):hide(away, { duration = SLIDE_OUT.duration, ease = SLIDE_OUT.ease,
+			onComplete = function() Place(false) end })
+	end
+end
+
+local function Clamp(value, low, high)
+	return math.max(low, math.min(high, value))
+end
+
+-- Follows the cursor from where the drag started: up and down, and with
+-- `margin` the drawer's left margin too. Out of combat only.
+local function StartDrag(margin)
+	if InCombatLockdown() then return end
+	local saved = CG.Config.db.char
+	local fromY, fromMargin = Saved()
+	local scale = UIParent:GetEffectiveScale()
+	local startX, startY = GetCursorPosition()
+	local height = math.max(TAB_HEIGHT, tools.drawer:GetHeight())
+	tools.dragging = true
+	tools.root:SetScript("OnUpdate", function()
+		if InCombatLockdown() then return tools.root:SetScript("OnUpdate", nil) end
+		local x, y = GetCursorPosition()
+		saved.groupToolsY = Clamp(fromY + (y - startY) / scale, height - UIParent:GetHeight(), 0)
+		if margin then saved.groupToolsMargin = Clamp(fromMargin + (x - startX) / scale, 0, MAX_MARGIN) end
+		Anchor()
+	end)
+end
+
+-- A drag ends with a mouse release, which may also click the tab; the flag
+-- outlives that click by one frame.
+local function StopDrag()
+	tools.root:SetScript("OnUpdate", nil)
+	C_Timer.After(0, function() tools.dragging = false end)
 end
 
 local function Update()
@@ -196,7 +267,6 @@ local function Build()
 	tools = { ui = UI }
 	local root = CreateFrame("Frame", "UnitFramesClickGridGroupTools", UIParent, "SecureHandlerStateTemplate")
 	root:SetSize(TAB_WIDTH, TAB_HEIGHT)
-	root:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, -140)
 	root:SetFrameStrata("LOW")
 	tools.root = root
 
@@ -212,6 +282,9 @@ local function Build()
 	tools.panel = UI:Panel(drawer, { corners = { tr = false }, edgeStart = { right = TAB_HEIGHT } })
 	tools.panel:SetAllPoints(drawer)
 	tools.panel:GetFrame():SetFrameLevel(drawer:GetFrameLevel())
+	drawer:RegisterForDrag("LeftButton")
+	drawer:SetScript("OnDragStart", function() StartDrag(true) end)
+	drawer:SetScript("OnDragStop", StopDrag)
 	tools.title = UI:Heading(tools.panel:GetFrame(), { text = "Party", level = 2 })
 	tools.title:SetPoint("TOPLEFT", PADDING, -PADDING)
 	tools.count = UI:Text(tools.panel:GetFrame(), { style = "h3", color = "textMuted" })
@@ -231,9 +304,21 @@ local function Build()
 	end
 	SecureHandlerSetFrameRef(tab, "drawer", drawer)
 	tab:SetAttribute("_onclick", TOGGLE)
+	tab:RegisterForDrag("LeftButton")
+	tab:SetScript("OnDragStart", function() StartDrag(false) end)
+	tab:SetScript("OnDragStop", StopDrag)
+	-- In combat the snippet already toggled the drawer. Out of combat it left
+	-- it, and the drawer slides; a click during a slide turns it around.
 	tab:SetScript("PostClick", function()
-		CG.Config.db.char.groupToolsOpen = drawer:IsShown()
-		ShapeTab()
+		local saved = CG.Config.db.char
+		if tools.dragging then return end
+		if InCombatLockdown() then
+			saved.groupToolsOpen = drawer:IsShown()
+			ShapeTab()
+		else
+			saved.groupToolsOpen = not saved.groupToolsOpen
+			Slide(saved.groupToolsOpen)
+		end
 	end)
 	tools.tab = tab
 
@@ -310,8 +395,17 @@ local function Build()
 	end
 	drawer:SetSize(WIDTH, PADDING - y)
 
-	root:SetScript("OnShow", Update)
+	-- Joining a group fades the tools in from the screen's edge. Alpha and
+	-- x are allowed on a protected frame in combat (Polymorph draws x there
+	-- through a native animation).
+	root:SetScript("OnShow", function()
+		Update()
+		if not FUI.motion then return end
+		Poly(root):set({ alpha = 0, x = -16 })
+		Poly(root):to({ alpha = 1, x = 0 }, SLIDE_IN)
+	end)
 	root:SetScript("OnEvent", Update)
+	Anchor()
 	Place(CG.Config.db.char.groupToolsOpen == true)
 end
 
