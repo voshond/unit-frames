@@ -4,10 +4,10 @@ local Mock = Helpers.Mock
 describe("ClickGrid group tools", function()
 	local UF, CG, api
 
-	-- Unavailable actions dim (icon alpha, label colour) instead of disabling.
+	-- Unavailable actions dim (their FramesUI widget's disabled look) instead
+	-- of disabling the button.
 	local function Lit(button)
-		if button.icon then return button.icon:GetAlpha() == 1 end
-		return button.label.__state.textColor[1] == UF.Skin.colors.text[1]
+		return not button.widget.state.disabled
 	end
 
 	local function Load()
@@ -93,18 +93,22 @@ describe("ClickGrid group tools", function()
 		end
 	end)
 
-	it("wears the panel border and follows its changes", function()
+	it("draws with FramesUI in the bagsmith preset, widgets on top of the secure buttons", function()
 		Load()
 		local tools = Hide()
-		local border = CG.Config:Resolved().border
-		local frames = { tools.drawer, tools.tab, tools.readyCheck, tools.convert }
-		for _, frame in ipairs(frames) do
-			assert.equals(border.size, frame:GetBackdrop().edgeSize)
+		local FUI = LibStub("FramesUI-1.0")
+		assert.same(FUI.Theme.presets.bagsmith.colors.accent, tools.ui.theme.colors.accent)
+		for _, button in ipairs({ tools.tab, tools.readyCheck, tools.markers[1], tools.pings[1] }) do
+			local frame = button.widget:GetFrame()
+			assert.equals(button, frame:GetParent())
+			assert.is_false(frame:IsMouseEnabled() == true)
+			assert.is_false(frame:IsProtected() == true)
 		end
-		CG.Config:Set("border.size", 16)
-		for _, frame in ipairs(frames) do
-			assert.equals(16, frame:GetBackdrop().edgeSize)
-		end
+		local skull = tools.markers[1]
+		skull:GetScript("OnEnter")(skull)
+		assert.is_true(skull.widget.state.hover)
+		skull:GetScript("OnLeave")(skull)
+		assert.is_false(skull.widget.state.hover)
 	end)
 
 	it("sends the ping wheel's pings through secure macros", function()

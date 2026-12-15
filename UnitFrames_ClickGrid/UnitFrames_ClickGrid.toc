@@ -8,6 +8,7 @@
 ## Dependencies: UnitFrames
 ## OptionalDeps: Clique
 
+Libs\FramesUI\lib.xml
 Core\Init.lua
 Groups\Definitions.lua
 Groups\Ordering.lua

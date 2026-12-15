@@ -1,0 +1,33 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+	<Script file="Libs\LibStub\LibStub.lua"/>
+	<Script file="Libs\Polymorph\Polymorph.lua"/>
+	<Script file="Core\Init.lua"/>
+	<Script file="Core\Class.lua"/>
+	<Script file="Core\Theme.lua"/>
+	<Script file="Core\Context.lua"/>
+	<Script file="Core\Pixel.lua"/>
+	<Script file="Core\State.lua"/>
+	<Script file="Core\Motion.lua"/>
+	<Script file="Art\Atlas.lua"/>
+	<Script file="Border\Pieces.lua"/>
+	<Script file="Border\Box.lua"/>
+	<Script file="Border\Rail.lua"/>
+	<Script file="Border\Highlight.lua"/>
+	<Script file="Components\Widget.lua"/>
+	<Script file="Components\Text.lua"/>
+	<Script file="Components\Divider.lua"/>
+	<Script file="Components\Panel.lua"/>
+	<Script file="Components\Button.lua"/>
+	<Script file="Components\Checkbox.lua"/>
+	<Script file="Components\Icon.lua"/>
+	<Script file="Components\ScrollArea.lua"/>
+	<Script file="Components\Input.lua"/>
+	<Script file="Components\Select.lua"/>
+	<Script file="Components\SegmentButton.lua"/>
+	<Script file="Components\Handle.lua"/>
+	<Script file="Components\List.lua"/>
+	<Script file="Components\Modal.lua"/>
+	<Script file="Components\SplitPanel.lua"/>
+	<Script file="Components\Tabs.lua"/>
+	<Script file="Core\Finish.lua"/>
+</Ui>
