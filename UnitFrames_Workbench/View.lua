@@ -4,7 +4,7 @@ local Workbench, W, Skin = wb.Workbench, UF.Widgets, UF.Skin
 
 function Workbench:Build()
 	local db = self:GetDB()
-	self.window = W.Window:New(UIParent, {
+	self.window = wb.Window:New(UIParent, {
 		name = "UnitFramesWorkbench",
 		title = "UnitFrames Workbench - " .. UF.version,
 		width = 1240, height = 700, minWidth = 1060, minHeight = 500,
@@ -15,6 +15,8 @@ function Workbench:Build()
 	})
 	local content = self.window:GetContent()
 	self.content = content
+	self.tabs = wb.UI:Tabs(self.window.panel, { tabs = Workbench.TABS, value = "frames", right = 48,
+		onChange = function(_, tab) self:SelectTab(tab) end })
 	self:BuildSearch(content)
 
 	-- 1: entries.
@@ -44,8 +46,6 @@ function Workbench:Build()
 
 	-- 3: settings of the selected section.
 	local settings = CreateFrame("Frame", nil, content)
-	settings:SetPoint("TOPLEFT", self.list:GetFrame(), "TOPRIGHT", 12, 0)
-	settings:SetPoint("BOTTOMLEFT", self.list:GetFrame(), "BOTTOMRIGHT", 12, 0)
 	settings:SetWidth(380)
 	self.settingsPane = settings
 	self.sectionTitle = Skin.FontString(settings, "title")
@@ -177,6 +177,18 @@ function Workbench:LayoutWorkbench()
 	if self.entry and self.entry.fillStage then shown = true end
 	self.previewPane:SetShown(shown)
 	self.previewToggle:SetText(shown and "Hide preview" or "Show preview")
-	self.settingsPane:SetWidth(shown and 380 or math.max(380, available - 222))
+	local navShown = self.navShown ~= false
+	self.list:SetShown(navShown)
+	local settings = self.settingsPane
+	settings:ClearAllPoints()
+	if navShown then
+		settings:SetPoint("TOPLEFT", self.list:GetFrame(), "TOPRIGHT", 12, 0)
+		settings:SetPoint("BOTTOMLEFT", self.list:GetFrame(), "BOTTOMRIGHT", 12, 0)
+	else
+		settings:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -74)
+		settings:SetPoint("BOTTOMLEFT")
+	end
+	local used = navShown and 222 or 0
+	settings:SetWidth(shown and 380 or math.max(380, available - used))
 	self:FitStage()
 end

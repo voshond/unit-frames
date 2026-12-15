@@ -9,6 +9,8 @@
 ## LoadOnDemand: 1
 ## SavedVariables: UnitFramesWorkbenchDB
 
+Libs\FramesUI\lib.xml
+Window.lua
 Workbench.lua
 Presentation.lua
 Pages.lua

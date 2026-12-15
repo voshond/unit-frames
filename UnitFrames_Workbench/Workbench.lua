@@ -152,6 +152,7 @@ function Workbench:GetDB()
 	end
 	db.window = db.window or {}
 	db.entries = db.entries or {}
+	db.tabEntries = db.tabEntries or {}
 	db.stage = db.stage or { background = "dark", scale = 1, bounds = false }
 	return db
 end
@@ -195,26 +196,63 @@ function Workbench:Open(id, path)
 	end
 end
 
-function Workbench:FillList()
+-- Tabs on the window's top rail; every entry belongs to one of them.
+Workbench.TABS = {
+	{ value = "frames", label = "Frame Options" },
+	{ value = "profiles", label = "Profiles" },
+	{ value = "developer", label = "Developer Tools" },
+}
+
+function Workbench.TabOf(entry)
+	if entry.developer then return "developer" end
+	if entry.category == "Profiles" then return "profiles" end
+	return "frames"
+end
+
+-- The categories of a tab in navigation order, each with its entries.
+function Workbench:TabCategories(tab)
 	local categories, byCategory = {}, {}
 	for _, entry in ipairs(self.order) do
-		if not byCategory[entry.category] then
-			byCategory[entry.category] = {}
-			categories[#categories + 1] = entry.category
+		if Workbench.TabOf(entry) == tab then
+			if not byCategory[entry.category] then
+				byCategory[entry.category] = { name = entry.category }
+				categories[#categories + 1] = byCategory[entry.category]
+			end
+			table.insert(byCategory[entry.category], entry)
 		end
-		table.insert(byCategory[entry.category], entry)
 	end
 	local order = { ["Unit frames"] = 1, ["Cast bar & swing timers"] = 2, ["Shared appearance"] = 3,
-		["Party & raid (ClickGrid)"] = 4, Profiles = 5, ["Developer tools"] = 6 }
+		["Party & raid (ClickGrid)"] = 4 }
 	table.sort(categories, function(a, b)
-		local left, right = order[a] or 7, order[b] or 7
+		local left, right = order[a.name] or 5, order[b.name] or 5
 		if left ~= right then return left < right end
-		return a < b
+		return a.name < b.name
 	end)
+	return categories
+end
+
+-- Shows a tab at the entry it last showed, or at its first entry.
+function Workbench:SelectTab(tab)
+	local id = self:GetDB().tabEntries[tab]
+	local entry = id and self.entries[id]
+	if not entry or Workbench.TabOf(entry) ~= tab then
+		local first = self:TabCategories(tab)[1]
+		entry = first and first[1]
+	end
+	if not entry then return end
+	self.list:Select(entry.id)
+	self:Select(entry.id)
+end
+
+function Workbench:FillList()
+	local categories = self:TabCategories(self.tab or "frames")
 	local items = {}
 	for _, category in ipairs(categories) do
-		items[#items + 1] = { text = wb.Presentation.CategoryLabel(category), header = true }
-		for _, entry in ipairs(byCategory[category]) do
+		-- A tab of one category needs no header: the tab names it.
+		if #categories > 1 then
+			items[#items + 1] = { text = wb.Presentation.CategoryLabel(category.name), header = true }
+		end
+		for _, entry in ipairs(category) do
 			if entry.id == "theme" then
 				for _, page in ipairs(self:GetCatalogue().models.theme.pages) do
 					items[#items + 1] = { id = entry.id .. "|" .. page.id, text = wb.Presentation.NavLabel(page.label),
@@ -232,6 +270,12 @@ function Workbench:FillList()
 		end
 	end
 	self.list:SetItems(items)
+	-- A tab with a single page (Profiles) gives the nav's room to its settings.
+	local navShown = not (#categories == 1 and #categories[1] == 1 and #(self.sections or {}) <= 1)
+	if navShown ~= self.navShown then
+		self.navShown = navShown
+		if self.settingsPane then self:LayoutWorkbench() end
+	end
 	if self.entry and self.state then
 		self.list:Select(self.state.section and self.entry.id .. "|" .. self.state.section or self.entry.id)
 	end
@@ -251,7 +295,11 @@ function Workbench:Select(id)
 	if self.session then self.session:Release() end
 	self.session, self.handle = nil, nil
 	self.eventFrame:UnregisterAllEvents()
-	self:GetDB().selected = id
+	local db = self:GetDB()
+	db.selected = id
+	self.tab = Workbench.TabOf(entry)
+	db.tabEntries[self.tab] = id
+	if self.tabs then self.tabs:SetValue(self.tab) end
 	self.entry = entry
 	self.entryState = { time = 0 } -- scratch space for animations, reset on every select
 	local state = self:GetState(entry)
