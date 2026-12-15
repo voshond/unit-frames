@@ -19,30 +19,24 @@ function Workbench:Build()
 		onChange = function(_, tab) self:SelectTab(tab) end })
 	self:BuildSearch(content)
 
-	-- 1: entries.
-	self.list = W.ScrollList:New(content, {
-		rowHeight = 20,
-		onSelect = function(item)
+	-- 1: entries, with the pages of the selected one under it. The pinned
+	-- headers of the NavList draw on the background fill, so the box has it.
+	local nav = CreateFrame("Frame", nil, content)
+	nav:SetPoint("TOPLEFT", 0, -74)
+	nav:SetPoint("BOTTOMLEFT")
+	nav:SetWidth(210)
+	self.nav = nav
+	local navBox = wb.UI:Box(nav, { fill = "background", shadow = "inner" })
+	local inset = navBox:GetInset()
+	self.list = wb.UI:NavList(nav, {
+		onSelect = function(_, _, item)
 			if item.entryId and (not self.entry or self.entry.id ~= item.entryId) then self:Select(item.entryId) end
 			if item.pageId then self:SelectSection(item.pageId)
 			else self:Select(item.id) end
 		end,
 	})
-	self.list:SetPoint("TOPLEFT", 0, -74)
-	self.list:SetPoint("BOTTOMLEFT")
-	self.list:SetWidth(210)
-
-	-- 2: sections of the selected entry.
-	self.sectionList = W.ScrollList:New(content, {
-		rowHeight = 20,
-		onSelect = function(item)
-			self:SelectSection(item.id)
-		end,
-	})
-	self.sectionList:SetPoint("TOPLEFT", self.list:GetFrame(), "TOPRIGHT", 8, 0)
-	self.sectionList:SetPoint("BOTTOMLEFT", self.list:GetFrame(), "BOTTOMRIGHT", 8, 0)
-	self.sectionList:SetWidth(170)
-	self.sectionList:Hide()
+	self.list:SetPoint("TOPLEFT", inset, -inset)
+	self.list:SetPoint("BOTTOMRIGHT", -inset, inset)
 
 	-- 3: settings of the selected section.
 	local settings = CreateFrame("Frame", nil, content)
@@ -178,12 +172,12 @@ function Workbench:LayoutWorkbench()
 	self.previewPane:SetShown(shown)
 	self.previewToggle:SetText(shown and "Hide preview" or "Show preview")
 	local navShown = self.navShown ~= false
-	self.list:SetShown(navShown)
+	self.nav:SetShown(navShown)
 	local settings = self.settingsPane
 	settings:ClearAllPoints()
 	if navShown then
-		settings:SetPoint("TOPLEFT", self.list:GetFrame(), "TOPRIGHT", 12, 0)
-		settings:SetPoint("BOTTOMLEFT", self.list:GetFrame(), "BOTTOMRIGHT", 12, 0)
+		settings:SetPoint("TOPLEFT", self.nav, "TOPRIGHT", 12, 0)
+		settings:SetPoint("BOTTOMLEFT", self.nav, "BOTTOMRIGHT", 12, 0)
 	else
 		settings:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -74)
 		settings:SetPoint("BOTTOMLEFT")

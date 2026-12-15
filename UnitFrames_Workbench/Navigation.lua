@@ -17,7 +17,6 @@ function Workbench:FillFeaturePages()
 		self.sections[#self.sections + 1] = { id = link.id, text = link.label, destinationEntry = link.entryId }
 	end
 	if self.dataTarget then self.sections[#self.sections + 1] = { id = "@data", text = "Preview only" } end
-	self.sectionList:SetItems(self.sections)
 	self:SelectFeaturePage(self.state.section or self.sections[1].id)
 	self:FillList()
 end
@@ -71,7 +70,10 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	end
 	self.inspector:SetTarget(self.pageTargets[section.targetId], self.entry.id .. "|" .. page.id .. "|" .. section.id,
 		{ paths = section.paths, labels = labels, sources = not self.entry.fillStage, details = details })
-	self.sectionTitle:SetText(wb.Presentation.NavLabel((self.entry.id == "theme" and "Global Settings" or self.entry.name) .. " > " .. page.label))
+	local entryName = self.entry.id == "theme" and "Global Settings" or self.entry.name
+	-- A page named as its entry (Profiles & Sharing) needs no breadcrumb.
+	local title = entryName == page.label and entryName or entryName .. " > " .. page.label
+	self.sectionTitle:SetText(wb.Presentation.NavLabel(title))
 	self.scopeLabel:SetText("Applies to: " .. (section.scope or self.entry.scope or self.entry.name))
 	self.activeFeatureSection = section
 	self:UpdateFeatureHeader()
@@ -80,7 +82,6 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	self.navigationMessage:SetText(wb.Presentation.Hint(page.id, section) or "")
 	self:UpdateContextLinks(page, section)
 	self.inspector:SetShown(#section.paths > 0)
-	self.sectionList:Select(page.id)
 	self:FillList()
 end
 

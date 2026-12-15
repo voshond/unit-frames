@@ -103,18 +103,18 @@ describe("Workbench presentation pages", function()
 		assert.same({ "Unit Frames", "Cast Bar & Swing Timers", "Global Settings", "Party & Raid" }, headers)
 		assert.same({ "Fonts", "Bars, Borders & Backgrounds", "Colours", "Aura Icons", "General" }, globals)
 		local playerSession = wb.session
-		wb.list:Select("theme|@artwork", true)
+		Helpers.PickNav(wb, "theme|@artwork")
 		assert.equals("theme", wb.entry.id)
 		assert.is_true(playerSession.released)
 		assert.equals("@artwork", wb.state.section)
 		assert.equals("Global Settings > Bars, Borders & Backgrounds", wb.sectionTitle:GetText())
 		local themeSession = wb.session
-		wb.list:Select("theme|@colours", true)
+		Helpers.PickNav(wb, "theme|@colours")
 		assert.equals(themeSession, wb.session)
 		assert.equals("@colours", wb.state.section)
-		assert.equals("theme|@colours", wb.list.selected)
+		assert.equals("theme|@colours", wb.list:GetValue())
 		wb:Select("unit.target")
-		wb.list:Select("theme|@fonts", true)
+		Helpers.PickNav(wb, "theme|@fonts")
 		assert.equals("@fonts", wb.state.section)
 	end)
 
@@ -134,26 +134,26 @@ describe("Workbench presentation pages", function()
 		wb.tabs:Pick("developer")
 		assert.equals("developer", wb.tab)
 		assert.is_true(wb.entry.developer)
-		assert.is_true(wb.list:IsShown())
+		assert.is_true(wb.nav:IsShown())
 		for _, id in ipairs(Ids()) do assert.is_true(wb.entries[id] and wb.entries[id].developer, id) end
 		wb:Select("bar.power")
 
 		wb.tabs:Pick("profiles")
 		assert.equals("profiles", wb.entry.id)
-		assert.is_false(wb.list:IsShown())
+		assert.is_false(wb.nav:IsShown())
 
 		-- Each tab comes back at the entry it last showed; search results switch tabs.
 		wb.tabs:Pick("developer")
 		assert.equals("bar.power", wb.entry.id)
 		wb:Open("unit.target")
 		assert.equals("frames", wb.tabs:GetValue())
-		assert.is_true(wb.list:IsShown())
+		assert.is_true(wb.nav:IsShown())
 	end)
 
 	it("offers every buff and debuff option on the global Aura Icons page", function()
 		local _, wb = Helpers.LoadWorkbench()
 		wb:Open("theme")
-		wb.list:Select("theme|@auraIcons", true)
+		Helpers.PickNav(wb, "theme|@auraIcons")
 		local page = wb.pageModel.byId["@auraIcons"]
 		local labels = {}
 		for index, section in ipairs(page.sections) do labels[index] = section.label end

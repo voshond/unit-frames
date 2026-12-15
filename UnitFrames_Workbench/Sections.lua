@@ -79,8 +79,6 @@ function Workbench:FillSections()
 			end
 		end
 	end
-	self.sectionList:SetItems(items)
-	self.sectionList:Select(first)
 	self.inspector:SetShown(first ~= nil)
 	self:FillList()
 	if first then

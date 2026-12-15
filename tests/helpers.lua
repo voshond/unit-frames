@@ -60,6 +60,17 @@ function Helpers.LoadWorkbench(build)
 	return ns, ns.Workbench
 end
 
+-- Clicks the Workbench nav row with this id, as the user does.
+function Helpers.PickNav(workbench, id)
+	for _, item in ipairs(workbench.list.items) do
+		if item.id == id then
+			workbench.list:Pick(item)
+			return item
+		end
+	end
+	error("no nav row " .. tostring(id))
+end
+
 -- Core (initialized, frames spawned) + Getting started, loaded the way
 -- UF:OpenOnboarding loads it. saved: the UnitFramesDB found at load.
 -- Returns core ns, the guide and its private namespace.
