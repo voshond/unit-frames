@@ -4,15 +4,35 @@ local Mock = Helpers.Mock
 describe("ClickGrid group tools", function()
 	local UF, CG, api
 
-	-- Unavailable actions dim (icon alpha, label colour) instead of disabling.
+	-- Unavailable actions dim (their FramesUI widget's disabled look) instead
+	-- of disabling the button.
 	local function Lit(button)
-		if button.icon then return button.icon:GetAlpha() == 1 end
-		return button.label.__state.textColor[1] == UF.Skin.colors.text[1]
+		return not button.widget.state.disabled
 	end
 
 	local function Load()
 		UF, CG = Helpers.LoadClickGrid()
 		api = Helpers.groupAPI
+		-- The tab's restricted snippet reads it; the client exposes it there.
+		_G.PlayerInCombat = function() return Mock.inCombat == true end
+		-- Slides end at once, so the specs see where they land.
+		LibStub("FramesUI-1.0").motion = false
+	end
+
+	-- A real tab click: the secure snippet, then PostClick.
+	local function Click(tools)
+		Mock.RunRestrictedSnippet(tools.tab, tools.tab:GetAttribute("_onclick"), tools.tab)
+		tools.tab:GetScript("PostClick")(tools.tab)
+	end
+
+	-- Drags `frame` by (dx, dy) in screen units.
+	local function Drag(tools, frame, dx, dy)
+		Mock.cursor.x, Mock.cursor.y = 0, 0
+		frame:GetScript("OnDragStart")(frame)
+		Mock.cursor.x, Mock.cursor.y = dx, dy
+		local update = tools.root:GetScript("OnUpdate")
+		if update then update(tools.root, 0.016) end
+		frame:GetScript("OnDragStop")(frame)
 	end
 
 	local function Hide()
@@ -47,21 +67,98 @@ describe("ClickGrid group tools", function()
 	it("toggles the drawer from a secure tab in combat and remembers it", function()
 		Load()
 		local tools = Hide()
-		local function Click()
-			Mock.RunRestrictedSnippet(tools.tab, tools.tab:GetAttribute("_onclick"), tools.tab)
-			tools.tab:GetScript("PostClick")(tools.tab)
-		end
 		assert.is_false(tools.drawer:IsShown())
+		assert.equals("through", tools.tab.widget.box.opts.corners.bl)
 		assert.is_true(tools.tab:IsProtected())
 		Mock.inCombat = true
-		Click()
+		Click(tools)
 		assert.is_true(tools.drawer:IsShown())
 		assert.is_true(CG.Config.db.char.groupToolsOpen)
 		assert.equals(tools.drawer, select(2, tools.tab:GetPoint(1)))
-		Click()
+		-- Open, the tab joins the drawer's right wall with a chamfer.
+		assert.equals("joinChamfer", tools.tab.widget.box.opts.corners.bl)
+		-- The gold ribbon chevron points back in, and brightens under the mouse.
+		local symbols = LibStub("FramesUI-1.0").Atlas.symbols
+		local left = symbols.finishes.gold.ribbon_chevron_left[1] * symbols.cell / symbols.width
+		assert.equals(left, tools.tab.arrow.__state.texCoords[1])
+		assert.equals(0.9, tools.tab.arrow.__state.vertexColor[1])
+		tools.tab:GetScript("OnEnter")(tools.tab)
+		assert.equals(1, tools.tab.arrow.__state.vertexColor[1])
+		tools.tab:GetScript("OnLeave")(tools.tab)
+		Click(tools)
 		assert.is_false(tools.drawer:IsShown())
 		assert.is_false(CG.Config.db.char.groupToolsOpen)
 		Mock.inCombat = false
+	end)
+
+	it("slides the drawer out of combat, the secure snippet leaving it alone", function()
+		Load()
+		local tools = Hide()
+		Mock.RunRestrictedSnippet(tools.tab, tools.tab:GetAttribute("_onclick"), tools.tab)
+		assert.is_false(tools.drawer:IsShown())
+		tools.tab:GetScript("PostClick")(tools.tab)
+		assert.is_true(tools.drawer:IsShown())
+		assert.is_true(CG.Config.db.char.groupToolsOpen)
+		assert.equals(tools.drawer, select(2, tools.tab:GetPoint(1)))
+		Click(tools)
+		assert.is_false(tools.drawer:IsShown())
+		assert.equals(tools.root, select(2, tools.tab:GetPoint(1)))
+	end)
+
+	it("keeps the drawer shown while it slides out", function()
+		Load()
+		LibStub("FramesUI-1.0").motion = true
+		local tools = Hide()
+		Click(tools)
+		assert.is_true(tools.drawer:IsShown())
+		Click(tools)
+		assert.is_false(CG.Config.db.char.groupToolsOpen)
+		assert.is_true(tools.drawer:IsShown())
+		LibStub("FramesUI-1.0").motion = false
+	end)
+
+	it("drags up and down, and the open drawer's margin up to 100", function()
+		Load()
+		local tools = Hide()
+		local saved = CG.Config.db.char
+		-- The drag keeps the tools on screen, so the screen needs a size.
+		UIParent:SetSize(1920, 1080)
+		Drag(tools, tools.tab, 40, -30)
+		assert.equals(-170, saved.groupToolsY)
+		assert.is_nil(saved.groupToolsMargin)
+		assert.equals(-170, select(5, tools.root:GetPoint(1)))
+		Click(tools)
+		Drag(tools, tools.drawer, 60, 0)
+		assert.equals(60, saved.groupToolsMargin)
+		assert.equals(60, select(4, tools.drawer:GetPoint(1)))
+		Drag(tools, tools.drawer, 500, 0)
+		assert.equals(100, saved.groupToolsMargin)
+		Drag(tools, tools.drawer, -500, 0)
+		assert.equals(0, saved.groupToolsMargin)
+		-- The closed tab stays on the screen's edge whatever the margin.
+		Drag(tools, tools.drawer, 80, 0)
+		Click(tools)
+		assert.equals(0, select(4, tools.tab:GetPoint(1)))
+	end)
+
+	it("keeps the release that ends a drag from toggling the drawer", function()
+		Load()
+		local tools = Hide()
+		Drag(tools, tools.tab, 0, -20)
+		Click(tools)
+		assert.is_false(tools.drawer:IsShown())
+		Mock.RunTimers()
+		Click(tools)
+		assert.is_true(tools.drawer:IsShown())
+	end)
+
+	it("doesn't drag in combat", function()
+		Load()
+		local tools = Hide()
+		Mock.inCombat = true
+		Drag(tools, tools.tab, 0, -50)
+		Mock.inCombat = false
+		assert.is_nil(CG.Config.db.char.groupToolsY)
 	end)
 
 	it("gates leader actions on lead or assist", function()
@@ -93,18 +190,22 @@ describe("ClickGrid group tools", function()
 		end
 	end)
 
-	it("wears the panel border and follows its changes", function()
+	it("draws with FramesUI in the bagsmith preset, widgets on top of the secure buttons", function()
 		Load()
 		local tools = Hide()
-		local border = CG.Config:Resolved().border
-		local frames = { tools.drawer, tools.tab, tools.readyCheck, tools.convert }
-		for _, frame in ipairs(frames) do
-			assert.equals(border.size, frame:GetBackdrop().edgeSize)
+		local FUI = LibStub("FramesUI-1.0")
+		assert.same(FUI.Theme.presets.bagsmith.colors.accent, tools.ui.theme.colors.accent)
+		for _, button in ipairs({ tools.tab, tools.readyCheck, tools.markers[1], tools.pings[1] }) do
+			local frame = button.widget:GetFrame()
+			assert.equals(button, frame:GetParent())
+			assert.is_false(frame:IsMouseEnabled() == true)
+			assert.is_false(frame:IsProtected() == true)
 		end
-		CG.Config:Set("border.size", 16)
-		for _, frame in ipairs(frames) do
-			assert.equals(16, frame:GetBackdrop().edgeSize)
-		end
+		local skull = tools.markers[1]
+		skull:GetScript("OnEnter")(skull)
+		assert.is_true(skull.widget.state.hover)
+		skull:GetScript("OnLeave")(skull)
+		assert.is_false(skull.widget.state.hover)
 	end)
 
 	it("sends the ping wheel's pings through secure macros", function()

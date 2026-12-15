@@ -23,6 +23,16 @@ Mock.Extend("UnitFrames", {
 		C_Spell.GetSpellPowerCost = function(id) return Mock.powerCosts[id] or {} end
 		_G.GetCritChance = function() return Mock.critChance end
 		_G.GetSpellCritChance = function() return Mock.spellCritChance end
+		-- FramesUI (ClickGrid's group tools) snaps borders to physical pixels and
+		-- finds its art through debugstack, which names the calling file the way
+		-- the client does.
+		_G.GetPhysicalScreenSize = function() return 1920, 1080 end
+		_G.GetTickTime = function() return 0.016 end
+		_G.debugstack = function(level)
+			local info = debug.getinfo((level or 1) + 1, "Sl")
+			local source = info and info.source:gsub("^@", "") or "?"
+			return string.format('[string "@Interface/AddOns/%s"]:%d: in main chunk', source, info and info.currentline or 0)
+		end
 		Mock.plates = {}
 		local frames = {}
 		local function Frame(token)

@@ -49,6 +49,8 @@ end
 local function GroupTools(leader, open)
 	return function()
 		local _, cg = Helpers.LoadClickGrid()
+		-- FramesUI tweens colours; the proof has no frames to tick them.
+		LibStub("FramesUI-1.0").motion = false
 		Helpers.groupAPI.leader = leader
 		Helpers.Mock.inParty, Helpers.Mock.inRaid = true, leader
 		Helpers.Mock.groupSize = leader and 17 or 3
@@ -63,7 +65,7 @@ local function GroupTools(leader, open)
 			if highlight then highlight:Hide() end
 		end
 		if not open then return tools.tab end
-		tools.root:SetSize(tools.drawer:GetWidth() + tools.tab:GetWidth() - 5, tools.drawer:GetHeight())
+		tools.root:SetSize(tools.drawer:GetWidth() + tools.tab:GetWidth(), tools.drawer:GetHeight())
 		return tools.root
 	end
 end
