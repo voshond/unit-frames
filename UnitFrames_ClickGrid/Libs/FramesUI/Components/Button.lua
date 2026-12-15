@@ -10,6 +10,7 @@ A push button in the tooltip border.
 		size = "md",             -- "sm", "md", "lg": the theme's control heights
 		icon = 134400,           -- optional, a texture path or file ID, left of the text
 		glyph = "chevron",       -- or a glyph of Art/Icons.tga, in the text's colour
+		symbol = "settings",     -- or a baked symbol of Art/Symbols.tga; finish = "plain" takes the text's colour
 		width = 120,             -- optional; otherwise it fits the text
 		onClick = function(button, mouseButton) end,
 		tooltip = "Posts the selected auctions", tooltipText = "...",
@@ -42,9 +43,14 @@ function Button:OnCreate(parent, opts)
 		inset = opts.inset ~= false, bevel = opts.bevel,
 	})
 	self.wash = FUI.Highlight.Wash(self.box)
+	-- Glyphs and plain symbols are white and take the text's colour.
+	self.tinted = opts.glyph ~= nil or (opts.symbol ~= nil and opts.finish == "plain")
 	if opts.glyph then
 		self.icon = frame:CreateTexture(nil, "ARTWORK")
 		FUI.Pieces.SetIcon(self.icon, opts.glyph)
+	elseif opts.symbol then
+		self.icon = frame:CreateTexture(nil, "ARTWORK")
+		FUI.Pieces.SetSymbol(self.icon, opts.symbol, opts.finish)
 	elseif opts.icon then
 		self.icon = frame:CreateTexture(nil, "ARTWORK")
 		self.icon:SetTexture(opts.icon)
@@ -119,7 +125,7 @@ function Button:ApplyState()
 	Motion.Color(self.context, self.text, "text", self.context:Color(style.text), function(r, g, b, a)
 		self.text:SetTextColor(r, g, b, a)
 	end)
-	if self.opts.glyph then
+	if self.tinted then
 		Motion.Color(self.context, self.icon, "glyph", self.context:Color(style.text), function(r, g, b, a)
 			self.icon:SetVertexColor(r, g, b, a)
 		end)
@@ -163,7 +169,7 @@ local IconButton = Button:Extend("IconButton")
 function IconButton:OnCreate(parent, opts)
 	opts.text = nil
 	Button.OnCreate(self, parent, opts)
-	if opts.crop == false and self.icon and not opts.glyph then self.icon:SetTexCoord(0, 1, 0, 1) end
+	if opts.crop == false and self.icon and not opts.glyph and not opts.symbol then self.icon:SetTexCoord(0, 1, 0, 1) end
 end
 
 function IconButton:OnApply(theme)
@@ -172,8 +178,8 @@ function IconButton:OnApply(theme)
 	self.frame:SetSize(height, height)
 	FUI.Highlight.PlaceWash(self.wash, self.box)
 	if self.icon then
-		-- A glyph fills about 60% of its cell, so it gets the whole inside.
-		local margin = self.opts.glyph and 0 or 2
+		-- A glyph or symbol fills only part of its cell, so it gets the whole inside.
+		local margin = (self.opts.glyph or self.opts.symbol) and 0 or 2
 		local size = self.opts.iconSize or (height - 2 * (self.box:GetInset() + margin))
 		self.icon:SetSize(size, size)
 	end

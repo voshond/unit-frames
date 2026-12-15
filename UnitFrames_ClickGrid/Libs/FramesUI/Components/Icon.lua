@@ -8,7 +8,14 @@ An icon in a border: items, spells, currencies.
 	icon:SetBorderColor({ 0.64, 0.21, 0.93, 1 })   -- e.g. an item quality colour
 
 corners: "sharp" (default) or "chamfer"; border = false draws the icon
-alone. The border's lines go over the icon's edge, as on item buttons.
+alone.
+
+symbol shows a baked symbol of Art/Symbols.tga instead of a texture, in
+finish "gold" (default) or "plain"; color tints it with a theme token (for
+"plain"). The symbol's cell has a margin for its shadow, so its glyph is
+about 0.8 of the size.
+
+	local gear = UI:Icon(parent, { symbol = "settings", size = 20, border = false }) The border's lines go over the icon's edge, as on item buttons.
 highlight = true lightens it under the mouse; icon:SetGlow(true, token)
 marks it (a proc, a new item).
 ]]
@@ -21,7 +28,11 @@ function Icon:OnCreate(parent, opts)
 	self.frame = frame
 	self.texture = frame:CreateTexture(nil, "BACKGROUND")
 	self.texture:SetDrawLayer("BACKGROUND", 0)
-	self:SetTexture(opts.texture)
+	if opts.symbol then
+		self:SetSymbol(opts.symbol, opts.finish)
+	else
+		self:SetTexture(opts.texture)
+	end
 	if opts.border ~= false then
 		self.box = self.context:Box(frame, {
 			corners = opts.corners or "sharp",
@@ -53,6 +64,7 @@ function Icon:OnApply(theme)
 	local file, _, flags = self.context:Font("label")
 	self.count:SetFont(file, math.max(10, math.floor(size / 3)), flags == "" and "OUTLINE" or flags)
 	self.count:SetTextColor(self.context:ColorRGBA("heading"))
+	if self.opts.color then self.texture:SetVertexColor(self.context:ColorRGBA(self.opts.color)) end
 end
 
 function Icon:ApplyState()
@@ -64,6 +76,10 @@ end
 function Icon:SetTexture(texture)
 	self.texture:SetTexture(texture or 134400)
 	self.texture:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+end
+
+function Icon:SetSymbol(name, finish)
+	FUI.Pieces.SetSymbol(self.texture, name, finish)
 end
 
 -- A count in the corner; nil or 1 shows none.

@@ -22,8 +22,8 @@ local PADDING, TITLE, ICON, GAP, LABEL, TAB_WIDTH, TAB_HEIGHT = 12, 26, 24, 2, 1
 -- the screen's left edge.
 local OPEN = { corners = { tl = "through", bl = "joinChamfer" }, open = { left = true } }
 local CLOSED = { corners = { tl = "through", bl = "through" }, open = { left = true } }
--- FramesUI's chevron, stretched tall like the raid manager's toggle.
-local ARROW_WIDTH, ARROW_HEIGHT = 10, 22
+-- The baked gold ribbon chevron fills a tall strip of its square cell.
+local ARROW_SIZE = 26
 local BUTTON_HEIGHT = UI.theme.controls.sm
 local WIDTH = PADDING * 2 + 9 * ICON + 8 * GAP
 local HALF = (WIDTH - PADDING * 2 - GAP) / 2
@@ -136,22 +136,15 @@ local function SetLit(button, lit)
 	button.widget:SetState("disabled", not lit)
 end
 
--- The chevron glyph points down; its cell's corners turned a quarter make it
--- point right (drawer shut) or left (drawer open). It takes the tab
--- variant's text colour for the button's state.
+-- The gold ribbon chevron: right while the drawer is shut, left while it
+-- is open. Its light edge and shadow are baked, so each way is its own
+-- symbol rather than a turned one. It brightens under the mouse.
 local function UpdateArrow()
 	local tab = tools.tab
-	local icons = FUI.Atlas.icons
-	local left = icons.glyphs.chevron * icons.cell / icons.width
-	local right = left + icons.cell / icons.width
-	if tools.drawer:IsShown() then
-		tab.arrow:SetTexCoord(left, 1, right, 1, left, 0, right, 0)
-	else
-		tab.arrow:SetTexCoord(right, 0, left, 0, right, 1, left, 1)
-	end
-	local styles = UI.theme.buttons.tab
-	local style = styles[tab.widget:GetStateName(styles)] or styles.normal
-	tab.arrow:SetVertexColor(UI:ColorRGBA(style.text))
+	FUI.Pieces.SetSymbol(tab.arrow, tools.drawer:IsShown() and "ribbon_chevron_left" or "ribbon_chevron_right")
+	local state = tab.widget.state
+	local shade = state.pressed and 0.8 or state.hover and 1 or 0.9
+	tab.arrow:SetVertexColor(shade, shade, shade, 1)
 end
 
 -- Open, the tab's look reaches one border cell left, over the drawer's wall
@@ -296,8 +289,7 @@ local function Build()
 	Dress(tab, UI:Button(tab, { width = TAB_WIDTH, height = TAB_HEIGHT, variant = "tab",
 		shadow = "outer", halo = "both", inset = false }))
 	tab.arrow = tab.widget:GetFrame():CreateTexture(nil, "OVERLAY")
-	FUI.Pieces.SetIcon(tab.arrow, "chevron")
-	tab.arrow:SetSize(ARROW_WIDTH, ARROW_HEIGHT)
+	tab.arrow:SetSize(ARROW_SIZE, ARROW_SIZE)
 	tab.arrow:SetPoint("CENTER")
 	for _, script in ipairs({ "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do
 		tab:HookScript(script, UpdateArrow)

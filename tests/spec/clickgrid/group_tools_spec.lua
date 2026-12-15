@@ -77,11 +77,13 @@ describe("ClickGrid group tools", function()
 		assert.equals(tools.drawer, select(2, tools.tab:GetPoint(1)))
 		-- Open, the tab joins the drawer's right wall with a chamfer.
 		assert.equals("joinChamfer", tools.tab.widget.box.opts.corners.bl)
-		-- The chevron takes the tab variant's text colour for its state.
-		local colors = tools.ui.theme.colors
-		assert.same(colors.text, tools.tab.arrow.__state.vertexColor)
+		-- The gold ribbon chevron points back in, and brightens under the mouse.
+		local symbols = LibStub("FramesUI-1.0").Atlas.symbols
+		local left = symbols.finishes.gold.ribbon_chevron_left[1] * symbols.cell / symbols.width
+		assert.equals(left, tools.tab.arrow.__state.texCoords[1])
+		assert.equals(0.9, tools.tab.arrow.__state.vertexColor[1])
 		tools.tab:GetScript("OnEnter")(tools.tab)
-		assert.same(colors.heading, tools.tab.arrow.__state.vertexColor)
+		assert.equals(1, tools.tab.arrow.__state.vertexColor[1])
 		tools.tab:GetScript("OnLeave")(tools.tab)
 		Click(tools)
 		assert.is_false(tools.drawer:IsShown())

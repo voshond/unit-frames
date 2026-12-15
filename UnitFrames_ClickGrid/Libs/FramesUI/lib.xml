@@ -9,6 +9,7 @@
 	<Script file="Core\State.lua"/>
 	<Script file="Core\Motion.lua"/>
 	<Script file="Art\Atlas.lua"/>
+	<Script file="Art\Symbols.lua"/>
 	<Script file="Border\Pieces.lua"/>
 	<Script file="Border\Box.lua"/>
 	<Script file="Border\Rail.lua"/>

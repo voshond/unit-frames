@@ -12,7 +12,7 @@ set while the winning copy loads).
 ]]
 -- Raise MINOR with every change an embedding addon can see: with equal
 -- minors the first copy loaded wins, however old it is.
-local MAJOR, MINOR = "FramesUI-1.0", 7
+local MAJOR, MINOR = "FramesUI-1.0", 8
 local FUI = LibStub:NewLibrary(MAJOR, MINOR)
 if not FUI then return end
 

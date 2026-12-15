@@ -188,6 +188,22 @@ function Pieces.SetIcon(texture, name)
 	texture:SetTexCoord(index * icons.cell / icons.width, (index + 1) * icons.cell / icons.width, 0, 1)
 end
 
+-- A baked symbol of Art/Symbols.tga (scripts/bake-symbols.lua) by its
+-- Material name, in a finish: "gold" (default) or "plain" (white, for
+-- SetVertexColor). The cell is baked at four times its native 20 pixels,
+-- so it is filtered like Blizzard's map tiles, which also show smaller.
+function Pieces.SetSymbol(texture, name, finish)
+	local symbols = FUI.Atlas.symbols
+	local cells = symbols.finishes[finish or "gold"]
+	if not cells then error("FramesUI: no symbol finish " .. tostring(finish), 2) end
+	local cell = cells[name]
+	if not cell then error("FramesUI: no symbol " .. tostring(name), 2) end
+	local size = symbols.cell
+	texture:SetTexture(FUI:Media(symbols.file), nil, nil, "TRILINEAR")
+	texture:SetTexCoord(cell[1] * size / symbols.width, (cell[1] + 1) * size / symbols.width,
+		cell[2] * size / symbols.height, (cell[2] + 1) * size / symbols.height)
+end
+
 function Pieces.IsHorizontal(kind)
 	return STRIPS[kind].horizontal == true
 end
