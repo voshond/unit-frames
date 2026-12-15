@@ -21,8 +21,9 @@ if [[ -e "$archive" || -e "$archive.sha256" ]]; then
 	exit 1
 fi
 for tool in git tar zip luajit sha256sum; do command -v "$tool" >/dev/null; done
-for addon in UnitFrames UnitFrames_Media; do
-	if [[ ! -f "$addon/Libs/LibStub/LibStub.lua" ]]; then
+for library in UnitFrames/Libs/LibStub/LibStub.lua UnitFrames_Media/Libs/LibStub/LibStub.lua \
+	UnitFrames_Workbench/Libs/FramesUI/lib.xml UnitFrames_ClickGrid/Libs/FramesUI/lib.xml; do
+	if [[ ! -f "$library" ]]; then
 		echo 'Embedded libraries are missing. On a fresh checkout, run bash scripts/setup-test-libs.sh.' >&2
 		exit 1
 	fi
@@ -33,7 +34,7 @@ trap 'rm -rf -- "$release_tmp"' EXIT
 addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding)
 # Only committed addon files from this tag are shipped; no working-tree extras.
 git archive "refs/tags/$tag" LICENSE "${addons[@]}" | tar -x -C "$release_tmp"
-for addon in UnitFrames UnitFrames_Media; do
+for addon in UnitFrames UnitFrames_Media UnitFrames_Workbench UnitFrames_ClickGrid; do
 	if [[ -e "$release_tmp/$addon/Libs" ]]; then
 		echo "Tagged source already contains $addon/Libs; refusing to mix dependency sources." >&2
 		exit 1
