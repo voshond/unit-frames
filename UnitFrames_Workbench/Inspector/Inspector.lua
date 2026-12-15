@@ -1,10 +1,10 @@
-local _, ns = ...
-local Skin, Schema, Util = ns.Skin, ns.Schema, ns.Util
-local W = ns.Widgets
+local _, wb = ...
+local UF = UnitFrames
+local Util = UF.Util
 
 --[[
-Builds a panel of controls from a schema (see Core/Schema.lua) and keeps it in
-sync with a config. Used by the Workbench and later by the settings window.
+Builds a panel of FramesUI controls from a schema (see Core/Schema.lua) and
+keeps it in sync with a config. The Workbench's settings column.
 
   inspector:SetTarget(target, cacheKey, groupPath)
 
@@ -30,30 +30,39 @@ colour and get a reset button.
 Extra option types understood only here:
   action     { key, type = "action", label } -> target.invoke(path)
   actionslot { key, type = "actionslot", label, accept, describe, empty, extras }
-             -> an ActionSlot drop target (see Widgets/ActionSlot.lua). It
-             needs target.set to return true, or false plus a reason.
+             -> an ActionSlot drop target (see UnitFrames/Widgets/ActionSlot.lua).
+             It needs target.set to return true, or false plus a reason.
 ]]
-local Inspector = ns.Widget:Extend("Inspector")
+local Inspector = {}
+Inspector.__index = Inspector
+wb.Inspector = Inspector
+wb.Workbench.Inspector = Inspector
 
-function Inspector:OnCreate(parent)
-	self.scroll = W.ScrollPanel:New(parent)
-	self.frame = self.scroll:GetFrame()
-	self.pages = {}
-	self.empty = Skin.FontString(self.frame)
-	self.empty:SetPoint("TOPLEFT", 0, -4)
-	self.empty:SetTextColor(unpack(Skin.colors.textDim))
-	self.empty:SetText("Nothing to set here; pick a section below it.")
+function Inspector:New(parent)
+	local inspector = setmetatable({ pages = {} }, Inspector)
+	inspector.scroll = wb.UI:ScrollArea(parent, {})
+	inspector.frame = inspector.scroll:GetFrame()
+	inspector.empty = wb.UI:Text(inspector.scroll:GetContent(), { style = "muted",
+		text = "Nothing to set here; pick a section below it." })
+	inspector.empty:SetPoint("TOPLEFT", 0, -4)
 	-- Row widths depend on the panel width.
-	self.scroll.box:HookScript("OnSizeChanged", function()
-		self:Refresh()
-	end)
+	inspector.frame:HookScript("OnSizeChanged", function() inspector:Refresh() end)
+	return inspector
 end
+
+function Inspector:GetFrame() return self.frame end
+function Inspector:SetPoint(...) self.frame:SetPoint(...) end
+function Inspector:ClearAllPoints() self.frame:ClearAllPoints() end
+function Inspector:Show() self.frame:Show() end
+function Inspector:Hide() self.frame:Hide() end
+function Inspector:SetShown(shown) self.frame:SetShown(shown) end
+function Inspector:IsShown() return self.frame:IsShown() end
 
 function Inspector:ClearTarget()
 	if self.page then
 		self:ClearReveal()
 		self:FinishEditing()
-		self.page.scrollPercentage = self.scroll:GetScrollPercentage()
+		self.page.scrollOffset = self.scroll:GetScroll()
 		self.page.frame:Hide()
 		self.page.target = nil
 		self.page = nil
@@ -64,10 +73,11 @@ end
 function Inspector:FinishEditing()
 	if not self.page then return end
 	for _, row in ipairs(self.page.rows) do
-		if row.control then
-			if row.control.ClosePicker then row.control:ClosePicker() end
-			if row.control.dropdown then row.control.dropdown:CloseMenu() end
-			if row.control.input then row.control.input:ClearFocus() end
+		local control = row.control
+		if control then
+			if control.Close then control:Close() end
+			if control.ClearFocus then control:ClearFocus() end
+			if control.ClosePicker then control:ClosePicker() end
 		end
 	end
 end
@@ -88,7 +98,7 @@ function Inspector:SetTarget(target, cacheKey, groupPath)
 	self.page = page
 	page.frame:Show()
 	self:Refresh()
-	self.scroll:SetScrollPercentage(page.scrollPercentage or 0)
+	self.scroll:ScrollTo(page.scrollOffset or 0, true)
 end
 
 function Inspector:DiscardPage(page)
@@ -96,11 +106,8 @@ function Inspector:DiscardPage(page)
 	for _, row in ipairs(page.rows) do
 		if row.control then row.control:Release() end
 		if row.sourceLink then row.sourceLink:Release() end
-		if row.reset then
-			row.reset:SetScript("OnClick", nil)
-			row.reset:SetScript("OnEnter", nil)
-			row.reset:SetScript("OnLeave", nil)
-		end
+		if row.resetButton then row.resetButton:Release() end
+		if row.widget then row.widget:Release() end
 	end
 	page.rows = {}
 	page.frame:Hide()

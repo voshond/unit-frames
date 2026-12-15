@@ -1,6 +1,6 @@
 local _, wb = ...
 local UF = UnitFrames
-local W, Util = UF.Widgets, UF.Util
+local Util = UF.Util
 
 --[[
 Workbench: shows one component (or a small composition) at a time on a stage,
@@ -330,7 +330,7 @@ function Workbench:Select(id)
 	self.styleTarget = entry.styleTarget and entry.styleTarget(handle) or self:StyleTarget(handle, state)
 	self.dataTarget = nil
 	if entry.data then
-		self.dataTarget = W.Inspector.TableTarget(entry.data.schema, function() return state.data end, function(path)
+		self.dataTarget = wb.Inspector.TableTarget(entry.data.schema, function() return state.data end, function(path)
 			session:InvalidateData()
 			if path == "source" then
 				self:RegisterEntryEvents()
@@ -350,6 +350,7 @@ function Workbench:Select(id)
 	self.boundsCheck:SetShown(developer)
 	self.secretCheck:SetShown(developer)
 	self.status:SetShown(developer)
+	self:LayoutToolbar()
 	self.profileLabel:SetText("Active profile: " .. UF.Profiles:GetCurrent())
 end
 
@@ -422,10 +423,10 @@ function Workbench:UpdateStatus()
 	if not self.entry or not self.entry.developer then return end
 	local health = UnitHealth("player")
 	local secret = UF.Util.IsSecret(health)
-	self.status:SetFormattedText("UnitHealth(\"player\") is %s   |   combat restrictions forced: %s   |   in combat: %s",
+	self.status:SetText(string.format("UnitHealth(\"player\") is %s   |   combat restrictions forced: %s   |   in combat: %s",
 		secret and "|cffff5555SECRET|r" or "|cff55ff55readable|r",
 		self.forcedRestrictions and "yes" or "no",
-		InCombatLockdown() and "yes" or "no")
+		InCombatLockdown() and "yes" or "no"))
 end
 
 function Workbench:SetForcedRestrictions(enabled)

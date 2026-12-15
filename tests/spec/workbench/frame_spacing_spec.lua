@@ -30,13 +30,13 @@ describe("Shared frame and panel spacing previews", function()
 			for _, row in ipairs(wb.inspector.page.rows) do rows[row.path] = row end
 			assert.is_true(rows["border.separateInset"].region:IsShown())
 			assert.is_false(rows["border.insetLeft"].region:IsShown())
-			rows["border.separateInset"].control.opts.onChange(true)
+			Helpers.Change(rows["border.separateInset"].control, true)
 			assert.is_false(rows["border.inset"].region:IsShown())
 			for i, side in ipairs({ "Left", "Right", "Top", "Bottom" }) do
 				local row = rows["border.inset" .. side]
 				assert.is_true(row.region:IsShown())
 				assert.equals(6, row.control:GetValue())
-				row.control.opts.onChange(i)
+				Helpers.Change(row.control, i)
 			end
 			local live, preview
 			if entry == "unit.player" then
@@ -47,9 +47,9 @@ describe("Shared frame and panel spacing previews", function()
 			assert.same({ left = 1, right = 2, top = 3, bottom = 4 }, live:GetBackdrop().insets)
 			assert.same(live:GetBackdrop().insets, preview:GetBackdrop().insets)
 			assert.same(before, CG.layout, "background insets do not change content layout")
-			rows["border.separateInset"].control.opts.onChange(false)
+			Helpers.Change(rows["border.separateInset"].control, false)
 			assert.same({ left = 6, right = 6, top = 6, bottom = 6 }, live:GetBackdrop().insets)
-			rows["border.separateInset"].control.opts.onChange(true)
+			Helpers.Change(rows["border.separateInset"].control, true)
 			assert.same({ left = 1, right = 2, top = 3, bottom = 4 }, live:GetBackdrop().insets)
 		end
 	end)
@@ -85,12 +85,12 @@ describe("Shared frame and panel spacing previews", function()
 			local byPath = {}
 			for _, row in ipairs(rows) do byPath[row.path] = row end
 			assert.is_false(byPath["border.paddingLeft"].region:IsShown())
-			rows[2].control.opts.onChange(true)
+			Helpers.Change(rows[2].control, true)
 			assert.is_false(byPath["border.padding"].region:IsShown())
 			for _, side in ipairs({ "Left", "Right", "Top", "Bottom" }) do
 				local row = byPath["border.padding" .. side]
 				assert.is_true(row.region:IsShown())
-				row.control.opts.onChange(11)
+				Helpers.Change(row.control, 11)
 				assert.equals(11, row.control:GetValue())
 			end
 		end

@@ -31,7 +31,6 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	self.frameReset:Hide()
 	self.detailsCheck:Hide()
 	self.contextLinks:Hide()
-	self.inspector:SetPoint("TOPLEFT", 0, -156)
 	if id == "@data" and self.dataTarget then
 		self.inspector:Show()
 		self.state.section = id
@@ -41,6 +40,7 @@ function Workbench:SelectFeaturePage(id, sectionId)
 		self.sectionTitle:SetText("Preview only")
 		self.scopeLabel:SetText("Preview only — changes the simulation")
 		self:FillList()
+		self:LayoutSettingsHeader()
 		return
 	end
 	local model = self.pageModel
@@ -83,6 +83,7 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	self:UpdateContextLinks(page, section)
 	self.inspector:SetShown(#section.paths > 0)
 	self:FillList()
+	self:LayoutSettingsHeader()
 end
 
 function Workbench:UpdateFeatureHeader()
@@ -107,9 +108,9 @@ function Workbench:UpdateFeatureHeader()
 				break
 			end
 		end
-		values[#values + 1] = { item.id, label }
+		values[#values + 1] = { value = item.id, label = label }
 	end
-	self.localSections.opts.values = values
+	self.localSections:SetOptions(values)
 	self.localSections:SetValue(section.id)
 	local path = section.paths[1]
 	local root = path and path:match("^[^%.]+")
@@ -124,11 +125,10 @@ end
 function Workbench:UpdateContextLinks(page, section)
 	self.contextDestinations = wb.Presentation.Links(self:GetCatalogue(), self.entry.id, page, section)
 	local values = {}
-	for index, link in ipairs(self.contextDestinations) do values[#values + 1] = { index, link.label } end
-	self.contextLinks.opts.values = values
-	self.contextLinks:SetValue("Open related settings…")
+	for index, link in ipairs(self.contextDestinations) do values[#values + 1] = { value = index, label = link.label } end
+	self.contextLinks:SetOptions(values)
+	self.contextLinks:SetValue(nil)
 	self.contextLinks:SetShown(#values > 0)
-	self.inspector:SetPoint("TOPLEFT", 0, #values > 0 and -204 or -156)
 end
 
 function Workbench:OpenDestination(record)
@@ -157,5 +157,6 @@ function Workbench:OpenDestination(record)
 		end
 	end
 	self.navigationMessage:SetText(message or ("Selected: " .. record.label))
+	self:LayoutSettingsHeader()
 	return true
 end

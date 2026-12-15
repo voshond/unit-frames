@@ -55,14 +55,14 @@ describe("Optional cast and experience bars", function()
 		local controls = {}
 		for _, row in ipairs(wb.inspector.page.rows) do controls[row.path] = row.control end
 		assert.is_not_nil(controls["castbar.enabled"])
-		controls["castbar.placement"].opts.onChange("top")
+		Helpers.Change(controls["castbar.placement"], "top")
 		local preview = wb.handle.parts.uf
 		assert.is_false(preview:GetPart("castbar"):IsEnabled())
-		controls["castbar.enabled"].opts.onChange(true)
+		Helpers.Change(controls["castbar.enabled"], true)
 		assert.is_true(preview:GetPart("castbar"):IsEnabled())
 		assert.equals("top", preview.layout.castbarPlacement)
 		assert.is_true(ns.Units.frames.player:IsElementEnabled("UF_Castbar"))
-		controls["castbar.enabled"].opts.onChange(false)
+		Helpers.Change(controls["castbar.enabled"], false)
 		assert.is_false(preview:GetPart("castbar"):IsEnabled())
 		assert.equals("top", preview.resolved.castbar.placement)
 		wb:SelectSection("experience")
@@ -70,10 +70,10 @@ describe("Optional cast and experience bars", function()
 		for _, row in ipairs(wb.inspector.page.rows) do
 			if row.path == "experience.enabled" then enabled = row.control end
 		end
-		enabled.opts.onChange(true)
+		Helpers.Change(enabled, true)
 		assert.is_true(preview:GetRow("experience"):IsEnabled())
 		assert.is_true(ns.Units.frames.player:IsElementEnabled("UF_Experience"))
-		enabled.opts.onChange(false)
+		Helpers.Change(enabled, false)
 		assert.is_false(preview:GetRow("experience"):IsEnabled())
 		assert.is_false(ns.Units.frames.player:IsElementEnabled("UF_Experience"))
 		wb:Select("unit.target")

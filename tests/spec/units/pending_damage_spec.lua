@@ -342,8 +342,8 @@ describe("Pending DoT damage in the Workbench #dots", function()
 		wb:SelectFeaturePage("@health", "style:dots")
 		local color = { 1, 0, 0.25, 0.8 }
 		for _, row in ipairs(wb.inspector.page.rows) do
-			if row.path == "health.bar.pendingDamage.edgeColor" then row.control:Commit(unpack(color)) end
-			if row.path == "health.bar.pendingDamage.edgeThickness" then row.control:Commit(5) end
+			if row.path == "health.bar.pendingDamage.edgeColor" then Helpers.Change(row.control, color) end
+			if row.path == "health.bar.pendingDamage.edgeThickness" then Helpers.Change(row.control, 5) end
 		end
 		Mock.FireEvent("PLAYER_LOGOUT")
 		local saved = ns.Util.Copy(UnitFramesDB)
@@ -356,7 +356,7 @@ describe("Pending DoT damage in the Workbench #dots", function()
 		assert.same(color, wb.styleTarget.get("health.bar.pendingDamage.edgeColor"))
 		assert.equals(5, wb.styleTarget.get("health.bar.pendingDamage.edgeThickness"))
 		for _, row in ipairs(wb.inspector.page.rows) do
-			if row.path == "health.bar.pendingDamage.edgeColor" then assert.same(color, row.control:GetValue()) end
+			if row.path == "health.bar.pendingDamage.edgeColor" then assert.same(color, row.control:GetColor()) end
 			if row.path == "health.bar.pendingDamage.edgeThickness" then assert.equals(5, row.control:GetValue()) end
 		end
 		for _, uf in ipairs({ ns.Units.frames.target.uf, wb.handle.parts.uf }) do

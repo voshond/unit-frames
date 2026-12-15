@@ -81,10 +81,11 @@ end
 local function Window(tab)
 	return function()
 		local _, workbench = Helpers.LoadWorkbench()
+		-- FramesUI tweens colours; the proof has no frames to tick them.
+		LibStub("FramesUI-1.0").motion = false
 		workbench:Open("unit.player")
 		if tab ~= "frames" then workbench.tabs:Pick(tab) end
-		-- The mock runs OnSizeChanged on SetSize only, never for anchors.
-		workbench.list:Apply()
+		Helpers.LayoutPass(workbench.window:GetFrame())
 		return workbench.window:GetFrame()
 	end
 end

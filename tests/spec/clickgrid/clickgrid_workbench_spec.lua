@@ -16,19 +16,19 @@ describe("ClickGrid Workbench", function()
 			for _, row in ipairs(wb.inspector.page.rows) do if row.path == path and row.control then return row end end
 		end
 		wb:OpenDestination(icon)
-		Control(icon.path).control.opts.onChange(false)
+		Helpers.Change(Control(icon.path).control, false)
 		assert.is_false(CG.Config:Get().indicators.ready)
 		assert.is_nil(CG.Config:GetStyle("member").indicators)
 		wb:OpenDestination(tint)
-		Control(tint.path).control.opts.onChange(false)
+		Helpers.Change(Control(tint.path).control, false)
 		assert.is_false(CG.Config:GetStyle("member").readyCheck.enabled)
 		Control(tint.path).reset:RunScript("OnClick")
 		assert.is_nil(CG.Config:GetStyle("member").readyCheck)
 		assert.equals(session, wb.session)
 		local row = Control(tint.path)
-		local callback = row.control.opts.onChange
+		local control = row.control
 		wb:Select("unit.player")
-		callback(false)
+		Helpers.Change(control, false)
 		assert.is_nil(CG.Config:GetStyle("member").readyCheck)
 	end)
 

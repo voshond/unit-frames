@@ -12,13 +12,13 @@ local function Operate(inspector)
 	for _, row in ipairs(inspector.page.rows) do
 		local opt, control = row.opt, row.control
 		if control then
-			local onChange = control.opts.onChange
+			local function onChange(value) Helpers.Change(control, value) end
 			if opt.type == "toggle" then
 				onChange(not control:GetValue())
 			elseif opt.type == "range" then
 				onChange(opt.min or 0)
 			elseif opt.type == "select" then
-				local values = control:GetValues()
+				local values = Helpers.Values(control)
 				onChange(values[#values][1])
 			elseif opt.type == "color" then
 				onChange({ 0.1, 0.2, 0.3, 0.4 })
@@ -27,7 +27,7 @@ local function Operate(inspector)
 			elseif opt.type == "action" then
 				control.opts.onClick(control)
 			else -- media
-				local values = control:GetValues()
+				local values = Helpers.Values(control)
 				onChange(values[1][1])
 			end
 			if row.reset and row.reset:IsShown() then
@@ -60,7 +60,7 @@ describe("Workbench", function()
 	it("shows aura row hints as help text without editable saved values", function()
 		local inspector = workbench.inspector
 		local config = {}
-		local target = ns.Widgets.Inspector.TableTarget(ns.Components.AuraBar.schema, config)
+		local target = ns.Workbench.Inspector.TableTarget(ns.Components.AuraBar.schema, config)
 		inspector:SetTarget(target, "test.auraBar", "")
 		local hints = 0
 		for _, row in ipairs(inspector.page.rows) do
@@ -290,21 +290,6 @@ describe("Workbench", function()
 		assert.equals("style:text.belowLeft", workbench.state.localSections["@health"])
 	end)
 
-	it("previews fonts in menus without SetFont (forbidden there)", function()
-		local dropdown = ns.Widgets.Dropdown:New(CreateFrame("Frame"), {
-			values = ns.Widgets.Dropdown.MediaValues("font"), preview = "font",
-		})
-		local radio = dropdown.dropdown.__state.menu.__state.elements[1]
-		-- Like the menu compositor: SetFont on its font strings raises an error.
-		local fontString = CreateFrame("Frame"):CreateFontString()
-		fontString.SetFont = function() error("Use of function 'SetFont' is disallowed") end
-		assert.has_no_error(function()
-			for _, init in ipairs(radio.__state.initializers) do
-				init({ fontString = fontString })
-			end
-		end)
-	end)
-
 	it("remembers the section per entry", function()
 		workbench:Select("bar.power")
 		workbench:SelectSection("row.right")
@@ -379,7 +364,7 @@ describe("Workbench", function()
 	it("toggles forced restrictions and resets them on close", function()
 		local cvars = {}
 		C_CVar.SetCVar = function(name, value) cvars[name] = value end
-		workbench.secretCheck.opts.onChange(true)
+		Helpers.Change(workbench.secretCheck, true)
 		assert.equals("1", cvars.addonCombatRestrictionsForced)
 		workbench.window:GetFrame():RunScript("OnHide")
 		assert.equals("0", cvars.addonCombatRestrictionsForced)

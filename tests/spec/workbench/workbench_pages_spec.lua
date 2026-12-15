@@ -6,7 +6,7 @@ describe("Workbench presentation pages", function()
 		wb:Open("unit.player")
 		wb:SelectFeaturePage("@health", "style:text.right")
 		local function Label()
-			for _, choice in ipairs(wb.localSections:GetValues()) do
+			for _, choice in ipairs(Helpers.Values(wb.localSections)) do
 				if choice[1] == "style:text.right" then return choice[2] end
 			end
 		end
@@ -35,7 +35,7 @@ describe("Workbench presentation pages", function()
 		wb:SelectSection("@states")
 		assert.is_true(#wb.contextDestinations > 0)
 		assert.equals("clickgrid.member", wb.contextDestinations[1].record.entryId)
-		wb.contextLinks:Select(1)
+		wb.contextLinks:Pick(1)
 		assert.equals("clickgrid.member", wb.entry.id)
 		assert.is_not_nil(wb.inspector.revealedPath:match("%.format$"))
 	end)
@@ -50,7 +50,7 @@ describe("Workbench presentation pages", function()
 			assert.is_false(wb.inspector:GetFrame():IsShown())
 			assert.is_true(#wb.contextDestinations > 0)
 			local destination = wb.contextDestinations[1].record
-			wb.contextLinks:Select(1)
+			wb.contextLinks:Pick(1)
 			assert.equals(destination.sectionId, wb.activeFeatureSection.id)
 			assert.is_true(wb.inspector:GetFrame():IsShown())
 		end
@@ -66,7 +66,7 @@ describe("Workbench presentation pages", function()
 		local before = UF.Util.Copy(UF.Config:GetUnitConfig("player"))
 		wb:SelectSection("@castbar")
 		assert.equals("timers", wb.contextDestinations[1].record.entryId)
-		wb.contextLinks:Select(1)
+		wb.contextLinks:Pick(1)
 		assert.equals("timers", wb.entry.id)
 		assert.equals("castbar.enabled", wb.inspector.revealedPath)
 		wb:Select("unit.player")
@@ -79,7 +79,7 @@ describe("Workbench presentation pages", function()
 		end
 		wb:SelectSection("resting")
 		assert.is_true(#wb.contextDestinations > 0)
-		wb.contextLinks:Select(1)
+		wb.contextLinks:Pick(1)
 		assert.is_not_nil(wb.inspector.revealedPath:match("%.format$"))
 		assert.same(before, UF.Config:GetUnitConfig("player"))
 		wb:Select("unit.target")
@@ -210,7 +210,7 @@ describe("Workbench presentation pages", function()
 			{ key = "offsetX", type = "range", min = -10, max = 10, default = 0,
 				hidden = function(values) return not values.enabled end },
 		}
-		local target = UF.Widgets.Inspector.TableTarget(schema, {})
+		local target = UF.Workbench.Inspector.TableTarget(schema, {})
 		wb.inspector:SetTarget(target, "conditional-details", { paths = { "enabled", "offsetX" }, details = { offsetX = true } })
 		assert.is_false(wb.detailsCheck:GetFrame():IsShown())
 		target.set("enabled", true)
@@ -233,14 +233,13 @@ describe("Workbench presentation pages", function()
 		wb:Open("bar.health")
 		wb:SelectSection("row")
 		local page, control = wb.inspector.page, wb.inspector.page.rows[1].control
-		local callback = control.opts.onChange
 		wb:Select("unit.player")
 		assert.is_nil(page.target)
-		assert.has_no_error(function() callback(false) end)
+		assert.has_no_error(function() Helpers.Change(control, false) end)
 		wb:Select("bar.health")
 		wb:SelectSection("row")
 		assert.equals(page, wb.inspector.page)
-		control.opts.onChange(false)
+		Helpers.Change(control, false)
 		assert.is_false(wb.handle.parts.row:IsEnabled())
 	end)
 
@@ -261,7 +260,7 @@ describe("Workbench presentation pages", function()
 		assert.is_false(spell.region:IsShown())
 		wb.styleTarget.set("range.mode", "spell")
 		assert.is_true(spell.region:IsShown())
-		spell.control.opts.onChange("133")
+		Helpers.Change(spell.control, "133")
 		assert.equals("133", UF.Config:GetUnitConfig("player").range.spell)
 		assert.is_true(spell.reset:IsShown())
 		spell.reset:RunScript("OnClick")
@@ -274,13 +273,14 @@ describe("Workbench presentation pages", function()
 		wb:Open("unit.player")
 		wb:SelectSection("@effects")
 		local effects = wb.inspector.page
-		wb.inspector.scroll:SetScrollPercentage(0.6)
+		wb.inspector.scroll:ScrollTo(60, true)
+		assert.equals(60, wb.inspector.scroll:GetScroll())
 		wb:SelectSection("raidTarget")
-		assert.equals(0, wb.inspector.scroll:GetScrollPercentage())
-		wb.inspector.scroll:SetScrollPercentage(0.25)
+		assert.equals(0, wb.inspector.scroll:GetScroll())
+		wb.inspector.scroll:ScrollTo(25, true)
 		wb:SelectSection("range")
 		assert.equals(effects, wb.inspector.page)
-		assert.equals(0.6, wb.inspector.scroll:GetScrollPercentage())
+		assert.equals(60, wb.inspector.scroll:GetScroll())
 		wb.state.section = "readyCheck"
 		wb:Select("unit.player")
 		assert.equals("@states", wb.state.section)
@@ -300,7 +300,7 @@ describe("Workbench presentation pages", function()
 			} },
 		}
 		local config = {}
-		local target = UF.Widgets.Inspector.TableTarget(schema, config)
+		local target = UF.Workbench.Inspector.TableTarget(schema, config)
 		local selection = { paths = { "hide", "group.value" } }
 		local inspector = wb.inspector
 		inspector:SetTarget(target, "mixed", selection)
@@ -321,20 +321,19 @@ describe("Workbench presentation pages", function()
 		wb:Open("unit.player")
 		local schema = { { key = "value", type = "text", default = "" } }
 		local old, current = {}, {}
-		local first = UF.Widgets.Inspector.TableTarget(schema, old)
-		local second = UF.Widgets.Inspector.TableTarget(schema, current)
+		local first = UF.Workbench.Inspector.TableTarget(schema, old)
+		local second = UF.Workbench.Inspector.TableTarget(schema, current)
 		local inspector, selection = wb.inspector, { paths = { "value" } }
 		inspector:SetTarget(first, "retarget", selection)
 		local page, input = inspector.page, inspector.page.rows[1].control
 		inspector:SetTarget(second, "retarget", selection)
 		assert.equals(page, inspector.page)
-		input.opts.onChange("new")
+		Helpers.Change(input, "new")
 		assert.equals("new", current.value)
 		assert.is_nil(old.value)
 		second.revision = 2
 		inspector:SetTarget(second, "retarget", selection)
 		assert.is_true(input.released)
-		assert.is_nil(input.input:GetScript("OnEditFocusLost"))
 		assert.is_nil(page.target)
 		assert.is_false(page.frame:IsShown())
 		local replacement = inspector.page

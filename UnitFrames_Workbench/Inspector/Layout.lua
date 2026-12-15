@@ -1,9 +1,10 @@
-local _, ns = ...
-local Skin, Schema, Util = ns.Skin, ns.Schema, ns.Util
-local W = ns.Widgets
-local Inspector = W.Inspector
+local _, wb = ...
+local Schema = UnitFrames.Schema
+local Inspector = wb.Inspector
 
-local INDENT, ROW_GAP = 10, 6
+local INDENT, ROW_GAP = 12, 10
+-- How long a revealed control glows.
+local REVEAL_SECONDS = 3
 
 -- Referred options retain their original ancestors and resolved-group context
 -- even when a presentation page moves them elsewhere in navigation.
@@ -47,7 +48,7 @@ function Inspector:Refresh()
 			end
 			row.region:ClearAllPoints()
 			row.region:SetPoint("TOPLEFT", page.frame, "TOPLEFT", x, -y)
-			row.region:SetWidth(math.max(width - x - 22, 40))
+			row.region:SetWidth(math.max(width - x - 26, 40))
 			if row.control then
 				self:UpdateControl(row, target, resolved)
 			end
@@ -55,7 +56,10 @@ function Inspector:Refresh()
 				local source = target.source and target.source(row.path) or (target.get(row.path) ~= nil and "Custom value" or "Built-in default")
 				row.source:SetText(source)
 			end
-			y = y + row.height + ROW_GAP
+			-- FramesUI controls grow with their subtext or an error.
+			local height = row.control and row.control.GetHeight and row.control:GetHeight() or row.height
+			if row.source then height = height + 18 end
+			y = y + height + ROW_GAP
 		end
 	end
 	self.empty:SetShown(#page.rows == 0)
@@ -65,10 +69,16 @@ function Inspector:Refresh()
 end
 
 function Inspector:ClearReveal()
-	if self.highlight then self.highlight:Hide(); self.highlight:SetScript("OnUpdate", nil) end
+	if self.highlight then
+		self.highlight:Hide()
+		self.highlight:SetScript("OnUpdate", nil)
+		if self.highlight.control then self.highlight.control:SetGlow(false) end
+		self.highlight.control = nil
+	end
 	self.revealedPath = nil
 end
 
+-- Scrolls to the control of path and lets it glow for a moment.
 function Inspector:Reveal(path)
 	self:ClearReveal()
 	local page = self.page
@@ -80,21 +90,18 @@ function Inspector:Reveal(path)
 	for _, row in ipairs(page.rows) do
 		if row.path == path and row.control then
 			if not row.visible then return false end
-			local extent = math.max(0, page.contentHeight - self.scroll.box:GetHeight())
-			self.scroll:SetScrollPercentage(extent > 0 and math.min(1, row.y / extent) or 0)
+			self.scroll:ScrollIntoView(row.y, row.height)
 			local highlight = self.highlight
 			if not highlight then
-				highlight = CreateFrame("Frame", nil, page.frame, "BackdropTemplate")
-				highlight:SetBackdrop({ edgeFile = Skin.WHITE, edgeSize = 1 })
-				highlight:SetBackdropBorderColor(unpack(Skin.colors.accent))
+				highlight = CreateFrame("Frame", nil, self.frame)
 				self.highlight = highlight
 			end
-			highlight:SetParent(page.frame)
-			highlight:ClearAllPoints()
-			highlight:SetPoint("TOPLEFT", row.region, "TOPLEFT", -2, 2)
-			highlight:SetPoint("BOTTOMRIGHT", row.region, "BOTTOMRIGHT", 2, -2)
+			if row.control.SetGlow then
+				row.control:SetGlow(true, "accent")
+				highlight.control = row.control
+			end
 			highlight:Show()
-			local remaining = 3
+			local remaining = REVEAL_SECONDS
 			highlight:SetScript("OnUpdate", function(_, elapsed)
 				remaining = remaining - elapsed
 				if remaining <= 0 then self:ClearReveal() end

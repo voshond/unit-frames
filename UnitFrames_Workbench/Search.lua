@@ -1,8 +1,13 @@
 local _, wb = ...
-local Workbench, W, Skin = wb.Workbench, UnitFrames.Widgets, UnitFrames.Skin
+local UF = UnitFrames
+local Workbench = wb.Workbench
 local GROUP_LABELS = { settings = "Settings", preview = "Preview Only — Simulation", developer = "Developer Tools" }
-local HIGHLIGHT = string.format("|cff%02x%02x%02x", math.floor(Skin.colors.accent[1] * 255),
-	math.floor(Skin.colors.accent[2] * 255), math.floor(Skin.colors.accent[3] * 255))
+
+-- Matched words in the theme's accent colour.
+local function HighlightCode()
+	local r, g, b = wb.UI:ColorRGBA("accent")
+	return string.format("|cff%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+end
 
 local function Location(record)
 	if record.breadcrumb:lower():find(record.scope:lower(), 1, true) then return record.breadcrumb end
@@ -36,21 +41,33 @@ local function Highlight(text, query)
 			end
 		end
 	end
-	local parts, index = {}, 1
+	local parts, index, highlight = {}, 1, HighlightCode()
 	while index <= #text do
 		local stop = index
 		while stop < #text and marks[stop + 1] == marks[index] do stop = stop + 1 end
 		local chunk = text:sub(index, stop)
-		parts[#parts + 1] = marks[index] and HIGHLIGHT .. chunk .. "|r" or chunk
+		parts[#parts + 1] = marks[index] and highlight .. chunk .. "|r" or chunk
 		index = stop + 1
 	end
 	return table.concat(parts)
 end
 
+local SEARCH_SCOPES = {
+	{ value = "all", label = "All" }, { value = "frame", label = "This frame" },
+	{ value = "page", label = "This page" }, { value = "preview", label = "With previews" },
+	{ value = "developer", label = "With dev tools" },
+}
+
+-- The search sits in the middle of the window's title row, its scope picker
+-- inside the field; results drop down under it.
 function Workbench:BuildSearch(content)
-	self.search = W.EditBox:New(content, { label = "Search all settings…", height = 26,
-		onTextChanged = function(query) self.searchQuery = query; self:UpdateSearch() end,
-		onArrowPressed = function(key)
+	local UI = wb.UI
+	local header = self.window.panel:GetHeader()
+	self.search = UI:SearchBox(header, {
+		width = 380, placeholder = "Search settings", scopes = SEARCH_SCOPES, scope = "all",
+		onChange = function(_, query) self.searchQuery = query; self:UpdateSearch() end,
+		onScopeChange = function(_, scope) self.searchScope = scope; self:UpdateSearch() end,
+		onArrow = function(_, key)
 			if key ~= "UP" and key ~= "DOWN" then return end
 			local count = #(self.searchResults or {})
 			if count == 0 then return end
@@ -61,55 +78,41 @@ function Workbench:BuildSearch(content)
 			local result = (self.searchResults or {})[self.searchSelection or 1]
 			if result then self:OpenSearchResult(result.record) end
 		end,
-		onEscape = function()
-			self.resultPanel:Hide()
-			self.search.input:ClearFocus()
-		end,
+		onEscape = function() self.resultPanel:Hide() end,
 	})
-	self.search:SetPoint("TOPLEFT")
-	self.search:SetWidth(400)
-	self.search.input:HookScript("OnEditFocusGained", function() self:UpdateSearch() end)
-	self.clearSearch = W.Button:New(content, { text = "Clear", width = 55, height = 26, onClick = function()
-		self.searchQuery = ""
-		self.search:SetValue("")
-		self:UpdateSearch()
-	end })
-	self.clearSearch:SetPoint("BOTTOMLEFT", self.search:GetFrame(), "BOTTOMRIGHT", 8, 0)
-	self.searchFilter = W.Dropdown:New(content, { label = "Search scope", values = {
-		{ "all", "All settings" }, { "frame", "Current frame" }, { "page", "Current page" },
-		{ "preview", "Include preview only" }, { "developer", "Include developer tools" },
-	}, onChange = function(value) self.searchScope = value; self:UpdateSearch() end })
-	self.searchFilter:SetPoint("BOTTOMLEFT", self.clearSearch:GetFrame(), "BOTTOMRIGHT", 16, 0)
-	self.searchFilter:SetWidth(170)
-	self.searchFilter:SetValue("all")
-	self.previewToggle = W.Button:New(content, { text = "Hide preview", width = 110, height = 26, onClick = function()
+	self.search:SetPoint("CENTER", header, "CENTER")
+	self.search.edit:HookScript("OnEditFocusGained", function() self:UpdateSearch() end)
+
+	self.previewToggle = UI:Button(content, { text = "Hide preview", size = "sm", onClick = function()
 		local db = self:GetDB()
 		db.stage.preview = not self.previewPane:IsShown()
 		self:LayoutWorkbench()
 	end })
-	self.previewToggle:SetPoint("TOPRIGHT", 0, -18)
-	self.gettingStarted = W.Button:New(content, { text = "Getting started", width = 120, height = 26,
-		tooltip = "Pick a preset look, try the most important options and find your way around. Your current style stays in its profile.",
+	self.previewToggle:SetPoint("TOPRIGHT")
+	self.gettingStarted = UI:Button(content, { text = "Getting started", size = "sm",
+		tooltip = "Getting started",
+		tooltipText = "Pick a preset look, try the most important options and find your way around. Your current style stays in its profile.",
 		onClick = function() UF:OpenOnboarding() end })
 	self.gettingStarted:SetPoint("TOPRIGHT", self.previewToggle:GetFrame(), "TOPLEFT", -8, 0)
-	self.profileLabel = Skin.FontString(content)
-	self.profileLabel:SetPoint("TOPLEFT", 0, -50)
-	self.profileLabel:SetJustifyH("LEFT")
-	local panel = CreateFrame("Frame", nil, content, "BackdropTemplate")
-	panel:SetPoint("TOPLEFT", 0, -66)
-	panel:SetPoint("RIGHT", content, "RIGHT", -8, 0)
-	panel:SetHeight(360)
+	self.profileLabel = UI:Text(content, { style = "muted" })
+	self.profileLabel:SetPoint("LEFT", content, "TOPLEFT", 0, -self.previewToggle:GetHeight() / 2)
+
+	local panel = CreateFrame("Frame", nil, self.window:GetFrame())
+	panel:SetPoint("TOP", self.search:GetFrame(), "BOTTOM", 0, -6)
+	panel:SetSize(520, 380)
 	panel:SetFrameStrata("DIALOG")
-	Skin.ApplyPanel(panel, "panel")
+	panel:EnableMouse(true)
+	local box = UI:Box(panel, { fill = "background", shadow = "outer" })
+	local inset = box:GetInset()
 	self.resultPanel = panel
-	self.resultCount = Skin.FontString(panel)
-	self.resultCount:SetPoint("TOPLEFT", 8, -6)
-	self.resultList = W.ScrollList:New(panel, { rowHeight = 22, stickyHeaders = true, onSelect = function(item)
-		self.searchSelection = item.id
+	self.resultCount = UI:Text(panel, { style = "muted" })
+	self.resultCount:SetPoint("TOPLEFT", inset + 8, -inset - 6)
+	self.resultList = UI:NavList(panel, { rowHeight = 22, onSelect = function(_, id, item)
+		self.searchSelection = id
 		self:OpenSearchResult(item.record)
 	end })
-	self.resultList:SetPoint("TOPLEFT", 6, -28)
-	self.resultList:SetPoint("BOTTOMRIGHT", -6, 6)
+	self.resultList:SetPoint("TOPLEFT", inset, -inset - 26)
+	self.resultList:SetPoint("BOTTOMRIGHT", -inset, inset)
 	panel:Hide()
 end
 
@@ -163,12 +166,12 @@ function Workbench:UpdateSearch()
 	self.resultList:SetItems(items)
 	self.searchSelection = selection
 	self.resultList:Select(selection)
-	self.resultCount:SetText(count > 0 and (count .. " results") or "No results — try fewer words or All settings.")
+	self.resultCount:SetText(count > 0 and (count .. " results") or "No results — try fewer words or the All scope.")
 	self.resultPanel:SetShown(wb.Catalogue.Normalise(self.searchQuery) ~= "")
 end
 
 function Workbench:OpenSearchResult(record)
-	self.search.input:ClearFocus()
+	self.search:ClearFocus()
 	self.resultPanel:Hide()
 	self:OpenDestination(record)
 end

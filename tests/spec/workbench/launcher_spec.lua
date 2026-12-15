@@ -121,7 +121,7 @@ describe("Minimap launcher #minimap", function()
 		end
 		assert.is_not_nil(row)
 		assert.is_true(row.control:GetValue())
-		row.control.opts.onChange(false)
+		Helpers.Change(row.control, false)
 		assert.is_false(row.control:GetValue())
 		assert.is_false(UF.Launcher:IsMinimapShown())
 		assert.is_false(MinimapButton():IsShown())

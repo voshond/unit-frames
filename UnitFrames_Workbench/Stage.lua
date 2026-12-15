@@ -1,11 +1,11 @@
 local _, wb = ...
 local UF = UnitFrames
-local Workbench, W, Skin = wb.Workbench, UF.Widgets, UF.Skin
+local Workbench = wb.Workbench
 
 local STAGE_BACKGROUNDS = {
-	{ "dark", "Dark" },
-	{ "grey", "Grey" },
-	{ "light", "Light" },
+	{ value = "dark", label = "Dark" },
+	{ value = "grey", label = "Grey" },
+	{ value = "light", label = "Light" },
 }
 local STAGE_COLORS = {
 	dark = { 0.02, 0.02, 0.03, 1 },
@@ -13,76 +13,81 @@ local STAGE_COLORS = {
 	light = { 0.8, 0.8, 0.8, 1 },
 }
 
+local TOOLBAR_GAP = 12
+
 function Workbench:BuildToolbar(parent)
-	local db = self:GetDB()
+	local UI, db = wb.UI, self:GetDB()
 	local toolbar = CreateFrame("Frame", nil, parent)
 	toolbar:SetPoint("TOPLEFT")
 	toolbar:SetPoint("TOPRIGHT")
-	toolbar:SetHeight(72)
 	self.toolbar = toolbar
 
-	-- Stage options on top.
+	-- Stage options on top: sizes, zoom and background, then the developer switches.
 	local row = CreateFrame("Frame", nil, toolbar)
 	row:SetPoint("TOPLEFT")
 	row:SetPoint("TOPRIGHT")
-	row:SetHeight(44)
+	self.toolbarRow = row
+	self.widthSlider = UI:Slider(row, { label = "Width", min = 10, max = 600, step = 1, width = 110,
+		onChange = function(_, value) self:SetEntrySize(value, nil) end })
+	self.heightSlider = UI:Slider(row, { label = "Height", min = 4, max = 300, step = 1, width = 110,
+		onChange = function(_, value) self:SetEntrySize(nil, value) end })
+	self.scaleSlider = UI:Slider(row, { label = "Zoom", min = 0.5, max = 3, step = 0.1, width = 110,
+		onChange = function(_, value)
+			db.stage.scale = value
+			self:ApplyStageOptions()
+		end })
+	self.backgroundDropdown = UI:Select(row, { label = "Background", options = STAGE_BACKGROUNDS, width = 100,
+		onChange = function(_, value)
+			db.stage.background = value
+			self:ApplyStageOptions()
+		end })
+	self.boundsCheck = UI:Toggle(row, { label = "Bounds", onChange = function(_, value)
+		db.stage.bounds = value
+		self:ApplyStageOptions()
+	end })
+	self.secretCheck = UI:Toggle(row, {
+		label = "Force secrets",
+		tooltip = "Force secrets",
+		tooltipText = "Turns on the addonCombatRestrictionsForced and addonEncounterRestrictionsForced CVars so the live sources return real secret values outside combat. Turned off again when the Workbench closes.",
+		onChange = function(_, value) self:SetForcedRestrictions(value) end,
+	})
 
 	-- Presets of the current entry below, wrapping onto more lines.
 	self.presetRow = CreateFrame("Frame", nil, toolbar)
-	self.presetRow:SetPoint("TOPLEFT", 0, -50)
-	self.presetRow:SetPoint("TOPRIGHT", 0, -50)
-	self.presetRow:SetHeight(22)
+	self.presetRow:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -TOOLBAR_GAP)
+	self.presetRow:SetPoint("TOPRIGHT", row, "BOTTOMRIGHT", 0, -TOOLBAR_GAP)
 	self.presetRow:SetScript("OnSizeChanged", function()
 		self:LayoutPresets()
 	end)
 	self.presetButtons = {}
+end
 
-	local function Place(widget, width, previous)
-		widget:SetWidth(width)
-		if previous then
-			widget:SetPoint("TOPLEFT", previous:GetFrame(), "TOPRIGHT", 10, 0)
-		else
-			widget:SetPoint("TOPLEFT", row, "TOPLEFT")
+-- Flows the shown stage options left to right.
+function Workbench:LayoutToolbar()
+	local x, height = 0, 0
+	for _, widget in ipairs({ self.widthSlider, self.heightSlider, self.scaleSlider, self.backgroundDropdown }) do
+		if widget:IsShown() then
+			widget:ClearAllPoints()
+			widget:SetPoint("TOPLEFT", self.toolbarRow, "TOPLEFT", x, 0)
+			x = x + widget:GetWidth() + TOOLBAR_GAP
+			height = math.max(height, widget:GetHeight())
 		end
-		return widget
 	end
-
-	self.widthSlider = Place(W.Slider:New(row, { label = "Width", min = 10, max = 600, step = 1,
-		onChange = function(value) self:SetEntrySize(value, nil) end }), 80)
-	self.heightSlider = Place(W.Slider:New(row, { label = "Height", min = 4, max = 300, step = 1,
-		onChange = function(value) self:SetEntrySize(nil, value) end }), 80, self.widthSlider)
-	self.scaleSlider = Place(W.Slider:New(row, { label = "Preview zoom", min = 0.5, max = 3, step = 0.1,
-		onChange = function(value)
-			db.stage.scale = value
-			self:ApplyStageOptions()
-		end }), 80, self.heightSlider)
-	self.backgroundDropdown = Place(W.Dropdown:New(row, { label = "Preview background", values = STAGE_BACKGROUNDS,
-		onChange = function(value)
-			db.stage.background = value
-			self:ApplyStageOptions()
-		end }), 100, self.scaleSlider)
-
-	self.boundsCheck = W.Checkbox:New(row, { label = "Bounds", onChange = function(value)
-		db.stage.bounds = value
-		self:ApplyStageOptions()
-	end })
-	self.boundsCheck:SetWidth(70)
-	self.boundsCheck:SetPoint("TOPLEFT", self.backgroundDropdown:GetFrame(), "TOPRIGHT", 10, -2)
-
-	self.secretCheck = W.Checkbox:New(row, {
-		label = "Force secrets",
-		tooltip = "Turns on the addonCombatRestrictionsForced and addonEncounterRestrictionsForced CVars so the live sources return real secret values outside combat. Turned off again when the Workbench closes.",
-		onChange = function(value)
-			self:SetForcedRestrictions(value)
-		end,
-	})
-	self.secretCheck:SetWidth(110)
-	self.secretCheck:SetPoint("TOPLEFT", self.boundsCheck:GetFrame(), "BOTTOMLEFT", 0, -2)
+	local switches = 0
+	for _, toggle in ipairs({ self.boundsCheck, self.secretCheck }) do
+		if toggle:IsShown() then
+			toggle:ClearAllPoints()
+			toggle:SetPoint("TOPLEFT", self.toolbarRow, "TOPLEFT", x, -switches)
+			switches = switches + toggle:GetHeight() + 4
+		end
+	end
+	self.toolbarRow:SetHeight(math.max(height, switches))
+	self:LayoutPresets()
 end
 
 function Workbench:ApplyStageOptions()
 	local stageDB = self:GetDB().stage
-	self.stage:SetBackdropColor(unpack(STAGE_COLORS[stageDB.background] or STAGE_COLORS.dark))
+	self.stage.background:SetColorTexture(unpack(STAGE_COLORS[stageDB.background] or STAGE_COLORS.dark))
 	self:FitStage()
 	self.scaleSlider:SetValue(stageDB.scale)
 	self.backgroundDropdown:SetValue(stageDB.background)
@@ -125,11 +130,10 @@ function Workbench:BuildPresets(entry)
 	for i, preset in ipairs(presets) do
 		local button = self.presetButtons[i]
 		if not button then
-			button = W.Button:New(self.presetRow, {})
+			button = wb.UI:Button(self.presetRow, { size = "sm" })
 			self.presetButtons[i] = button
 		end
 		button:SetText(preset.name)
-		button:SetWidth(math.max(60, button.text:GetStringWidth() + 20))
 		button.opts.onClick = function()
 			self:ApplyPreset(preset)
 		end
@@ -150,12 +154,12 @@ function Workbench:LayoutPresets()
 			x, line = 0, line + 1
 		end
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", self.presetRow, "TOPLEFT", x, -line * 26)
+		button:SetPoint("TOPLEFT", self.presetRow, "TOPLEFT", x, -line * 30)
 		x = x + width + 4
 	end
-	local height = (line + 1) * 26
-	self.presetRow:SetHeight(height)
-	self.toolbar:SetHeight(50 + height)
+	local height = (self.presetCount or 0) > 0 and (line + 1) * 30 or 0
+	self.presetRow:SetHeight(math.max(height, 1))
+	self.toolbar:SetHeight(self.toolbarRow:GetHeight() + TOOLBAR_GAP + height)
 end
 
 function Workbench:SetEntrySize(width, height)
@@ -172,9 +176,7 @@ function Workbench:ApplySize()
 	local state, autoSize = self.state, self.entry.autoSize or self.entry.fillStage
 	self.widthSlider:SetShown(not autoSize)
 	self.heightSlider:SetShown(not autoSize)
-	self.scaleSlider:ClearAllPoints()
-	if autoSize then self.scaleSlider:SetPoint("TOPLEFT", self.toolbar, "TOPLEFT")
-	else self.scaleSlider:SetPoint("TOPLEFT", self.heightSlider:GetFrame(), "TOPRIGHT", 10, 0) end
+	self:LayoutToolbar()
 	if autoSize then
 		return
 	end
