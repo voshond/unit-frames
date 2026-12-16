@@ -4,19 +4,16 @@ local Util, Schema = UF.Util, UF.Schema
 local Presets = ob.Presets
 
 --[[
-The choices made so far: a preset, tweaks on top of it, a size and extras.
-Nothing is saved until Apply; Style() composes a fresh style table from the
-choices each time, and Resolved() its effective values for the steps.
+The choices made so far: a look, the Customise choices the user made
+(`choices`, kept when switching looks) and extras. Nothing is saved until
+Apply; Style() composes a fresh style table from the look each time, so
+size and text size scale it once, and Resolved() gives its effective values.
+
+A choice the look can't honour (its `incompatible`) stays in `choices` but
+writes nothing; it comes back on a look that can.
 ]]
 local Pending = {}
 ob.Pending = Pending
-
-local function Base(style)
-	style = Util.Copy(style)
-	style.theme, style.units, style.timers = style.theme or {}, style.units or {}, style.timers or {}
-	for _, unit in ipairs(UF.Units.order) do style.units[unit] = style.units[unit] or {} end
-	return style
-end
 
 -- Effective values of a style: { theme, units = { [unit] = resolved }, timers }.
 function Pending.Resolve(style)
@@ -28,30 +25,62 @@ function Pending.Resolve(style)
 	return resolved
 end
 
--- A preset as shipped, for the cards in step 1.
+-- A look as shipped, for the gallery cards.
 function Pending.PresetStyle(preset)
-	return Base(preset.style)
+	return Presets.Compose(preset)
 end
 
-local function Round(value)
-	return math.floor(value + 0.5)
+-- `value` rounded and kept inside the range of the option at `path`.
+local function Fit(schema, path, value)
+	local opt = Schema.Find(schema, path)
+	value = math.floor(value + 0.5)
+	return math.max(opt.min or value, math.min(opt.max or value, value))
 end
+
+local SCALED_BARS = { "width", "health.height", "power.height", "castbar.height" }
 
 -- Scales every frame's width and bar heights from their effective values.
 local function Scale(style, factor)
 	if factor == 1 then return end
 	local resolved = Pending.Resolve(style)
 	for _, unit in ipairs(UF.Units.order) do
-		local values, config = resolved.units[unit], style.units[unit]
-		config.width = Round(values.width * factor)
-		Util.SetPath(config, "health.height", math.max(2, Round(values.health.height * factor)))
-		Util.SetPath(config, "power.height", math.max(2, Round(values.power.height * factor)))
+		local schema = UF.Units:GetSchema(unit)
+		for _, path in ipairs(SCALED_BARS) do
+			Util.SetPath(style.units[unit], path, Fit(schema, path, Util.GetPath(resolved.units[unit], path) * factor))
+		end
+	end
+end
+
+local TEXT_SLOTS = { "left", "center", "right", "belowLeft", "belowRight" }
+
+-- Every text size path of a unit: the rows' slots and the castbar's texts.
+local function TextPaths(unit)
+	local paths = { "castbar.name.size", "castbar.time.size" }
+	for _, row in ipairs({ "health", "power" }) do
+		for _, slot in ipairs(TEXT_SLOTS) do paths[#paths + 1] = row .. "." .. slot .. ".size" end
+	end
+	if unit == "player" then paths[#paths + 1] = "experience.center.size" end
+	return paths
+end
+
+-- Scales the theme font and every text size set on the frames.
+local function ScaleText(style, factor)
+	if factor == 1 then return end
+	local resolved = Pending.Resolve(style)
+	style.theme.fontSize = Fit(UF.Theme.schema, "fontSize", resolved.theme.fontSize * factor)
+	for _, unit in ipairs(UF.Units.order) do
+		local schema = UF.Units:GetSchema(unit)
+		for _, path in ipairs(TextPaths(unit)) do
+			local size = Util.GetPath(resolved.units[unit], path)
+			if type(size) == "number" then Util.SetPath(style.units[unit], path, Fit(schema, path, size * factor)) end
+		end
 	end
 end
 
 function Pending:Reset()
 	self.preset = Presets.byId.default
-	self.tweaks, self.extras, self.extraChoices, self.size = {}, {}, {}, "normal"
+	self.choices, self.extras, self.extraChoices = {}, {}, {}
+	self.recommended = false
 	self.newProfile = true
 	self.result = nil
 	self:Changed()
@@ -62,26 +91,67 @@ function Pending:Changed()
 	if self.onChange then self.onChange() end
 end
 
--- Choosing another look starts its tweaks afresh; extras stay.
+-- Another look: Customise choices and extras stay.
 function Pending:SelectPreset(id)
 	self.preset = Presets.byId[id]
-	self.tweaks, self.size = {}, "normal"
 	self:Changed()
+end
+
+-- Back to the look as shipped.
+function Pending:ResetToPreset()
+	self.choices = {}
+	self:Changed()
+end
+
+-- Why the current look ignores the choice of `key`, or nil.
+function Pending:IncompatibleReason(key)
+	return self.choices[key] ~= nil and (self.preset.incompatible or {})[key] or nil
+end
+
+-- The choices the current look ignores: { key, value, reason } in tweak order.
+function Pending:Incompatible()
+	local list = {}
+	for _, tweak in ipairs(Presets.tweaks) do
+		local reason = self:IncompatibleReason(tweak.key)
+		if reason then list[#list + 1] = { key = tweak.key, value = self.choices[tweak.key], reason = reason } end
+	end
+	return list
+end
+
+-- The user's choice of `key` when this look honours it.
+function Pending:Honoured(key)
+	if self:IncompatibleReason(key) then return nil end
+	return self.choices[key]
+end
+
+-- The effective value of a choice the style has no field for.
+function Pending:Choice(key)
+	local value = self:Honoured(key)
+	if value ~= nil then return value end
+	if key == "density" then return self.preset.density end
+	return Presets.TWEAK_DEFAULTS[key]
+end
+
+-- The look and the choices, without extras or scaling.
+local function Compose(self)
+	local style = Presets.Compose(self.preset, self:Choice("density"))
+	for _, tweak in ipairs(Presets.tweaks) do
+		local value = self:Honoured(tweak.key)
+		if value ~= nil and tweak.write then tweak.write(style, value) end
+	end
+	return style
 end
 
 function Pending:Style()
 	if not self.style then
-		local style = Base(self.preset.style)
-		for _, tweak in ipairs(Presets.tweaks) do
-			local value = self.tweaks[tweak.key]
-			if value ~= nil and tweak.write then tweak.write(style, value) end
-		end
+		local style = Compose(self)
 		-- An extra this look no longer offers keeps its choice but writes nothing.
 		for _, extra in ipairs(Presets.extras) do
 			local value = self.extras[extra.key]
 			if value ~= nil and Presets.Available(extra, self) then extra.write(style, value, self:GetExtraChoice(extra.key)) end
 		end
-		Scale(style, Presets.SIZES[self.size])
+		Scale(style, Presets.SIZES[self:Choice("size")])
+		ScaleText(style, Presets.TEXT_SIZES[self:Choice("textSize")])
 		self.style = style
 	end
 	return self.style
@@ -97,8 +167,13 @@ function Pending:GetTweak(key)
 end
 
 function Pending:SetTweak(key, value)
-	if key == "size" then self.size = value else self.tweaks[key] = value end
+	self.choices[key] = value
 	self:Changed()
+end
+
+-- Whether the user changed anything this look would show differently.
+function Pending:IsCustomised()
+	return next(self.choices) ~= nil
 end
 
 function Pending:GetExtra(key)
@@ -122,21 +197,47 @@ function Pending:SetExtraChoice(key, value)
 	self:Changed()
 end
 
+--[[
+Switches on, once, the extras recommended for the player's class and level
+that are off and untouched. They stay ordinary choices: switching one off
+keeps it off. Returns the keys it switched on.
+]]
+function Pending:Recommend()
+	if self.recommended then return {} end
+	self.recommended = true
+	local keys = {}
+	for _, extra in ipairs(Presets.extras) do
+		if self.extras[extra.key] == nil and Presets.Recommended(extra, self) and not self:GetExtra(extra.key) then
+			self.extras[extra.key] = true
+			keys[#keys + 1] = extra.key
+		end
+	end
+	if #keys > 0 then self:Changed() end
+	return keys
+end
+
 function Pending:SetNewProfile(enabled)
 	self.newProfile = enabled and true or false
+end
+
+-- The profile Apply would create.
+function Pending:ProfileName()
+	return UF.Profiles:UniqueName(self.preset.name .. " look")
 end
 
 --[[
 Saves the composed style through the same validation as an imported string:
 into a new profile named after the look (made active, keeping positions), or
 over the active profile. Returns true and the profile's name, or false and a
-reason; nothing is written when it fails.
+reason; nothing is written when it fails or in combat, where restyling the
+secure unit frames is protected.
 ]]
 function Pending:Apply()
+	if InCombatLockdown() then return false, "You can't change your frames in combat." end
 	local apply, reason = UF.Profiles:Prepare("style", self:Style())
 	if not apply then return false, reason end
 	if self.newProfile then
-		local ok, created = UF.Profiles:Create(UF.Profiles:UniqueName(self.preset.name .. " look"))
+		local ok, created = UF.Profiles:Create(self:ProfileName())
 		if not ok then return false, created end
 	end
 	apply()

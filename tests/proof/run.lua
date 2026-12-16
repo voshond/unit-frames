@@ -1,7 +1,7 @@
 local Setup = dofile("tests/proof/setup.lua")
 local Runner = require("wowproof.runner")
 
-local SCENARIO_FILES = { "tests/proof/units.lua", "tests/proof/workbench.lua" }
+local SCENARIO_FILES = { "tests/proof/units.lua", "tests/proof/workbench.lua", "tests/proof/onboarding.lua" }
 
 local write = io.write
 local function Print(line) write(line, "\n") end

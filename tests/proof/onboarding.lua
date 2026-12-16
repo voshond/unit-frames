@@ -1,0 +1,86 @@
+local Helpers = require("helpers")
+
+-- The guide at a step: `prepare(ob)` chooses before the step opens.
+local function Guide(step, prepare, class)
+	return function()
+		local ns, onboarding, ob = Helpers.LoadOnboarding()
+		-- FramesUI tweens colours; the proof has no frames to tick them.
+		LibStub("FramesUI-1.0").motion = false
+		if class then UnitClass = function() return class[1], class[2], class[3] end end
+		onboarding:Open()
+		if prepare then prepare(ob, ns) end
+		if step > 1 then onboarding:Go(step) end
+		-- Finishes the page's fade-in.
+		onboarding:OnUpdate(1)
+		Helpers.LayoutPass(onboarding.shell.window)
+		return onboarding.shell.window
+	end
+end
+
+local function Look(id, sample)
+	return function(ob)
+		ob.Pending:SelectPreset(id)
+		if sample then
+			ob.sample = sample
+			ob.Steps.Look:Enter()
+		end
+	end
+end
+
+-- Player and target of a look on a plain stage: long names, large text and
+-- a dead target, to check that names never cover the health value.
+local function Compact(id, textSize)
+	return function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		pending:Reset()
+		pending:SelectPreset(id)
+		pending:SetTweak("textSize", textSize)
+		local stage = CreateFrame("Frame", nil, UIParent)
+		stage:SetSize(560, 150)
+		stage:SetPoint("CENTER")
+		local preview = ob.Preview:New(stage, {
+			{ unit = "player", point = { "LEFT", 20, 20 }, values = { name = "Thunderstrike", lastname = "of the Highlands" } },
+			{ unit = "target", point = { "RIGHT", -20, 20 }, values = { name = "Highlord Mograine the Ashbringer" } },
+			{ unit = "focus", point = { "BOTTOM", 0, 6 }, values = { name = "Archmage Antonidas", status = "dead" } },
+		}, { sample = "combat" })
+		preview:Show(pending:Style(), pending:Resolved().theme)
+		return stage
+	end
+end
+
+-- Extras with ClickGrid for a druid on the Healer look: the heals tile and its placements.
+local function GroupHeals()
+	local ns = Helpers.LoadClickGrid()
+	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
+	LibStub("FramesUI-1.0").motion = false
+	UnitClass = function() return "Druid", "DRUID", 11 end
+	ns.Onboarding:Open()
+	ob.Pending:SelectPreset("healer")
+	ns.Onboarding:Go(3)
+	ns.Onboarding:OnUpdate(1)
+	return ns.Onboarding.shell.window
+end
+
+return {
+	{ name = "onboarding-gallery", build = Guide(1) },
+	{ name = "onboarding-gallery-square", build = Guide(1, Look("square")) },
+	{ name = "onboarding-gallery-minimal", build = Guide(1, Look("minimal", "idle")) },
+	{ name = "onboarding-gallery-micro", build = Guide(1, Look("micro")) },
+	{ name = "onboarding-gallery-healer-healing", build = Guide(1, Look("healer", "healing")) },
+	{ name = "onboarding-customise", build = Guide(2, function(ob)
+		ob.Pending:SetTweak("portrait", "2D")
+		ob.Pending:SelectPreset("square")
+		ob.Pending:SetTweak("textSize", "large")
+	end) },
+	{ name = "onboarding-customise-more", build = Guide(2, function(ob)
+		ob.Pending:SelectPreset("minimal")
+		ob.Steps.Tweaks.moreShown = true
+	end) },
+	{ name = "onboarding-extras", build = Guide(3, Look("default"), { "Priest", "PRIEST", 5 }) },
+	{ name = "onboarding-group-heals", build = GroupHeals },
+	{ name = "onboarding-ready", build = Guide(1, function(_, ns) ns.Onboarding:Next() end) },
+	{ name = "onboarding-compact-square", build = Compact("square", "large") },
+	{ name = "onboarding-compact-minimal", build = Compact("minimal", "large") },
+	{ name = "onboarding-compact-micro", build = Compact("micro", "large") },
+}

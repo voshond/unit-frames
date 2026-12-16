@@ -23,6 +23,9 @@ local COLORS = ob.COLORS
 
 ob.CHECK = [[Interface\Buttons\UI-CheckBox-Check]]
 
+-- Gallery cards and choice rows draw with FramesUI, in the Workbench's preset.
+ob.UI = LibStub("FramesUI-1.0"):New("UnitFrames_Onboarding", { preset = "bagsmith" })
+
 local HEADING_FONTS = { "Roboto Condensed Bold", "Friz Quadrata TT" }
 local BODY_FONTS = { "Roboto Condensed", "Friz Quadrata TT" }
 

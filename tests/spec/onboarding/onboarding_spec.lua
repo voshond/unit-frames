@@ -7,8 +7,20 @@ local function Messages()
 	return table.concat(lines, "\n")
 end
 
-describe("Getting started presets #onboarding", function()
-	it("composes every preset, tweak, size and extra into a style that imports without dropping anything", function()
+local function As(class, level)
+	UnitClass = function() return class, class, 1 end
+	UnitLevel = function() return level end
+end
+
+describe("Getting started looks #onboarding", function()
+	it("keeps the shipped ids and adds Square and Micro", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local ids = {}
+		for index, preset in ipairs(ob.Presets.list) do ids[index] = preset.id end
+		assert.same({ "default", "classic", "healer", "minimal", "square", "micro" }, ids)
+	end)
+
+	it("composes every look, density, tweak, size and extra into a style that imports without dropping anything", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
 		local function Check(label)
@@ -24,29 +36,112 @@ describe("Getting started presets #onboarding", function()
 				for _, choice in ipairs(ob.Presets.Choices(tweak)) do
 					pending:SetTweak(tweak.key, choice[1])
 					Check(preset.id .. " " .. tweak.key .. "=" .. tostring(choice[1]))
-					assert.equals(choice[1], pending:GetTweak(tweak.key))
+					if not pending:IncompatibleReason(tweak.key) then
+						assert.equals(choice[1], pending:GetTweak(tweak.key), preset.id .. " " .. tweak.key)
+					end
 				end
 			end
 			for _, extra in ipairs(ob.Presets.extras) do
 				for _, enabled in ipairs({ true, false }) do
 					pending:SetExtra(extra.key, enabled)
 					Check(preset.id .. " " .. extra.key)
-					assert.equals(enabled, pending:GetExtra(extra.key))
+					if ob.Presets.Available(extra, pending) then assert.equals(enabled, pending:GetExtra(extra.key)) end
 				end
 			end
 		end
 	end)
 
-	it("scales widths and bar heights from the look's own sizes", function()
+	it("gives Square, Minimal and Micro their own compact layouts", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		local function Player(id)
+			pending:Reset()
+			pending:SelectPreset(id)
+			return pending:Resolved().units.player
+		end
+		local default, healer = Player("default"), Player("healer")
+		assert.is_true(healer.health.height > default.health.height, "Healer has the larger health")
+		assert.equals("append", healer.health.bar.segments.absorb.placement)
+		local square = Player("square")
+		assert.same({ 100, 70, 5 }, { square.width, square.health.height, square.power.height })
+		assert.equals("centred", square.health.textLayout)
+		assert.same({ "name", "health:percent" }, { square.health.left.format, square.health.belowLeft.format })
+		assert.equals("class", square.health.colorMode)
+		local minimal = Player("minimal")
+		assert.same({ 220, 20, 4 }, { minimal.width, minimal.health.height, minimal.power.height })
+		assert.same({ "name", "health:percent" }, { minimal.health.left.format, minimal.health.right.format })
+		local micro = Player("micro")
+		assert.same({ 150, 14 }, { micro.width, micro.health.height })
+		assert.is_false(micro.power.enabled, "power is optional")
+		for _, look in ipairs({ square, minimal, micro }) do
+			assert.is_false(look.portrait.enabled)
+			assert.is_false(look.experience.enabled)
+		end
+		pending:SetTweak("density", "detailed")
+		assert.is_true(pending:Resolved().units.player.power.enabled, "Detailed adds Micro's power strip")
+		local small = pending:Resolved().units.targettarget
+		assert.is_true(small.width < micro.width, "secondary frames have sizes of their own")
+	end)
+
+	it("writes the densities' texts on the main frames", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		pending:Reset()
+		pending:SelectPreset("minimal")
+		assert.equals("essential", pending:GetTweak("density"))
+		pending:SetTweak("density", "balanced")
+		local health = pending:Resolved().units.target.health
+		assert.same({ "level:name", "health:current:percent" }, { health.left.format, health.right.format })
+		pending:SelectPreset("default")
+		pending:SetTweak("density", "essential")
+		local units = pending:Resolved().units
+		assert.is_false(units.player.health.belowLeft.enabled)
+		assert.is_false(units.focus.power.right.enabled)
+	end)
+
+	it("scales sizes and text once from the look, however often looks change", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
 		pending:Reset()
 		pending:SelectPreset("healer")
-		local normal = pending:Resolved().units.player
+		local normal = pending:Resolved()
 		pending:SetTweak("size", "large")
-		local large = pending:Resolved().units.player
-		assert.equals(math.floor(normal.width * 1.2 + 0.5), large.width)
-		assert.equals(math.floor(normal.health.height * 1.2 + 0.5), large.health.height)
+		pending:SetTweak("textSize", "large")
+		for _, id in ipairs({ "minimal", "micro", "healer", "square", "healer" }) do pending:SelectPreset(id) end
+		local large = pending:Resolved()
+		assert.equals(math.floor(normal.units.player.width * 1.2 + 0.5), large.units.player.width)
+		assert.equals(math.floor(normal.units.player.health.height * 1.2 + 0.5), large.units.player.health.height)
+		assert.equals(math.floor(normal.theme.fontSize * 1.25 + 0.5), large.theme.fontSize)
+		assert.equals(math.floor(normal.units.player.health.left.size * 1.25 + 0.5), large.units.player.health.left.size)
+		pending:SetTweak("size", "compact")
+		pending:SelectPreset("micro")
+		local schema = ns.Units:GetSchema("pet")
+		local floor = ns.Schema.Find(schema, "width").min
+		assert.is_true(pending:Resolved().units.pet.width >= floor, "never below the schema's limits")
+	end)
+
+	it("keeps compatible choices across looks and brings back the ones a look ignored", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		pending:Reset()
+		pending:SetTweak("portrait", "2D")
+		pending:SetTweak("healthColor", "gradient")
+		pending:SelectPreset("square")
+		assert.equals("gradient", pending:GetTweak("healthColor"))
+		assert.equals("off", pending:GetTweak("portrait"))
+		local incompatible = pending:Incompatible()
+		assert.equals(1, #incompatible)
+		assert.equals("portrait", incompatible[1].key)
+		assert.is_not_nil(incompatible[1].reason)
+		pending:SelectPreset("classic")
+		assert.equals("2D", pending:GetTweak("portrait"))
+		assert.same({}, pending:Incompatible())
+
+		pending:ResetToPreset()
+		assert.is_false(pending:IsCustomised())
+		assert.equals("theme", pending:GetTweak("healthColor"), "back to Classic as shipped")
+		local shipped = ob.Pending.Resolve(ob.Pending.PresetStyle(ob.Presets.byId.classic))
+		assert.equals(shipped.units.player.width, pending:Resolved().units.player.width)
 	end)
 end)
 
@@ -73,16 +168,21 @@ describe("Getting started applying #onboarding", function()
 		assert.equals("Blizzard Tooltip", ns.Config:GetTheme().borderTexture)
 	end)
 
-	it("numbers a second profile of the same look", function()
+	it("numbers further profiles of the same look", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
+		local names = {}
+		for index = 1, 3 do
+			pending:Reset()
+			pending:SelectPreset("classic")
+			local _, profile = pending:Apply()
+			names[index] = profile
+		end
+		assert.same({ "Classic look", "Classic look 2", "Classic look 3" }, names)
+		ns.Profiles:Switch("Classic look 2")
 		pending:Reset()
 		pending:SelectPreset("classic")
-		pending:Apply()
-		pending:Reset()
-		pending:SelectPreset("classic")
-		local _, profile = pending:Apply()
-		assert.equals("Classic look 2", profile)
+		assert.equals("Classic look 4", pending:ProfileName())
 	end)
 
 	it("replaces the active profile's style when no new profile is wanted", function()
@@ -112,18 +212,66 @@ describe("Getting started applying #onboarding", function()
 		assert.equals(exported, ns.Profiles:Export("style"))
 		assert.is_false(ns.FirstRun:IsDone())
 	end)
+
+	it("writes nothing in combat, where restyling the unit frames is protected", function()
+		local ns, onboarding, ob = Helpers.LoadOnboarding()
+		local count, exported = #ns.Profiles:List(), ns.Profiles:Export("style")
+		onboarding:Open()
+		ob.Pending:SelectPreset("square")
+		Mock.inCombat = true
+		onboarding:Next()
+		assert.equals(1, onboarding.index)
+		assert.is_not_nil(onboarding.shell.message:GetText():find("combat", 1, true))
+		assert.equals(count, #ns.Profiles:List())
+		assert.equals(exported, ns.Profiles:Export("style"))
+		Mock.inCombat = false
+	end)
+
+	it("applies the previewed style on both paths", function()
+		local function Saved(ns)
+			local units = {}
+			for _, unit in ipairs(ns.Units.order) do units[unit] = ns.Config:UnitStore(unit):Resolved() end
+			return units
+		end
+		for _, customise in ipairs({ false, true }) do
+			local ns, onboarding, ob = Helpers.LoadOnboarding()
+			local pending = ob.Pending
+			onboarding:Open()
+			pending:SelectPreset("square")
+			if customise then
+				onboarding:Alt()
+				assert.equals(2, onboarding.index)
+				pending:SetTweak("textSize", "large")
+				pending:SetTweak("size", "compact")
+				onboarding:Next()
+				assert.equals(3, onboarding.index)
+			end
+			local previewed = pending:Resolved()
+			local theme = previewed.theme
+			onboarding:Next()
+			assert.equals(4, onboarding.index)
+			local saved = Saved(ns)
+			for _, unit in ipairs(ns.Units.order) do
+				for _, path in ipairs({ "width", "health.height", "power.height", "health.left.size", "health.left.format" }) do
+					assert.equals(ns.Util.GetPath(previewed.units[unit], path), ns.Util.GetPath(saved[unit], path), unit .. " " .. path)
+				end
+			end
+			assert.equals(theme.fontSize, ns.Config:GetTheme().fontSize)
+			assert.equals("Square look", ns.Profiles:GetCurrent())
+		end
+	end)
 end)
 
 describe("Getting started previews #onboarding", function()
-	it("never changes the saved style or the live theme while browsing looks", function()
+	it("never changes the saved style or the live theme while browsing", function()
 		local ns, onboarding, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
 		local theme, revision, exported = ns.Config:GetTheme(), ns.Config.themeRevision, ns.Profiles:Export("style")
 		onboarding:Open()
-		for _, id in ipairs({ "minimal", "classic", "healer" }) do pending:SelectPreset(id) end
-		onboarding:Next()
+		for _, id in ipairs({ "minimal", "classic", "healer", "square", "micro" }) do pending:SelectPreset(id) end
+		onboarding:Alt()
 		pending:SetTweak("border", "gold")
-		pending:SetTweak("portrait", "class")
+		pending:SetTweak("textSize", "large")
 		onboarding:OnUpdate(0.5)
 		onboarding:Next()
 		pending:SetExtra("swing", true)
@@ -143,56 +291,199 @@ describe("Getting started previews #onboarding", function()
 		assert.is_nil(ns.Config.previewTheme)
 	end)
 
+	it("shows every look in a three-column gallery and picks one from its card", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local look = ob.Steps.Look
+		local cards = look.gallery:GetControls()
+		assert.equals(#ob.Presets.list, #cards)
+		local _, _, _, x2, y2 = cards[2]:GetFrame():GetPoint(1)
+		local _, _, _, x4, y4 = cards[4]:GetFrame():GetPoint(1)
+		assert.is_true(x2 > 0 and y2 == 0, "second card beside the first")
+		assert.is_true(x4 == 0 and y4 < 0, "fourth card starts the second row")
+		for index, card in ipairs(cards) do
+			local preset = ob.Presets.list[index]
+			local width = ob.Pending.Resolve(ob.Pending.PresetStyle(preset)).units.player.width
+			assert.equals(width, card.preview.frames[1].resolved.width, preset.id)
+		end
+		cards[5]:GetFrame():RunScript("OnClick", "LeftButton")
+		assert.equals("square", ob.Pending.preset.id)
+		assert.is_true(look.gallery:IsSelected("square"))
+		assert.equals(100, look.preview.frames[1].resolved.width, "the stage follows")
+		assert.is_not_nil(onboarding.shell.note:GetText():find("Square look", 1, true), "says what the action does")
+	end)
+
+	it("switches the stages between idle, combat and healing samples", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local look = ob.Steps.Look
+		look.switch:GetControl("healing"):GetFrame():RunScript("OnClick", "LeftButton")
+		assert.equals("healing", ob.sample)
+		assert.equals("healing", look.preview.sample)
+		onboarding:Alt()
+		assert.equals("healing", ob.Steps.Tweaks.preview.sample, "the next stage keeps the state")
+	end)
+
 	it("releases every preview frame when the guide closes", function()
 		local _, onboarding, ob = Helpers.LoadOnboarding()
 		local steps = ob.Steps
 		onboarding:Open()
 		assert.equals(2, #steps.Look.preview.frames)
-		onboarding:Next()
+		onboarding:Alt()
 		assert.equals(0, #steps.Look.preview.frames)
 		assert.equals(2, #steps.Tweaks.preview.frames)
+		onboarding:Next()
+		assert.equals(3, #steps.Extras.preview.frames)
 		onboarding:Close()
-		assert.equals(0, #steps.Tweaks.preview.frames)
-		for _, preview in pairs(steps.Look.cardPreviews) do assert.equals(0, #preview.frames) end
+		assert.equals(0, #steps.Extras.preview.frames)
+		for _, card in ipairs(steps.Look.gallery:GetControls()) do assert.equals(0, #card.preview.frames) end
+	end)
+end)
+
+describe("Getting started customise #onboarding", function()
+	it("explains a choice the look ignores in place of its buttons, and resets to the look", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		onboarding:Open()
+		onboarding:Alt()
+		local tweaks = ob.Steps.Tweaks
+		local portrait
+		for _, row in ipairs(tweaks.rows) do
+			if row.tweak.key == "portrait" then portrait = row end
+		end
+		portrait.group:GetControl("2D"):GetFrame():RunScript("OnClick", "LeftButton")
+		assert.equals("2D", pending.choices.portrait)
+		assert.is_true(tweaks.reset:IsEnabled())
+		pending:SelectPreset("micro")
+		assert.is_true(portrait.note:IsShown())
+		assert.is_false(portrait.group:IsShown())
+		assert.is_not_nil(portrait.note:GetText():find("Painted", 1, true))
+		pending:SelectPreset("default")
+		assert.is_false(portrait.note:IsShown())
+		assert.is_true(portrait.group:IsSelected("2D"))
+		tweaks.reset:GetFrame():RunScript("OnClick", "LeftButton")
+		assert.is_true(portrait.group:IsSelected("3D"))
+		assert.is_false(tweaks.reset:IsEnabled())
+	end)
+
+	it("keeps font, texture and border under More appearance settings", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		onboarding:Alt()
+		local tweaks = ob.Steps.Tweaks
+		local main = {}
+		for index, row in ipairs(tweaks.rows) do main[index] = row.tweak.key end
+		assert.same({ "size", "textSize", "healthColor", "portrait", "density" }, main)
+		for _, row in ipairs(tweaks.moreRows) do assert.is_false(row.group:IsShown()) end
+		tweaks.moreButton:GetFrame():RunScript("OnClick", "LeftButton")
+		for _, row in ipairs(tweaks.moreRows) do assert.is_true(row.group:IsShown(), row.tweak.key) end
+	end)
+end)
+
+describe("Getting started extras #onboarding", function()
+	it("switches on, once, what suits the class and level, and keeps it editable", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		As("WARRIOR", 20)
+		local pending = ob.Pending
+		onboarding:Open()
+		pending:SelectPreset("minimal")
+		onboarding:Alt()
+		onboarding:Next()
+		assert.is_true(pending:GetExtra("playerXP"), "levelling")
+		assert.is_true(pending:GetExtra("swing"), "melee")
+		assert.is_false(pending:GetExtra("playerCast"), "not a caster")
+		local extras = ob.Steps.Extras
+		assert.is_not_nil(extras.suggestion:GetText():find("Experience", 1, true))
+		extras.tiles.swing:GetFrame():RunScript("OnClick")
+		assert.is_false(pending:GetExtra("swing"))
+		onboarding:Back()
+		onboarding:Next()
+		assert.is_false(pending:GetExtra("swing"), "a recommendation switched off stays off")
+	end)
+
+	it("groups the extras by topic and hides what this class or setup can't use", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		As("WARRIOR", 60)
+		onboarding:Open()
+		onboarding:Alt()
+		onboarding:Next()
+		local extras = ob.Steps.Extras
+		for _, extra in ipairs(ob.Presets.extras) do
+			assert.is_not_nil(extras.headers[extra.group], extra.key)
+		end
+		assert.is_false(extras.tiles.comboPoints:IsShown())
+		assert.is_false(extras.tiles.groupHeals:IsShown(), "no ClickGrid")
+		local suggestion = extras.suggestion:GetText()
+		assert.is_not_nil(suggestion:find("Swing timer", 1, true))
+		assert.is_nil(suggestion:find("Experience", 1, true), "no XP at the level cap")
 	end)
 end)
 
 describe("Getting started flow #onboarding", function()
-	it("walks four steps, applies on the third and only closes from the last", function()
+	it("applies a look straight from the first step and finishes", function()
 		local ns, onboarding = Helpers.LoadOnboarding()
+		local before = ns.Profiles:GetCurrent()
+		ns.Config:SetPositions({ Default = { player = { "CENTER", 10, 20 } } })
+		local positions = ns.Config:GetPositions()
 		onboarding:Open()
 		local shell = onboarding.shell
-		assert.equals(1, onboarding.index)
+		assert.equals("Use this preset", shell.next.text:GetText())
+		assert.is_true(shell.alt:IsShown())
 		assert.is_false(shell.back:IsShown())
-		onboarding:Next()
-		onboarding:Next()
-		assert.equals(3, onboarding.index)
-		assert.equals("Apply and finish", shell.next.text:GetText())
 		onboarding:Next()
 		assert.equals(4, onboarding.index)
+		assert.equals("Finish", shell.next.text:GetText())
 		assert.equals("Default look", ns.Profiles:GetCurrent())
-		assert.is_false(shell.back:IsShown())
+		assert.is_true(ns.Profiles:Exists(before))
+		assert.same(positions.Default, ns.Config:GetPositions().Default)
+		assert.is_false(shell.nodes[2].check:IsShown(), "skipped steps get no tick")
+		assert.is_true(shell.nodes[1].check:IsShown())
 		onboarding:Jump(1)
 		assert.equals(4, onboarding.index)
 		onboarding:Next()
 		assert.is_false(onboarding:IsShown())
 	end)
 
-	it("counts Escape, Skip and the close button as done", function()
+	it("walks Customise and Extras and applies from the third step", function()
 		local ns, onboarding = Helpers.LoadOnboarding()
-		local count = #ns.Profiles:List()
 		onboarding:Open()
+		onboarding:Alt()
+		assert.equals(2, onboarding.index)
+		assert.is_true(onboarding.shell.back:IsShown())
+		onboarding:Next()
+		assert.equals(3, onboarding.index)
+		assert.equals("Apply and finish", onboarding.shell.next.text:GetText())
+		onboarding:Next()
+		assert.equals(4, onboarding.index)
+		assert.equals("Default look", ns.Profiles:GetCurrent())
+	end)
+
+	it("commits nothing on Back, Skip, Escape or the close button", function()
+		local ns, onboarding, ob = Helpers.LoadOnboarding()
+		local count, exported = #ns.Profiles:List(), ns.Profiles:Export("style")
+		onboarding:Open()
+		ob.Pending:SelectPreset("micro")
+		onboarding:Alt()
+		ob.Pending:SetTweak("textSize", "large")
+		onboarding:Back()
+		assert.equals(1, onboarding.index)
 		onboarding.shell.frame:Hide()
 		assert.is_true(ns.FirstRun:IsDone())
 		assert.equals(count, #ns.Profiles:List())
+		assert.equals(exported, ns.Profiles:Export("style"))
+		onboarding:Open()
+		assert.equals("default", ob.Pending.preset.id, "a new visit starts afresh")
+		assert.is_false(ob.Pending:IsCustomised())
 	end)
 
 	it("hides in combat with the choices kept and comes back afterwards", function()
 		local ns, onboarding, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
 		onboarding:Open()
-		onboarding:Next()
+		pending:SelectPreset("square")
+		onboarding:Alt()
 		pending:SetTweak("font", "Morpheus")
+		pending:SetTweak("size", "large")
 		Mock.inCombat = true
 		Mock.FireEvent("PLAYER_REGEN_DISABLED")
 		assert.is_false(onboarding:IsShown())
@@ -201,7 +492,9 @@ describe("Getting started flow #onboarding", function()
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.is_true(onboarding:IsShown())
 		assert.equals(2, onboarding.index)
+		assert.equals("square", pending.preset.id)
 		assert.equals("Morpheus", pending:GetTweak("font"))
+		assert.equals("large", pending:GetTweak("size"))
 	end)
 end)
 
@@ -247,16 +540,25 @@ describe("Getting started first run #onboarding", function()
 		assert.is_false(ns:OpenOnboarding())
 		assert.is_not_nil(Messages():find("turned off", 1, true))
 	end)
+
+	it("loads FramesUI of its own, without the Workbench or ClickGrid", function()
+		local _, onboarding = Helpers.LoadOnboarding()
+		assert.is_nil(UnitFrames.Workbench)
+		assert.is_nil(UnitFrames.ClickGrid)
+		assert.equals(24, LibStub("FramesUI-1.0").MINOR)
+		onboarding:Open()
+		assert.is_true(onboarding:IsShown())
+	end)
 end)
 
 describe("Getting started hand-off #onboarding", function()
-	it("opens Edit Mode from the last step only when the client allows it", function()
+	it("offers Move my frames on the last step only when the client allows it", function()
 		local _, onboarding, ob = Helpers.LoadOnboarding()
 		local shown = {}
 		_G.ShowUIPanel = function(frame) shown[#shown + 1] = frame end
 		_G.EditModeManagerFrame = { CanEnterEditMode = function() return true end }
 		onboarding:Open()
-		for _ = 1, 3 do onboarding:Next() end
+		onboarding:Next()
 		local button = ob.Steps.Ready.editMode
 		assert.is_true(button:IsShown())
 		button:GetFrame():RunScript("OnClick")

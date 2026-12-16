@@ -40,16 +40,17 @@ describe("Getting started heals on group frames #onboarding #buffs", function()
 		local ns, _, ob = LoadWithClickGrid()
 		As("WARRIOR")
 		ns.Onboarding:Open()
-		ns.Onboarding:Next()
+		ns.Onboarding:Alt()
 		ns.Onboarding:Next()
 		local extras = ob.Steps.Extras
 		assert.is_false(extras.tiles.groupHeals:IsShown())
 		for _, chip in ipairs(extras.choices.groupHeals) do assert.is_false(chip:IsShown()) end
-		assert.is_not_nil(extras.map.caption:GetText():find((" OF %d EXTRAS ON"):format(#ob.Presets.extras - 1), 1, true))
+		-- Neither heals on group frames nor a warrior's combo points.
+		assert.is_not_nil(extras.stage.caption:GetText():find((" OF %d EXTRAS ON"):format(#ob.Presets.extras - 2), 1, true))
 
 		ns.Onboarding:Jump(1)
 		ob.Pending:SelectPreset("healer")
-		ns.Onboarding:Next()
+		ns.Onboarding:Alt()
 		ns.Onboarding:Next()
 		assert.is_true(extras.tiles.groupHeals:IsShown())
 		assert.is_true(extras.tiles.groupHeals.selected, "ClickGrid already shows my heals outside")

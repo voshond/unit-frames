@@ -6,15 +6,17 @@ Sample unit frames in a style that isn't saved. They are built, applied and
 filled inside Config:WithTheme with that style's own theme, so neither the
 live frames nor the saved style are read or changed.
 
-  layout: array of { unit, point = { SetPoint arguments }, buffs, debuffs, cast, dots }
-  opts:   animated
+  layout: array of { unit, point = { SetPoint arguments }, values = { sample overrides } }
+  opts:   animated, sample (a Preview.SAMPLES key, "idle" by default)
 ]]
 local Preview = UF.Object:Extend("OnboardingPreview")
 ob.Preview = Preview
 
 local FRAME_INTERVAL = 1 / 30
 
-local DOT = { name = "Corruption", school = 32 }
+Preview.SAMPLES = { { "idle", "Idle" }, { "combat", "Combat" }, { "healing", "Healing" } }
+
+local DOTS = { { name = "Corruption", school = 32, share = 0.1 }, { name = "Immolate", school = 4, share = 0.08 } }
 
 local function Slice(list, count)
 	local out = {}
@@ -22,30 +24,75 @@ local function Slice(list, count)
 	return out
 end
 
--- Plain sample values; animated, health and power drift and casts loop.
-local function Values(slot, time)
+-- Buffs that are heals over time and shields, from the sample list.
+local HEALING_BUFFS = { 3, 4, 6, 7 }
+
+local function Pick(list, indices)
+	local out = {}
+	for index, at in ipairs(indices) do out[index] = list[at] end
+	return out
+end
+
+--[[
+Sample values per state; `wave` (0..1) drifts health in combat, `time`
+loops casts and the global cooldown when animated.
+  idle     out of combat: full health and power, your buffs, no casts
+  combat   damage on both, your cast and the target's, DoTs and debuffs
+  healing  a hurt friendly target with incoming heals, shields and HoTs
+]]
+local STATES = {
+	idle = function(v, unit)
+		v.health, v.power, v.heal, v.absorb, v.healAbsorb = v.healthMax * (unit == "player" and 1 or 0.92), v.powerMax, 0, 0, 0
+		v.buffs = unit == "player" and Slice(v.buffs, 4) or {}
+		v.debuffs = {}
+	end,
+	combat = function(v, unit, wave)
+		v.health = v.healthMax * ((unit == "player" and 0.72 or 0.48) - 0.18 * wave)
+		v.power = v.powerMax * (0.75 - 0.35 * wave)
+		v.heal, v.absorb, v.healAbsorb = 0, unit == "player" and v.healthMax * 0.1 or 0, 0
+		v.showCast = unit ~= "pet"
+		v.buffs = unit == "player" and Slice(v.buffs, 3) or Slice(v.buffs, 1)
+		v.debuffs = unit == "player" and Slice(v.debuffs, 1) or Slice(v.debuffs, 4)
+		if unit == "target" then
+			v.pendingDamage = {}
+			for index, dot in ipairs(DOTS) do
+				v.pendingDamage[index] = { name = dot.name, school = dot.school, damage = v.healthMax * dot.share }
+			end
+		end
+	end,
+	healing = function(v, unit)
+		if unit == "target" then
+			v.name, v.lastname, v.isPlayer, v.class, v.className, v.reaction = "Anduin", "Wrynn", true, "PRIEST", "Priest", "friendly"
+			v.classification, v.powerType = "normal", "MANA"
+		end
+		v.health = v.healthMax * (unit == "player" and 0.62 or 0.38)
+		v.heal, v.absorb, v.healAbsorb = v.healthMax * 0.22, v.healthMax * 0.16, 0
+		v.power = v.powerMax * 0.55
+		v.showCast = unit == "player"
+		v.buffs = Pick(v.buffs, HEALING_BUFFS)
+		v.debuffs = unit == "target" and Slice(v.debuffs, 1) or {}
+	end,
+}
+
+local function Values(slot, sample, time)
 	local v = UF.Units:GetSample(slot.unit)
-	local phase = slot.unit == "player" and 0 or 2.1
-	local wave = time and 0.5 + 0.5 * math.sin(time * 0.8 + phase) or 0.55
-	v.health = v.healthMax * (0.38 + 0.52 * wave)
-	v.absorb = v.healthMax * 0.12
-	v.power = v.powerMax * (0.85 - 0.45 * wave)
-	v.pendingDamage = {}
-	if slot.dots then
-		v.pendingDamage[1] = { name = DOT.name, school = DOT.school, damage = v.healthMax * 0.14 }
-	end
-	v.showCast = slot.cast == true
-	v.castProgress = time and (time + phase) % 2.4 / 2.4 or 0.6
+	local wave = time and 0.5 + 0.5 * math.sin(time * 0.8) or 0.4
+	v.pendingDamage, v.categoryAuras, v.showCast = {}, {}, false
+	STATES[sample](v, slot.unit, wave)
+	-- Whole numbers, as the game shows them.
+	for _, key in ipairs({ "health", "power", "heal", "absorb" }) do v[key] = math.floor(v[key] + 0.5) end
+	v.castProgress = time and time % 2.4 / 2.4 or 0.6
 	if time then v.gcdProgress = time % 1.5 / 1.5 end
-	v.categoryAuras = {}
-	v.buffs = Slice(v.buffs, slot.buffs)
-	v.debuffs = Slice(v.debuffs, slot.debuffs)
+	v.xp = v.xpMax * 0.42
 	v.animateAuras = time ~= nil
+	-- Overrides replace whole values: `buffs = {}` means none.
+	for key, value in pairs(slot.values or {}) do v[key] = UF.Util.Copy(value) end
 	return v
 end
 
 function Preview:Init(parent, layout, opts)
 	self.parent, self.layout, self.opts = parent, layout, opts or {}
+	self.sample = self.opts.sample or "idle"
 	self.frames, self.time, self.elapsed = {}, 0, 0
 end
 
@@ -64,7 +111,7 @@ end
 
 local function Fill(self, time)
 	for index, slot in ipairs(self.layout) do
-		UF.Units:ShowSample(self.frames[index], Values(slot, time))
+		UF.Units:ShowSample(self.frames[index], Values(slot, self.sample, time))
 	end
 end
 
@@ -72,6 +119,12 @@ end
 function Preview:Show(style, theme)
 	self.style, self.theme = style, theme
 	UF.Config:WithTheme(theme, Build, self, style)
+	self:Update()
+end
+
+-- Idle, combat or healing sample values.
+function Preview:SetSample(sample)
+	self.sample = sample
 	self:Update()
 end
 
