@@ -86,6 +86,24 @@ describe("Native debuff glow #glow", function()
 		for _, texture in ipairs(button.ufDispelTextures) do assert.is_true(texture:IsShown()) end
 	end)
 
+	it("clears and retints the same native slot in mock combat without restyling", function()
+		ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", true)
+		local button = Button()
+		local halo = Halo(button).Halo
+		local adds = AddCalls(button)
+		Helpers.Mock.inCombat = true
+		button:MockUpdateDispelTextures("Poison")
+		assert.is_true(halo:IsShown())
+		assert.same({ auras.dispelColors.Poison:GetRGBA() }, halo.__state.vertexColor)
+		button:MockUpdateDispelTextures("None")
+		assert.is_false(halo:IsShown())
+		button:MockUpdateDispelTextures("Magic")
+		assert.is_true(halo:IsShown())
+		assert.same(MAGIC, halo.__state.vertexColor)
+		assert.equals(0, adds())
+		Helpers.Mock.inCombat = false
+	end)
+
 	it("keeps registrations through geometry restyles and renews them for colours and toggles", function()
 		ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", true)
 		local button = Button()

@@ -60,7 +60,44 @@ local function GlobalAuraIcons(ns)
 	ns.Config:SetThemeValue("auras.dispelGlow.enabled", true)
 end
 
+-- Keep the real aura artwork and text in both rows. Only the outside
+-- glow changes. FramesUI's Icon uses Box, so hide its extra border.
+local function DebuffGlows()
+	local ns = Helpers.LoadWorkbench()
+	local UI = LibStub("FramesUI-1.0"):New("UnitFrames_Workbench", { preset = "bagsmith" })
+	local root = CreateFrame("Frame", nil, UIParent)
+	root:SetSize(464, 144)
+	root:SetPoint("CENTER")
+	local auras = ns.Units.frames.player.uf:GetPart("auras")
+	for row, label in ipairs({ "Soft halo", "FramesUI" }) do
+		local y = -14 - (row - 1) * 70
+		local title = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		title:SetPoint("LEFT", root, "TOPLEFT", 8, y - 22)
+		title:SetText(label)
+		ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", row == 1)
+		local cfg, colors = auras:GetArtworkConfig(), auras.dispelColors
+		for column, size in ipairs({ 18, 44 }) do
+			for i, aura in ipairs(ns.Units.SAMPLE.debuffs) do
+				local button = CreateFrame("Button", nil, root)
+				button:SetPoint("TOPLEFT", (column == 1 and 86 or 212) + (i - 1) * (size + 2), y)
+				ns.AuraIcon.Create(button, "debuffs", true, { harmful = true })
+				ns.AuraIcon.Apply(button, cfg, size, size, colors, true)
+				ns.AuraIcon.DrawSample(button, aura, colors)
+				if row == 2 and aura.dispelName then
+					local box = UI:Box(button.ufIconFrame, {
+						corners = "sharp", fill = false, shadow = false, instant = true,
+						border = { 0, 0, 0, 0 },
+					})
+					box:SetGlow(true, { colors[aura.dispelName]:GetRGBA() })
+				end
+			end
+		end
+	end
+	return root
+end
+
 return {
+	{ name = "debuff-glows", build = DebuffGlows },
 	{ name = "player", build = UnitFrame("player") },
 	{ name = "player-idle", build = UnitFrame("player", { showCast = false }) },
 	{ name = "player-tooltip-border", build = UnitFrame("player", { showCast = false }, TooltipBorder) },
