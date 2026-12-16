@@ -134,20 +134,20 @@ describe("Workbench presentation pages", function()
 		wb.tabs:Pick("developer")
 		assert.equals("developer", wb.tab)
 		assert.is_true(wb.entry.developer)
-		assert.is_true(wb.nav:IsShown())
+		assert.is_true(wb.split:IsPaneShown("nav"))
 		for _, id in ipairs(Ids()) do assert.is_true(wb.entries[id] and wb.entries[id].developer, id) end
 		wb:Select("bar.power")
 
 		wb.tabs:Pick("profiles")
 		assert.equals("profiles", wb.entry.id)
-		assert.is_false(wb.nav:IsShown())
+		assert.is_false(wb.split:IsPaneShown("nav"))
 
 		-- Each tab comes back at the entry it last showed; search results switch tabs.
 		wb.tabs:Pick("developer")
 		assert.equals("bar.power", wb.entry.id)
 		wb:Open("unit.target")
 		assert.equals("frames", wb.tabs:GetValue())
-		assert.is_true(wb.nav:IsShown())
+		assert.is_true(wb.split:IsPaneShown("nav"))
 	end)
 
 	it("offers every buff and debuff option on the global Aura Icons page", function()

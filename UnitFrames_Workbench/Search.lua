@@ -60,7 +60,7 @@ local SEARCH_SCOPES = {
 
 -- The search sits in the middle of the window's title row, its scope picker
 -- inside the field; results drop down under it.
-function Workbench:BuildSearch(content)
+function Workbench:BuildSearch()
 	local UI = wb.UI
 	local header = self.window.panel:GetHeader()
 	self.search = UI:SearchBox(header, {
@@ -82,20 +82,6 @@ function Workbench:BuildSearch(content)
 	})
 	self.search:SetPoint("CENTER", header, "CENTER")
 	self.search.edit:HookScript("OnEditFocusGained", function() self:UpdateSearch() end)
-
-	self.previewToggle = UI:Button(content, { text = "Hide preview", size = "sm", onClick = function()
-		local db = self:GetDB()
-		db.stage.preview = not self.previewPane:IsShown()
-		self:LayoutWorkbench()
-	end })
-	self.previewToggle:SetPoint("TOPRIGHT")
-	self.gettingStarted = UI:Button(content, { text = "Getting started", size = "sm",
-		tooltip = "Getting started",
-		tooltipText = "Pick a preset look, try the most important options and find your way around. Your current style stays in its profile.",
-		onClick = function() UF:OpenOnboarding() end })
-	self.gettingStarted:SetPoint("TOPRIGHT", self.previewToggle:GetFrame(), "TOPLEFT", -8, 0)
-	self.profileLabel = UI:Text(content, { style = "muted" })
-	self.profileLabel:SetPoint("LEFT", content, "TOPLEFT", 0, -self.previewToggle:GetHeight() / 2)
 
 	local panel = CreateFrame("Frame", nil, self.window:GetFrame())
 	panel:SetPoint("TOP", self.search:GetFrame(), "BOTTOM", 0, -6)
