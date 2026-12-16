@@ -4,15 +4,18 @@ local Pending, Steps = ob.Pending, ob.Steps
 
 --[[
 Getting started: four steps over the shell. UF:OpenOnboarding() loads this
-addon and calls Open. Closing it any way (Skip, Escape, the close button,
-finishing) marks the guide done, so it never opens by itself again. Combat
-hides it with the choices kept; it comes back when combat ends.
+addon and calls Open. A step with `applies` saves the look with its primary
+action and goes on to the last step: the first step directly, Extras after
+Customise. Its second action (`altLabel`, step:Alt) goes elsewhere.
+
+Closing it any way (Skip, Escape, the close button, finishing) marks the
+guide done, so it never opens by itself again, and saves nothing that was
+not applied. Combat hides it with the choices kept; it comes back when
+combat ends.
 ]]
 local Onboarding = { steps = { Steps.Look, Steps.Tweaks, Steps.Extras, Steps.Ready } }
 UF.Onboarding = Onboarding
 ob.Onboarding = Onboarding
-
-local APPLY_STEP = 3
 
 function Onboarding:Build()
 	self.shell = ob.Shell:New(self, self.steps)
@@ -37,6 +40,7 @@ function Onboarding:Open()
 	end
 	if self.shell.frame:IsShown() then return end
 	Pending:Reset()
+	self.visited = {}
 	self.shell:Show()
 	self:Go(1)
 end
@@ -56,6 +60,7 @@ function Onboarding:Go(index)
 		current.page:Hide()
 	end
 	self.index = index
+	self.visited[index] = true
 	local step = self.steps[index]
 	if not step.page then
 		step.page = CreateFrame("Frame", nil, self.shell.body)
@@ -64,23 +69,31 @@ function Onboarding:Go(index)
 		step:Build(step.page, self)
 	end
 	step.page:Show()
-	self.shell:SetStep(index, step, #self.steps)
+	self.shell:SetStep(index, step, #self.steps, self.visited)
 	step:Enter()
 end
 
 function Onboarding:Next()
-	if self.index == #self.steps then
+	local last = #self.steps
+	if self.index == last then
 		self:Close()
 		return
 	end
-	if self.index == APPLY_STEP then
-		local ok, reason = Pending:Apply()
-		if not ok then
-			self.shell:SetMessage(reason)
-			return
-		end
+	if not self.steps[self.index].applies then
+		self:Go(self.index + 1)
+		return
 	end
-	self:Go(self.index + 1)
+	local ok, reason = Pending:Apply()
+	if not ok then
+		self.shell:SetMessage(reason)
+		return
+	end
+	self:Go(last)
+end
+
+function Onboarding:Alt()
+	local step = self.steps[self.index]
+	if step.Alt then step:Alt(self) end
 end
 
 function Onboarding:Back()

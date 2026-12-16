@@ -6,7 +6,8 @@ local C, COLORS = Skin.colors, ob.COLORS
 --[[
 The guide's frame: a dimmed full-screen backdrop (Escape closes it), the
 window with its step rail on the left, the step's title, a page area and the
-footer (Back, step count, the primary action). Pages fade and slide in.
+footer (Back, step count, a step's second action, the primary action and a
+note beside them). Pages fade and slide in.
 ]]
 local Shell = UF.Object:Extend("OnboardingShell")
 ob.Shell = Shell
@@ -118,6 +119,7 @@ function Shell:Init(owner, steps)
 	self.fade = fade
 
 	local window = CreateFrame("Frame", nil, backdrop, "BackdropTemplate")
+	self.window = window
 	window:SetSize(Shell.WIDTH, Shell.HEIGHT)
 	window:SetPoint("CENTER")
 	window:EnableMouse(true)
@@ -149,20 +151,34 @@ function Shell:Init(owner, steps)
 	self.next = PrimaryButton(window, function() owner:Next() end)
 	self.next:SetSize(190, 34)
 	self.next:SetPoint("BOTTOMRIGHT", -32, 24)
+	self.alt = UF.Widgets.Button:New(window, { text = "", width = 150, height = 34, onClick = function() owner:Alt() end })
+	self.alt:SetPoint("RIGHT", self.next, "LEFT", -12, 0)
 	self.message = ob.Text(window, 12, C.warning)
 	self.message:SetPoint("BOTTOMRIGHT", self.next, "TOPRIGHT", 0, 10)
+	-- What the primary action does, left of the actions.
+	self.note = ob.Text(window, 12, C.textDim)
+	self.note:SetSize(Shell.WIDTH - left - 32 - 190 - 12 - 150 - 20, 34)
+	self.note:SetWordWrap(true)
+	self.note:SetJustifyV("MIDDLE")
 end
 
-function Shell:SetStep(index, step, count)
+-- visited: the step indices shown so far; skipped ones get no tick.
+function Shell:SetStep(index, step, count, visited)
 	self.title:SetText(step.title)
 	self.subtitle:SetText(step.subtitle)
 	self.counter:SetText(("Step %d of %d"):format(index, count))
 	self.next.text:SetText(step.nextLabel)
+	self.alt:SetText(step.altLabel or "")
+	self.alt:SetShown(step.altLabel ~= nil)
 	self.back:SetShown(index > 1 and index < count)
+	self.counter:SetShown(not step.applies)
+	self.note:ClearAllPoints()
+	self.note:SetPoint("RIGHT", step.altLabel and self.alt:GetFrame() or self.next, "LEFT", -16, 0)
+	self:SetNote(nil)
 	self.skip:SetShown(index < count)
 	self:SetMessage(nil)
 	for nodeIndex, node in ipairs(self.nodes) do
-		local done, current = nodeIndex < index, nodeIndex == index
+		local done, current = nodeIndex < index and visited[nodeIndex] == true, nodeIndex == index
 		ob.Paint(node.box, (done or current) and C.accent or C.panel, (done or current) and C.accent or C.border)
 		node.glow:SetShown(current)
 		node.number:SetShown(not done)
@@ -178,6 +194,10 @@ end
 
 function Shell:SetMessage(text)
 	self.message:SetText(text or "")
+end
+
+function Shell:SetNote(text)
+	self.note:SetText(text or "")
 end
 
 function Shell:Tick(elapsed)

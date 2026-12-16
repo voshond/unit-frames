@@ -72,10 +72,17 @@ include a **Developer tools** component gallery for testing; those demonstration
 not change your unit settings.
 
 New to the addon? **Getting started** (`/uf welcome`, or the button at the
-top of the Workbench) lets you pick one of four preset looks with live
-previews, adjust font, textures, border, colours, portraits and size, and
-switch on castbars and timers. It saves the result as a new profile, so your
-previous look stays one switch away.
+top of the Workbench) shows six preset looks in a gallery: Default, Classic,
+Healer, Minimal, Square and Micro. **Use this preset** applies one straight
+away. **Customise** changes frame size, text size, health colour,
+portraits and how much text the frames show, then suggests extras such as
+castbars, the swing timer or experience for your class and level. The
+result goes into a new profile, so your previous look stays one switch
+away.
+
+The Workbench opens on **Quick settings**: the width, text size, colours
+and the most used parts of your player, target and focus frames, beside a
+preview.
 
 To move frames, open the game's **Edit Mode**. If you want matching frames,
 start with your player and use **Copy player style** under **Layout & border** on the others.
@@ -122,8 +129,8 @@ the first two for frames and settings. The extra fonts, ClickGrid healing
 panel and the Getting started guide are optional.
 
 Restart the game and enable the addons on the character selection screen.
-On your first login, **Getting started** walks you through picking a preset
-look, the options that matter most and the extras you want. Afterwards,
+On your first login, **Getting started** lets you pick one of six preset
+looks and start playing, or customise it and choose extras first. Afterwards,
 `/uf wb` opens all settings and `/uf welcome` reopens the guide.
 
 Use the attached **UnitFrames-….zip**, rather than GitHub's **Source code**

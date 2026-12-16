@@ -4,14 +4,14 @@ local C, COLORS = UF.Skin.colors, ob.COLORS
 local Pending = ob.Pending
 
 --[[
-Step 4: the look is saved. One button into Edit Mode to place the frames,
-and cards that open the Workbench where each topic lives.
+Step 4: the look is saved. Move my frames opens Edit Mode, Finish closes the
+guide, and cards open the Workbench where each topic lives.
 ]]
 local Ready = {
 	label = "Ready",
 	title = "",
 	subtitle = "",
-	nextLabel = "Close",
+	nextLabel = "Finish",
 }
 ob.Steps.Ready = Ready
 
@@ -19,6 +19,8 @@ local ICONS = [[Interface\Icons\]]
 local CARD_WIDTH, CARD_HEIGHT, CARD_GAP = 248, 92, 13
 
 local DESTINATIONS = {
+	{ title = "Quick settings", body = "Width, text size and colours of each frame", icon = ICONS .. "INV_Misc_Gear_01",
+		entry = "quick" },
 	{ title = "Buffs & debuffs", body = "Icon sizes, filters, dispel colours", icon = ICONS .. "Spell_Holy_WordFortitude",
 		entry = "unit.player", path = "auras" },
 	{ title = "Texts", body = "Names, values, percentages, custom texts", icon = ICONS .. "Spell_Nature_Regeneration",
@@ -29,8 +31,6 @@ local DESTINATIONS = {
 		entry = "clickgrid.panel", addon = "UnitFrames_ClickGrid" },
 	{ title = "Import a string", body = "Paste a style someone shared", icon = ICONS .. "Spell_Nature_StarFall",
 		entry = "profiles" },
-	{ title = "Everything else", body = "The whole Workbench (/uf wb)", icon = [[Interface\Glues\CharacterCreate\UI-CharacterCreate-Classes]],
-		coords = { 0, 0.25, 0, 0.25 }, entry = "unit.player" },
 }
 
 local function DigCard(parent, destination, owner)
@@ -85,7 +85,7 @@ function Ready:Build(page, owner)
 	self.summary:SetPoint("TOP", heading, "BOTTOM", 0, -10)
 	self.summary:SetJustifyH("CENTER")
 
-	self.editMode = UF.Widgets.Button:New(page, { text = "Place frames in Edit Mode", width = 280, height = 36,
+	self.editMode = UF.Widgets.Button:New(page, { text = "Move my frames", width = 280, height = 36,
 		onClick = function()
 			owner:Close()
 			if CanEnterEditMode() then ShowUIPanel(EditModeManagerFrame) end

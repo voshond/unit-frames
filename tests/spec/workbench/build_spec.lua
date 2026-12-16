@@ -21,10 +21,10 @@ describe("Workbench build visibility", function()
 		for _, id in ipairs({ "bar.health", "bar.power", "bar.experience", "castbar", "backdrop", "text" }) do
 			assert.is_nil(workbench.entries[id])
 		end
-		-- A previously selected gallery entry must fall back to the player settings.
+		-- A previously selected gallery entry gives way to the landing page.
 		workbench:GetDB().selected = "bar.health"
 		workbench:Toggle()
-		assert.equals("unit.player", workbench.entry.id)
+		assert.equals("quick", workbench.entry.id)
 		assert.equals("UnitFrames Workbench - 1.2.3-beta.1", workbench.window.title:GetText())
 		for _, unit in ipairs(ns.Units.order) do
 			workbench:Open("unit." .. unit)

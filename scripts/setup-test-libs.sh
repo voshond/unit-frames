@@ -5,8 +5,8 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # FramesUI's commit on github.com/voshond/frames-ui-lib (fetch-libs.sh FRAMES_UI_REF).
-frames_ui_commit=3ee4ab2840de59b60e6fddec3c0c94728ab6d573
-library_folders=(UnitFrames/Libs UnitFrames_Media/Libs UnitFrames_Workbench/Libs UnitFrames_ClickGrid/Libs)
+frames_ui_commit=3155c1e47600179868e5bee96785a2a48cf28b16
+library_folders=(UnitFrames/Libs UnitFrames_Media/Libs UnitFrames_Workbench/Libs UnitFrames_ClickGrid/Libs UnitFrames_Onboarding/Libs)
 for folder in "${library_folders[@]}"; do
 	destination="$repo_dir/$folder"
 	if [[ -e "$destination" || -L "$destination" ]]; then
@@ -81,5 +81,6 @@ done
 mv "$test_libs_tmp/core" "$repo_dir/UnitFrames/Libs"
 mv "$test_libs_tmp/media" "$repo_dir/UnitFrames_Media/Libs"
 cp -a "$test_libs_tmp/framesui" "$repo_dir/UnitFrames_Workbench/Libs"
+cp -a "$test_libs_tmp/framesui" "$repo_dir/UnitFrames_Onboarding/Libs"
 mv "$test_libs_tmp/framesui" "$repo_dir/UnitFrames_ClickGrid/Libs"
 echo 'Pinned test libraries installed. Existing game addons were not touched.'

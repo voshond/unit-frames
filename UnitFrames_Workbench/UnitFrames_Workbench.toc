@@ -27,6 +27,7 @@ Search.lua
 Sections.lua
 Navigation.lua
 
+Entries\Quick.lua
 Entries\Units.lua
 Entries\Timers.lua
 Entries\Bars.lua
