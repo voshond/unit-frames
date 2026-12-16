@@ -97,9 +97,26 @@ else
 	addons=("${available[@]}")
 fi
 
+# Lists the files a .toc loads that are missing, such as gitignored Libs/ a checkout never fetched.
+missing_toc_files() {
+	local name="$1" line
+	while IFS= read -r line; do
+		line="${line%$'\r'}"
+		[[ -z "$line" || "$line" == \#* ]] && continue
+		[[ -f "$REPO_DIR/$name/${line//\\//}" ]] || echo "$name/$line"
+	done < "$REPO_DIR/$name/$name.toc"
+}
+
 for name in "${addons[@]}"; do
 	[[ -n "$name" && "$name" != */* && "$name" != .* ]] || die "invalid addon name: '$name'"
 	[[ " ${available[*]} " == *" $name "* ]] || die "unknown addon '$name' (available: ${available[*]})"
+	if [[ "$mode" != "uninstall" ]]; then
+		missing="$(missing_toc_files "$name")"
+		[[ -z "$missing" ]] || die "$name.toc loads missing files (run scripts/fetch-libs.sh or scripts/setup-test-libs.sh):"$'\n'"$missing"
+	fi
+done
+
+for name in "${addons[@]}"; do
 	source_dir="$REPO_DIR/$name"
 	target="$ADDONS_DIR/$name"
 
