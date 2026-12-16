@@ -357,6 +357,13 @@ matching Blizzard's nameplates. Other units show nothing and leave no gap.
 It is placed like the raid marker and updates when the unit's classification
 changes. Preview it with **Preview only > NPC** and **Classification**.
 
+The **Elite & rare border** section colours the frame border gold for elites
+and bosses and silver for rares and rare elites. It is enabled by default on
+every frame except the player frame and needs a visible frame border. Pick
+both colours in the section. The Dead & ghost and Offline tints still blend
+over it, and the resting pulse is player-only. **Copy player style** keeps
+each frame's own setting.
+
 The player frame's **Resting icon** section adds the default player frame's
 animated zZz while you are resting in an inn or city, enabled by default at
 the top-left border corner after the PvP flag. It is placed like the raid

@@ -54,6 +54,8 @@ spec:
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
   executeIcon, restingIcon, readyCheckIcon, categoryAuras
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
+            classification also offers the Elite & rare border, except on
+            the player frame;
             auras also take cancelBuffs and clickThrough; auraBar takes
             collapsible: the row can lend its space to the health bar;
             comboPoints takes available = false: the player's class has none,
@@ -65,6 +67,8 @@ GetReadyCheck() returns the ReadyCheck presenter when the spec offers one.
 SetUnitState(state) shows the dead/ghost ("dead") or offline look (bars,
 portrait, border, texts); nil restores the frame. SetThreat(status, percent)
 tints the threat glow (either may be secret; nil off the threat list).
+SetClassification(classification) colours the border gold or silver for
+elite and rare units (a plain UnitClassification result; nil for none).
 SetHovered(hovered) shows the mouseover highlight; owners call it from the
 unit button's mouse scripts (Units.HookMouse).
 ]]
@@ -332,6 +336,16 @@ UnitFrame.BLIZZARD_AURAS_SCHEMA = {
 		tooltip = "Hide Blizzard's player debuff section, including the private aura warnings it anchors. Changes wait until combat ends. Turning this off restores Blizzard's visibility rules." },
 }
 
+UnitFrame.ELITE_BORDER_SCHEMA = {
+	{ key = "enabled", type = "toggle", label = "Enabled", default = true,
+		tooltip = "Colours the frame border gold for elite and boss units and silver for rare and rare elite units. Requires a visible frame border." },
+	{ key = "elite", type = "color", label = "Elite colour", default = { 1, 0.82, 0, 1 }, hidden = StateOff },
+	{ key = "rare", type = "color", label = "Rare colour", default = { 0.78, 0.8, 0.84, 1 }, hidden = StateOff },
+}
+
+-- Which Elite & rare border colour a UnitClassification result takes.
+UnitFrame.ELITE_BORDER_COLORS = { elite = "elite", worldboss = "elite", rare = "rare", rareelite = "rare" }
+
 UnitFrame.UNIT_STATES = {
 	{ key = "dead", label = "Dead & ghost", schema = UnitStateSchema(
 		"While the unit is dead or a ghost, turn this frame greyscale and tint it with the ghost colour. Bar fills take one uniform colour; the health bar shows it across its whole length instead of an empty or 1 health fill.",
@@ -372,6 +386,9 @@ function UnitFrame.BuildSchema(spec)
 			{ key = "period", type = "range", label = "Pulse duration (seconds)", min = 2, max = 10, step = 0.5, default = 4,
 				tooltip = "Time for one slow fade to the resting colour and back. Requires a visible frame border." },
 		} }
+	end
+	if spec.classification and not spec.playerFrame then
+		schema[#schema + 1] = { key = "eliteBorder", type = "group", label = "Elite & rare border", schema = UnitFrame.ELITE_BORDER_SCHEMA }
 	end
 	if spec.blizzardAuras then
 		schema[#schema + 1] = { key = "blizzardAuras", type = "group", label = "Blizzard buffs & debuffs", schema = UnitFrame.BLIZZARD_AURAS_SCHEMA }
@@ -499,9 +516,12 @@ local function PulseRestingBorder(_, elapsed, component)
 	component:ColorRestingBorder(0.5 - 0.5 * math.cos(component.restingElapsed * 2 * math.pi / component.resolved.resting.period))
 end
 
--- The configured border colour, blended towards the unit state tint.
+-- The configured border colour (or the elite / rare colour), blended towards
+-- the unit state tint.
 function UnitFrame:BorderColor()
-	local r, g, b, a = ns.Util.UnpackColor(self.resolved.border.color)
+	local eliteBorder, colorKey = self.resolved.eliteBorder, UnitFrame.ELITE_BORDER_COLORS[self.classification]
+	local base = eliteBorder and eliteBorder.enabled and colorKey and eliteBorder[colorKey] or self.resolved.border.color
+	local r, g, b, a = ns.Util.UnpackColor(base)
 	local state, t = self:StateTint("border")
 	if not state then return r, g, b, a end
 	return r + (state[1] - r) * t, g + (state[2] - g) * t, b + (state[3] - b) * t, a
@@ -536,6 +556,13 @@ end
 
 function UnitFrame:SetResting(resting, animated)
 	self.resting, self.restingAnimated = resting, animated
+	self:ApplyRestingBorder()
+end
+
+-- classification: a plain UnitClassification result, or nil for none.
+function UnitFrame:SetClassification(classification)
+	if self.classification == classification then return end
+	self.classification = classification
 	self:ApplyRestingBorder()
 end
 

@@ -187,6 +187,26 @@ end
 
 oUF:AddElement("UF_Classification", UpdateClassification, EnableClassification, DisableClassification)
 
+-- UF_EliteBorder: the gold / silver frame border (frame.UF_EliteBorder =
+-- UnitFrame), read by Drivers.Classification.
+local function UpdateEliteBorder(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	self.UF_EliteBorder:SetClassification(Drivers.Classification(self.__unit))
+end
+
+local function EnableEliteBorder(self)
+	if not self.UF_EliteBorder then return end
+	self:RegisterEvent("UNIT_CLASSIFICATION_CHANGED", UpdateEliteBorder)
+	return true
+end
+
+local function DisableEliteBorder(self)
+	self:UnregisterEvent("UNIT_CLASSIFICATION_CHANGED", UpdateEliteBorder)
+	if self.UF_EliteBorder then self.UF_EliteBorder:SetClassification(nil) end
+end
+
+oUF:AddElement("UF_EliteBorder", UpdateEliteBorder, EnableEliteBorder, DisableEliteBorder)
+
 --[[
 UF_ReadyCheck: bar tints during a ready check (frame.UF_ReadyCheck = the
 UnitFrame's ReadyCheck presenter). The events carry no unit of this frame

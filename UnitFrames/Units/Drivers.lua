@@ -98,6 +98,13 @@ Drivers.frame = {
 		bind = function(uf) return uf.spec.resting and uf.resolved.resting.enabled and uf or nil end,
 		sample = function(uf, v) uf:SetResting(uf.spec.resting and v.resting == true, v.restingAnimated == true) end,
 		live = function(uf, unit) uf:SetResting(uf.spec.resting == true and unit == "player" and IsResting()) end },
+	{ key = "eliteBorder", element = "UF_EliteBorder",
+		bind = function(uf)
+			local cfg = uf.resolved.eliteBorder
+			return cfg and cfg.enabled and uf or nil
+		end,
+		sample = function(uf, v) uf:SetClassification(v.isPlayer == false and v.classification or nil) end,
+		live = function(uf, unit) uf:SetClassification(Drivers.Classification(unit)) end },
 	{ key = "threat", element = "UF_Threat",
 		bind = function(uf) return uf:HasThreatGlow() and uf or nil end,
 		sample = function(uf, v) uf:SetThreat(v.threatStatus, v.threat) end,

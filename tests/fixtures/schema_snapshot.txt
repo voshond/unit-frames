@@ -5982,6 +5982,10 @@ option range.spell type="text" label="Spell ID or name" default="" tooltip=#a735
 option hover type="group" label="Mouseover highlight"
 option hover.enabled type="toggle" label="Enabled" default=true tooltip=#dbbae48b
 option hover.color type="color" label="Mouseover colour" default={1,1,1,0.12} hidden
+option eliteBorder type="group" label="Elite & rare border"
+option eliteBorder.enabled type="toggle" label="Enabled" default=true tooltip=#0d98bfb3
+option eliteBorder.elite type="color" label="Elite colour" default={1,0.82,0,1} hidden
+option eliteBorder.rare type="color" label="Rare colour" default={0.78,0.8,0.84,1} hidden
 option readyCheck type="group" label="Ready check"
 option readyCheck.enabled type="toggle" label="Tint bars" default=true tooltip=#f63d91dc
 option readyCheck.waitingColor type="color" label="Waiting colour" default={0.5,0.5,0.5,1}
@@ -7127,6 +7131,9 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default eliteBorder.elite = {1,0.82,0,1}
+default eliteBorder.enabled = true
+default eliteBorder.rare = {0.78,0.8,0.84,1}
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -7914,6 +7921,9 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved eliteBorder.elite = {1,0.82,0,1}
+resolved eliteBorder.enabled = true
+resolved eliteBorder.rare = {0.78,0.8,0.84,1}
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -8557,6 +8567,10 @@ option range.spell type="text" label="Spell ID or name" default="" tooltip=#a735
 option hover type="group" label="Mouseover highlight"
 option hover.enabled type="toggle" label="Enabled" default=true tooltip=#dbbae48b
 option hover.color type="color" label="Mouseover colour" default={1,1,1,0.12} hidden
+option eliteBorder type="group" label="Elite & rare border"
+option eliteBorder.enabled type="toggle" label="Enabled" default=true tooltip=#0d98bfb3
+option eliteBorder.elite type="color" label="Elite colour" default={1,0.82,0,1} hidden
+option eliteBorder.rare type="color" label="Rare colour" default={0.78,0.8,0.84,1} hidden
 option threat type="group" label="Threat glow" defaults={}
 option threat.enabled type="toggle" label="Enabled" default=true tooltip=#21221959
 option threat.colorBy type="select" label="Colour by" default="percent" values=#fbabf46f tooltip=#5ec8e2f3
@@ -9772,6 +9786,9 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default eliteBorder.elite = {1,0.82,0,1}
+default eliteBorder.enabled = true
+default eliteBorder.rare = {0.78,0.8,0.84,1}
 default executeIcon.anchor = "TOP"
 default executeIcon.enabled = false
 default executeIcon.gap = 2
@@ -10599,6 +10616,9 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved eliteBorder.elite = {1,0.82,0,1}
+resolved eliteBorder.enabled = true
+resolved eliteBorder.rare = {0.78,0.8,0.84,1}
 resolved executeIcon.anchor = "TOP"
 resolved executeIcon.enabled = false
 resolved executeIcon.gap = 2
@@ -11257,6 +11277,10 @@ option range.spell type="text" label="Spell ID or name" default="" tooltip=#a735
 option hover type="group" label="Mouseover highlight"
 option hover.enabled type="toggle" label="Enabled" default=true tooltip=#dbbae48b
 option hover.color type="color" label="Mouseover colour" default={1,1,1,0.12} hidden
+option eliteBorder type="group" label="Elite & rare border"
+option eliteBorder.enabled type="toggle" label="Enabled" default=true tooltip=#0d98bfb3
+option eliteBorder.elite type="color" label="Elite colour" default={1,0.82,0,1} hidden
+option eliteBorder.rare type="color" label="Rare colour" default={0.78,0.8,0.84,1} hidden
 option threat type="group" label="Threat glow" defaults={enabled=false}
 option threat.enabled type="toggle" label="Enabled" default=true tooltip=#21221959
 option threat.colorBy type="select" label="Colour by" default="percent" values=#fbabf46f tooltip=#5ec8e2f3
@@ -12409,6 +12433,9 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default eliteBorder.elite = {1,0.82,0,1}
+default eliteBorder.enabled = true
+default eliteBorder.rare = {0.78,0.8,0.84,1}
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -13202,6 +13229,9 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved eliteBorder.elite = {1,0.82,0,1}
+resolved eliteBorder.enabled = true
+resolved eliteBorder.rare = {0.78,0.8,0.84,1}
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -13842,6 +13872,10 @@ option range.spell type="text" label="Spell ID or name" default="" tooltip=#a735
 option hover type="group" label="Mouseover highlight"
 option hover.enabled type="toggle" label="Enabled" default=true tooltip=#dbbae48b
 option hover.color type="color" label="Mouseover colour" default={1,1,1,0.12} hidden
+option eliteBorder type="group" label="Elite & rare border"
+option eliteBorder.enabled type="toggle" label="Enabled" default=true tooltip=#0d98bfb3
+option eliteBorder.elite type="color" label="Elite colour" default={1,0.82,0,1} hidden
+option eliteBorder.rare type="color" label="Rare colour" default={0.78,0.8,0.84,1} hidden
 option threat type="group" label="Threat glow" defaults={}
 option threat.enabled type="toggle" label="Enabled" default=true tooltip=#21221959
 option threat.colorBy type="select" label="Colour by" default="percent" values=#fbabf46f tooltip=#5ec8e2f3
@@ -14995,6 +15029,9 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default eliteBorder.elite = {1,0.82,0,1}
+default eliteBorder.enabled = true
+default eliteBorder.rare = {0.78,0.8,0.84,1}
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -15787,6 +15824,9 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved eliteBorder.elite = {1,0.82,0,1}
+resolved eliteBorder.enabled = true
+resolved eliteBorder.rare = {0.78,0.8,0.84,1}
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -16428,6 +16468,10 @@ option range.spell type="text" label="Spell ID or name" default="" tooltip=#a735
 option hover type="group" label="Mouseover highlight"
 option hover.enabled type="toggle" label="Enabled" default=true tooltip=#dbbae48b
 option hover.color type="color" label="Mouseover colour" default={1,1,1,0.12} hidden
+option eliteBorder type="group" label="Elite & rare border"
+option eliteBorder.enabled type="toggle" label="Enabled" default=true tooltip=#0d98bfb3
+option eliteBorder.elite type="color" label="Elite colour" default={1,0.82,0,1} hidden
+option eliteBorder.rare type="color" label="Rare colour" default={0.78,0.8,0.84,1} hidden
 option threat type="group" label="Threat glow" defaults={enabled=false}
 option threat.enabled type="toggle" label="Enabled" default=true tooltip=#21221959
 option threat.colorBy type="select" label="Colour by" default="percent" values=#fbabf46f tooltip=#5ec8e2f3
@@ -17580,6 +17624,9 @@ default dead.enabled = true
 default dead.portrait = true
 default dead.strength = 0.85
 default dead.texts = true
+default eliteBorder.elite = {1,0.82,0,1}
+default eliteBorder.enabled = true
+default eliteBorder.rare = {0.78,0.8,0.84,1}
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -18373,6 +18420,9 @@ resolved dead.enabled = true
 resolved dead.portrait = true
 resolved dead.strength = 0.85
 resolved dead.texts = true
+resolved eliteBorder.elite = {1,0.82,0,1}
+resolved eliteBorder.enabled = true
+resolved eliteBorder.rare = {0.78,0.8,0.84,1}
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
