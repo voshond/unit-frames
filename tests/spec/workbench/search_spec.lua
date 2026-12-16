@@ -157,7 +157,8 @@ describe("Workbench search navigation", function()
 		assert.equals(wb.resultList.items[1].text, sticky.text:GetText())
 		local _, _, _, _, push = sticky:GetPoint(1)
 		assert.equals(6, push)
-		wb.resultList.area:ScrollTo(48, true)
+		-- Headers are 28 tall and rows 22: the second header starts at 50.
+		wb.resultList.area:ScrollTo(54, true)
 		assert.equals(wb.resultList.items[3].text, sticky.text:GetText())
 		local model = wb:GetCatalogue().models["unit.player"]
 		assert.equals("Unit Frames > Player > Cast Bar > Bar > Spell Name", model.owners["style|castbar.name.size"].breadcrumb)
