@@ -3,6 +3,8 @@ local Schema = UnitFrames.Schema
 local Inspector = wb.Inspector
 
 local INDENT, ROW_GAP = 12, 10
+-- Room above the first row, under the rail over the inspector.
+local TOP = 10
 -- How long a revealed control glows.
 local REVEAL_SECONDS = 3
 
@@ -28,7 +30,7 @@ function Inspector:Refresh()
 	if not target then return end
 	local resolved = target.resolved()
 	local width = self.scroll:GetContent():GetWidth()
-	local y, hasDetails = 0, false
+	local y, hasDetails = TOP, false
 	for _, row in ipairs(page.rows) do
 		local visible = not Hidden(target.schema, resolved, row.path)
 		local detail = page.selection and page.selection.details and page.selection.details[row.path]

@@ -27,6 +27,7 @@ function Workbench:BuildToolbar(parent)
 	row:SetPoint("TOPLEFT")
 	row:SetPoint("TOPRIGHT")
 	self.toolbarRow = row
+	row:SetScript("OnSizeChanged", function() self:LayoutToolbar() end)
 	self.widthSlider = UI:Slider(row, { label = "Width", min = 10, max = 600, step = 1, width = 110,
 		onChange = function(_, value) self:SetEntrySize(value, nil) end })
 	self.heightSlider = UI:Slider(row, { label = "Height", min = 4, max = 300, step = 1, width = 110,
@@ -62,26 +63,40 @@ function Workbench:BuildToolbar(parent)
 	self.presetButtons = {}
 end
 
--- Flows the shown stage options left to right.
+-- Flows the shown stage options left to right, onto more lines when the
+-- column is narrow. The developer switches stack as one item.
 function Workbench:LayoutToolbar()
-	local x, height = 0, 0
+	local row = self.toolbarRow
+	local items = {}
 	for _, widget in ipairs({ self.widthSlider, self.heightSlider, self.scaleSlider, self.backgroundDropdown }) do
-		if widget:IsShown() then
-			widget:ClearAllPoints()
-			widget:SetPoint("TOPLEFT", self.toolbarRow, "TOPLEFT", x, 0)
-			x = x + widget:GetWidth() + TOOLBAR_GAP
-			height = math.max(height, widget:GetHeight())
-		end
+		if widget:IsShown() then items[#items + 1] = { widget } end
 	end
-	local switches = 0
+	local switches = {}
 	for _, toggle in ipairs({ self.boundsCheck, self.secretCheck }) do
-		if toggle:IsShown() then
-			toggle:ClearAllPoints()
-			toggle:SetPoint("TOPLEFT", self.toolbarRow, "TOPLEFT", x, -switches)
-			switches = switches + toggle:GetHeight() + 4
-		end
+		if toggle:IsShown() then switches[#switches + 1] = toggle end
 	end
-	self.toolbarRow:SetHeight(math.max(height, switches))
+	if #switches > 0 then items[#items + 1] = switches end
+	local maxWidth = row:GetWidth()
+	local x, y, lineHeight = 0, 0, 0
+	for _, item in ipairs(items) do
+		local width, height = 0, 0
+		for _, widget in ipairs(item) do
+			width = math.max(width, widget:GetWidth())
+			height = height + widget:GetHeight() + (height > 0 and 4 or 0)
+		end
+		if x > 0 and maxWidth > 0 and x + width > maxWidth then
+			x, y, lineHeight = 0, y + lineHeight + TOOLBAR_GAP, 0
+		end
+		local top = y
+		for _, widget in ipairs(item) do
+			widget:ClearAllPoints()
+			widget:SetPoint("TOPLEFT", row, "TOPLEFT", x, -top)
+			top = top + widget:GetHeight() + 4
+		end
+		x = x + width + TOOLBAR_GAP
+		lineHeight = math.max(lineHeight, height)
+	end
+	row:SetHeight(math.max(1, y + lineHeight))
 	self:LayoutPresets()
 end
 

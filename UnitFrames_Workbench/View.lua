@@ -11,6 +11,9 @@ local PANES = {
 	{ key = "settings", size = 440, min = 360, max = 720 },
 	{ key = "preview", min = 380 },
 }
+-- Fixed parts are railed off from what scrolls under or over them.
+local NAV_FOOTER = 84
+local HEAD_SIZE = 160
 
 function Workbench:Build()
 	local db = self:GetDB()
@@ -39,15 +42,18 @@ function Workbench:Build()
 
 	-- 1: entries, with the pages of the selected one under them, and the
 	-- active profile with the guide at the foot.
-	local nav = self.split:GetPane("nav")
-	self.nav = nav
-	self.gettingStarted = UI:Button(nav, { text = "Getting started", size = "sm",
+	self.navSplit = self.split:Split("nav", { orientation = "vertical", padding = 0, panes = {
+		{ key = "list", min = 120 },
+		{ key = "footer", size = NAV_FOOTER, min = NAV_FOOTER, max = NAV_FOOTER, fixed = true },
+	} })
+	local nav, footer = self.navSplit:GetPane("list"), self.navSplit:GetPane("footer")
+	self.gettingStarted = UI:Button(footer, { text = "Getting started", size = "sm",
 		tooltip = "Getting started",
 		tooltipText = "Pick a preset look, try the most important options and find your way around. Your current style stays in its profile.",
 		onClick = function() UF:OpenOnboarding() end })
 	self.gettingStarted:SetPoint("BOTTOMLEFT", pad, pad)
 	self.gettingStarted:SetPoint("BOTTOMRIGHT", -pad, pad)
-	self.profileLabel = UI:Text(nav, { style = "muted" })
+	self.profileLabel = UI:Text(footer, { style = "muted" })
 	self.profileLabel:SetPoint("BOTTOMLEFT", self.gettingStarted:GetFrame(), "TOPLEFT", 0, GAP)
 	self.profileLabel:SetPoint("BOTTOMRIGHT", self.gettingStarted:GetFrame(), "TOPRIGHT", 0, GAP)
 	self.list = UI:NavList(nav, {
@@ -58,17 +64,24 @@ function Workbench:Build()
 			else self:Select(item.id) end
 		end,
 	})
-	self.list:SetPoint("TOPLEFT")
-	self.list:SetPoint("RIGHT")
-	self.list:SetPoint("BOTTOM", self.profileLabel:GetFrame(), "TOP", 0, GAP)
+	self.list:SetAllPoints(nav)
 
 	-- 2: settings of the selected section: a header stack over the inspector.
-	local settingsPane = self.split:GetPane("settings")
-	local settings = CreateFrame("Frame", nil, settingsPane)
+	-- The header sits in a pane as tall as it is, railed off from the inspector.
+	self.settingsSplit = self.split:Split("settings", { orientation = "vertical", padding = 0, panes = {
+		{ key = "head", size = HEAD_SIZE, min = 40, max = 600, fixed = true },
+		{ key = "body", min = 120 },
+	} })
+	local head, body = self.settingsSplit:GetPane("head"), self.settingsSplit:GetPane("body")
+	local settings = CreateFrame("Frame", nil, head)
 	settings:SetPoint("TOPLEFT", pad, -pad)
-	settings:SetPoint("BOTTOMRIGHT", -pad, 0)
+	settings:SetPoint("BOTTOMRIGHT", -pad, pad)
 	settings:SetScript("OnSizeChanged", function() self:LayoutSettingsHeader() end)
 	self.settingsPane = settings
+	-- From the header's top to its last part: the head pane follows its height.
+	self.headerSizer = CreateFrame("Frame", nil, settings)
+	self.headerSizer:SetWidth(1)
+	self.headerSizer:SetScript("OnSizeChanged", function(_, _, height) self:FitHeader(height) end)
 	self.previewToggle = UI:Button(settings, { text = "Hide preview", size = "sm", onClick = function()
 		db.stage.preview = not self.split:IsPaneShown("preview")
 		self:LayoutWorkbench()
@@ -98,9 +111,10 @@ function Workbench:Build()
 			if link then self:OpenDestination(link.record) end
 		end })
 	self.contextLinks:Hide()
-	-- Flush with the pane's right and bottom: its bar sits on the rail.
-	self.inspector = wb.Inspector:New(settings)
-	self.inspectorBottom = settingsPane
+	-- Flush with the body's right and bottom: its bar sits on the rail.
+	self.inspector = wb.Inspector:New(body)
+	self.inspector:SetPoint("TOPLEFT", pad, 0)
+	self.inspector:SetPoint("BOTTOMRIGHT")
 	self.inspector.onDetailsChanged = function(available, expanded)
 		self.detailsCheck:SetValue(expanded)
 		self.detailsCheck:SetShown(available and not self.prerequisiteDestination)
@@ -233,11 +247,18 @@ function Workbench:LayoutSettingsHeader()
 	end
 	previous = button and button:GetFrame() or details and details:GetFrame() or previous
 	Stack(self.contextLinks)
-	self.inspector:ClearAllPoints()
-	if previous then
-		self.inspector:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -GAP)
-	else
-		self.inspector:SetPoint("TOPLEFT", settings, "TOPLEFT")
+	local sizer = self.headerSizer
+	sizer:ClearAllPoints()
+	sizer:SetPoint("TOPLEFT", settings, "TOPLEFT")
+	sizer:SetPoint("BOTTOMLEFT", previous or settings, previous and "BOTTOMLEFT" or "TOPLEFT")
+end
+
+-- The head pane: the header's height and the padding around it.
+function Workbench:FitHeader(height)
+	if not height or height <= 0 then return end
+	local size = math.floor(height + 2 * wb.UI:Spacing("md") + 0.5)
+	if size ~= self.headSize then
+		self.headSize = size
+		self.settingsSplit:SetSizes({ head = size })
 	end
-	self.inspector:SetPoint("BOTTOMRIGHT", self.inspectorBottom, "BOTTOMRIGHT")
 end
