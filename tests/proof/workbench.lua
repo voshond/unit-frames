@@ -74,7 +74,7 @@ local function GlobalSettingsMenu()
 	local _, workbench = Helpers.LoadWorkbench()
 	workbench:Open("theme")
 	Helpers.PickNav(workbench, "theme|@auraIcons")
-	return workbench.nav
+	return workbench.list:GetFrame()
 end
 
 -- The whole window on a tab, at its default size.
