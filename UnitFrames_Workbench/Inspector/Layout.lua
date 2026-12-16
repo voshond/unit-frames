@@ -3,8 +3,6 @@ local Schema = UnitFrames.Schema
 local Inspector = wb.Inspector
 
 local INDENT, ROW_GAP = 12, 10
--- Right of a row: its reset button and the gaps around it.
-local RESET_ROOM = 26
 -- Room above the first row, under the rail over the inspector.
 local TOP = 10
 -- How long a revealed control glows.
@@ -31,12 +29,11 @@ function Inspector:Refresh()
 	local target = page.target
 	if not target then return end
 	local resolved = target.resolved()
-	-- The content loses the scroll bar's width while the bar shows. Rows keep
-	-- room for their reset buttons on the right; without them they end a
-	-- padding short, in line with the header over the inspector.
+	-- The content loses the scroll bar's width while the bar shows. Rows end
+	-- a padding short, in line with the header over the inspector.
 	local width = self.scroll:GetContent():GetWidth()
 	self.width = width
-	local right = page.resets and RESET_ROOM or wb.UI:Spacing("md")
+	local right = wb.UI:Spacing("md")
 	local y, hasDetails = TOP, false
 	for _, row in ipairs(page.rows) do
 		local visible = not Hidden(target.schema, resolved, row.path)

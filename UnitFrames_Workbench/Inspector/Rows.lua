@@ -99,7 +99,7 @@ end
 
 function Inspector:AddRow(page, row)
 	if page.resets and row.control and row.opt.type ~= "action" then
-		local reset = wb.UI:IconButton(page.frame, { symbol = "refresh", size = "xs", variant = "ghost",
+		local reset = wb.UI:IconButton(page.frame, { symbol = "refresh", size = "xs", variant = "ghost", inset = false,
 			onClick = function()
 				if not page.target then return end
 				page.target.set(row.path, nil)
@@ -116,6 +116,8 @@ function Inspector:AddRow(page, row)
 			GameTooltip:Show()
 		end)
 		reset:GetFrame():HookScript("OnLeave", function() GameTooltip:Hide() end)
+		-- Over the label it follows, which sits inside the control's frame.
+		reset:GetFrame():SetFrameLevel(row.region:GetFrameLevel() + 10)
 		row.resetButton, row.reset = reset, reset:GetFrame()
 	end
 	page.rows[#page.rows + 1] = row
