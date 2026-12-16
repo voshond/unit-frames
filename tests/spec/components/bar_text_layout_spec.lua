@@ -28,13 +28,35 @@ describe("Centred bar text #textlayout", function()
 		row:Apply({ textLayout = "centred", belowLeft = { enabled = true } })
 		local size = row:GetText("left").resolved.size
 		assert.same({ "LEFT", Host(), "LEFT", 4, (9 + 1) / 2 }, Anchor("left", "LEFT"))
-		assert.same({ "RIGHT", Host(), "RIGHT", -4, (9 + 1) / 2 }, Anchor("left", "RIGHT"))
+		local reserved = row:SharedLineSpace(row.resolved, "left", "right")
+		assert.same({ "RIGHT", Host(), "RIGHT", -4 - reserved, (9 + 1) / 2 }, Anchor("left", "RIGHT"))
 		assert.same({ "LEFT", Host(), "LEFT", 4, -(size + 1) / 2 }, Anchor("belowLeft", "LEFT"))
 
 		row:Apply({ textLayout = "centred", lineGap = 4, belowLeft = { enabled = true, size = 10, offsetY = 2 },
 			left = { size = 14, offsetY = -1 } })
 		assert.same({ "LEFT", Host(), "LEFT", 4, (10 + 4) / 2 - 1 }, Anchor("left", "LEFT"))
 		assert.same({ "LEFT", Host(), "LEFT", 4, -(14 + 4) / 2 + 2 }, Anchor("belowLeft", "LEFT"))
+	end)
+
+	it("keeps the right text's room free of a long left text on the same line", function()
+		row:Apply({})
+		local reserved = row:SharedLineSpace(row.resolved, "left", "right")
+		-- "15600 / 24000" (Units.SAMPLE) plus one character, at the theme's font size.
+		local size = row.resolved.right.size
+		assert.equals(math.ceil((#"15600 / 24000" + 1) * size * 0.56) + 4, reserved)
+		assert.same({ "RIGHT", Host(), "RIGHT", -4 - reserved, 0 }, Anchor("left", "RIGHT"))
+		assert.same({ "RIGHT", Host(), "RIGHT", -4, 0 }, Anchor("right", "RIGHT"), "the value keeps the whole width")
+
+		row:Apply({ right = { size = 20 } })
+		assert.is_true(row:SharedLineSpace(row.resolved, "left", "right") > reserved, "larger text, more room")
+		row:Apply({ right = { format = "health:percent" } })
+		assert.is_true(row:SharedLineSpace(row.resolved, "left", "right") < reserved, "a shorter value, less room")
+		for _, config in ipairs({ { right = { enabled = false } }, { right = { format = "none" } },
+			{ left = { justifyH = "CENTER" } }, { right = { rotation = 90 } } }) do
+			row:Apply(config)
+			assert.equals(0, row:SharedLineSpace(row.resolved, "left", "right"))
+			assert.same({ "RIGHT", Host(), "RIGHT", -4, 0 }, Anchor("left", "RIGHT"))
+		end
 	end)
 
 	it("centres texts outside a block on their own", function()

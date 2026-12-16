@@ -109,7 +109,32 @@ function TextBar:OnApply(cfg)
 		end
 		self:ApplyChild(text, slot.key, cfg)
 	end
+	for _, line in ipairs(TextBar.LINES) do
+		self.texts[line[1]]:SetTrailingSpace(self:SharedLineSpace(cfg, line[1], line[2]))
+	end
 	self:LayoutTextBounds()
+end
+
+-- Slots on one line: the first gives way to the second at its right end.
+TextBar.LINES = { { "left", "right" }, { "belowLeft", "belowRight" } }
+
+-- Average glyph width per point of font size, and the gap between two texts.
+local GLYPH_WIDTH, LINE_GAP = 0.56, 4
+
+--[[
+Room the left text of a line leaves for the right one, so a long name never
+runs under the value: the right text's format shown with the plain sample
+values (never live, possibly secret ones), one character wider for 100%,
+at its font size. Nothing when the two don't share a line.
+]]
+function TextBar:SharedLineSpace(cfg, leftKey, rightKey)
+	local left, right = cfg[leftKey], cfg[rightKey]
+	local sample = ns.Units and ns.Units.SAMPLE
+	if not (sample and left.enabled and right.enabled and right.format ~= "none") then return 0 end
+	if left.justifyH ~= "LEFT" or right.justifyH ~= "RIGHT" or left.rotation ~= 0 or right.rotation ~= 0 then return 0 end
+	local shown = self.texts[rightKey]:GetTemplate().sample(sample):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	if shown == "" then return 0 end
+	return math.ceil((#shown + 1) * right.size * GLYPH_WIDTH) + LINE_GAP
 end
 
 -- The key of the small slot below `key`, if any.

@@ -353,6 +353,13 @@ function Text:SetLeadingSpace(space)
 	self:Layout()
 end
 
+-- Transient room kept free at the right end, for a text sharing the line.
+function Text:SetTrailingSpace(space)
+	if self.trailingSpace == space then return end
+	self.trailingSpace = space
+	self:Layout()
+end
+
 function Text:Layout()
 	local cfg, fs = self.resolved, self.frame
 	if not cfg then return end
@@ -395,7 +402,8 @@ function Text:Layout()
 		elseif vertical == "bottom" then
 			edge, y = "BOTTOM", y + 1
 		end
-		local left, right = cfg.inset + cfg.offsetX + (self.leadingSpace or 0), -cfg.inset + cfg.offsetX
+		local left = cfg.inset + cfg.offsetX + (self.leadingSpace or 0)
+		local right = -cfg.inset + cfg.offsetX - (self.trailingSpace or 0)
 		local layout = self.textLayout
 		if layout and layout.edge == edge and layout.left == left and layout.right == right and layout.y == y then return end
 		fs:ClearAllPoints()
