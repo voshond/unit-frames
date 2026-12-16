@@ -79,7 +79,11 @@ UnitFrame.CASTBAR_PLACEMENTS = {
 	{ "bottom", "Extra row at the bottom" },
 	{ "health", "Over the health bar" },
 	{ "portrait", "Replace portrait while casting" },
+	{ "below", "Below the frame" },
 }
+
+-- Between the frame and a castbar placed below it.
+UnitFrame.CASTBAR_GAP = 2
 
 UnitFrame.POINT_BAR_POSITIONS = {
 	{ "top", "Extra row at the top" },
@@ -698,8 +702,11 @@ function UnitFrame:Layout()
 		if pending then pending:Layout(self.layoutContext, row.component.enabled) end
 	end
 
-	if self.partsByKey.auras then
-		self.partsByKey.auras:Layout(layout.width, layout.height)
+	local auras = self.partsByKey.auras
+	if auras then
+		local below = layout.castbarPlacement == "below"
+		auras:SetBottomClearance(below and self.resolved.castbar.height + UnitFrame.CASTBAR_GAP or nil)
+		auras:Layout(layout.width, layout.height)
 	end
 	for _, part in ipairs(self.parts) do
 		if part.def.stack then part.component:Layout(self.layoutContext) end
@@ -831,6 +838,13 @@ function UnitFrame:LayoutCastbar(layout)
 		host = portrait:GetFrame()
 		hostLevel = (portrait.model or portrait.viewport or host):GetFrameLevel()
 		onCoverChanged = function(alpha) portrait:SetCoverAlpha(alpha) end
+	elseif placement == "below" then
+		-- Outside the frame's border: the frame keeps its size.
+		width, height = layout.width, self.resolved.castbar.height
+		castbar:ClearAllPoints()
+		castbar:SetPoint("TOPLEFT", self.frame, "BOTTOMLEFT", 0, -UnitFrame.CASTBAR_GAP)
+		castbar:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", 0, -UnitFrame.CASTBAR_GAP)
+		castbar:GetFrame():SetHeight(height)
 	end
 
 	castbar:SetPortraitPlacement(placement == "portrait")

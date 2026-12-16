@@ -316,6 +316,9 @@ the first 1–4 visible rows from the top. Disabled rows are skipped; a castbar
 in its own top/bottom row counts, while one over health does not. The span
 stops at the last available row. Rows below the portrait use the full frame
 width. **Width = 0** keeps the portrait square using the height of the rows
+**Below the frame** hangs the castbar outside the frame's border, as wide as
+the frame, so the frame keeps its size; auras placed at the bottom move
+down under it.
 it spans; a fixed width is also supported on either side. In a wide or tall
 portrait, 2D portraits and class icons keep their proportions: the artwork
 fills the portrait and is trimmed evenly at the edges instead of stretched.

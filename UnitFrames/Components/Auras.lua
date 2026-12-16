@@ -415,6 +415,12 @@ function Auras:StackDepth(group)
 	return group.gap + outward + lines * across + (lines - 1) * spacing
 end
 
+-- Room the host keeps under its bottom edge (a castbar below the frame):
+-- groups on the bottom side start under it from the next Layout.
+function Auras:SetBottomClearance(clearance)
+	self.bottomClearance = clearance
+end
+
 -- Only the container's anchor refers to our ordinary host. We never read
 -- secret sizes, install OnSizeChanged on it, or anchor another frame to it.
 function Auras:Layout(width, height)
@@ -443,6 +449,7 @@ function Auras:PlaceContainer(container, kind, outerKind, firstKind)
 	local vertical = VerticalSide(group)
 	local gap = group.gap
 	if kind == outerKind then gap = gap + self:StackDepth(self.resolved[OtherKind(kind)]) end
+	if side == "bottom" then gap = gap + (self.bottomClearance or 0) end
 	local reverse = group.growth == "reverse"
 	local align = group.alignment
 	local x, y = group.offsetX, group.offsetY
