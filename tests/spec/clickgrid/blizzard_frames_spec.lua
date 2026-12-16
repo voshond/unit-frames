@@ -87,7 +87,7 @@ describe("ClickGrid Blizzard group frame visibility", function()
 		wb:OpenDestination(result)
 		assert.equals("@layout", wb.state.section)
 		for _, row in ipairs(wb.inspector.page.rows) do
-			if row.path == result.path then row.control.opts.onChange(true); break end
+			if row.path == result.path then Helpers.Change(row.control, true); break end
 		end
 		assert.is_true(CG.Config:Resolved().panel.hideBlizzardFrames)
 		for _, frame in ipairs(frames) do assert.is_true(frame:IsRolesetFiltered()) end

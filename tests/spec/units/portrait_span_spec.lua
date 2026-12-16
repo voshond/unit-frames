@@ -154,7 +154,7 @@ describe("Portrait row span Workbench setting", function()
 			assert.is_not_nil(control)
 			wb.styleTarget.set("portrait.enabled", true)
 			if unit == "pet" then wb.styleTarget.set("health.enabled", true) end
-			control.opts.onChange(1)
+			Helpers.Change(control, 1)
 			assert.equals(1, ns.Config:GetUnitConfig(unit).portrait.rowSpan)
 			local live, preview = ns.Units.frames[unit].uf, wb.handle.parts.uf
 			assert.equals(preview.resolved.health.height, preview:GetPart("portrait"):GetFrame():GetHeight())

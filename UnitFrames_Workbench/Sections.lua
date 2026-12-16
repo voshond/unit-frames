@@ -1,6 +1,6 @@
 local _, wb = ...
 local UF = UnitFrames
-local Workbench, W, Schema = wb.Workbench, UF.Widgets, UF.Schema
+local Workbench, Schema = wb.Workbench, UF.Schema
 
 -- Schema navigation and inspector targets; pages outlive preview sessions.
 local DATA_SECTION = "@data"
@@ -41,7 +41,6 @@ function Workbench:FillSections()
 	self.frameReset:Hide()
 	self.detailsCheck:Hide()
 	self.contextLinks:Hide()
-	self.inspector:SetPoint("TOPLEFT", 0, -156)
 	self.scopeLabel:SetText("Developer tools — preview only")
 	local items = {}
 	local excluded, pages = {}, {}
@@ -79,14 +78,13 @@ function Workbench:FillSections()
 			end
 		end
 	end
-	self.sectionList:SetItems(items)
-	self.sectionList:Select(first)
 	self.inspector:SetShown(first ~= nil)
 	self:FillList()
 	if first then
 		self:SelectSection(first)
 	else
 		self.sectionTitle:SetText("")
+		self:LayoutSettingsHeader()
 	end
 end
 
@@ -118,10 +116,11 @@ function Workbench:SelectSection(id)
 		end
 	end
 	self.sectionTitle:SetText(title or "")
+	self:LayoutSettingsHeader()
 end
 
 function Workbench:StyleTarget(handle, state)
-	return W.Inspector.TableTarget(handle.schema, function() return state.config end, function()
+	return wb.Inspector.TableTarget(handle.schema, function() return state.config end, function()
 		handle:Apply(state.config)
 		self:UpdateData()
 	end, function() return handle:Resolved() end)

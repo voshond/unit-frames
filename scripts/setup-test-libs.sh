@@ -4,7 +4,11 @@
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-for destination in "$repo_dir/UnitFrames/Libs" "$repo_dir/UnitFrames_Media/Libs"; do
+# FramesUI's commit on github.com/voshond/frames-ui-lib (fetch-libs.sh FRAMES_UI_REF).
+frames_ui_commit=ec70d7555de6b6cca47fe8298c0f805dd2807d82
+library_folders=(UnitFrames/Libs UnitFrames_Media/Libs UnitFrames_Workbench/Libs UnitFrames_ClickGrid/Libs)
+for folder in "${library_folders[@]}"; do
+	destination="$repo_dir/$folder"
 	if [[ -e "$destination" || -L "$destination" ]]; then
 		echo "Already exists: $destination. Use a fresh checkout; existing libraries are not replaced." >&2
 		exit 1
@@ -27,6 +31,7 @@ fetch_tree() {
 fetch_tree WoWUIDev/Ace3 ac3d1225037e0dc74e025a72342c0f7824aae147 "$test_libs_tmp/ace3"
 fetch_tree oUF-wow/oUF c5ff6e4a09bfaf2186e205777e0fab964b5cddc1 "$test_libs_tmp/oUF"
 fetch_tree p3lim-wow/LibEditMode b4816be444fec1160eac31d9a841f74636898acc "$test_libs_tmp/LibEditMode"
+fetch_tree voshond/frames-ui-lib "$frames_ui_commit" "$test_libs_tmp/frames-ui-lib"
 fetch_tree tekkub/libdatabroker-1-1 1a63ede0248c11aa1ee415187c1f9c9489ce3e02 "$test_libs_tmp/LibDataBroker-1.1"
 rm -f -- "$test_libs_tmp/LibDataBroker-1.1/README.textile"
 rm -f -- "$test_libs_tmp/oUF/oUF.toc" "$test_libs_tmp/LibEditMode/LibEditMode.toc"
@@ -61,7 +66,9 @@ CHECKSUMS
 )
 
 # Stage everything first, so failed downloads leave the checkout alone.
-mkdir -p "$test_libs_tmp/core" "$test_libs_tmp/media"
+mkdir -p "$test_libs_tmp/core" "$test_libs_tmp/media" "$test_libs_tmp/framesui"
+cp -a "$test_libs_tmp/frames-ui-lib/FramesUI" "$test_libs_tmp/framesui/"
+rm -f -- "$test_libs_tmp/framesui/FramesUI/files.txt"
 for library in LibStub CallbackHandler-1.0 AceDB-3.0; do
 	cp -a "$test_libs_tmp/ace3/$library" "$test_libs_tmp/core/"
 done
@@ -73,4 +80,6 @@ for library in LibStub CallbackHandler-1.0 LibSharedMedia-3.0; do
 done
 mv "$test_libs_tmp/core" "$repo_dir/UnitFrames/Libs"
 mv "$test_libs_tmp/media" "$repo_dir/UnitFrames_Media/Libs"
+cp -a "$test_libs_tmp/framesui" "$repo_dir/UnitFrames_Workbench/Libs"
+mv "$test_libs_tmp/framesui" "$repo_dir/UnitFrames_ClickGrid/Libs"
 echo 'Pinned test libraries installed. Existing game addons were not touched.'

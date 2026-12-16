@@ -83,7 +83,7 @@ describe("Blizzard player buff and debuff visibility", function()
 		assert.equals("@auras", result.pageId)
 		wb:OpenDestination(result)
 		for _, row in ipairs(wb.inspector.page.rows) do
-			if row.path == result.path then row.control.opts.onChange(true); break end
+			if row.path == result.path then Helpers.Change(row.control, true); break end
 		end
 		assert.is_true(ns.Config:UnitStore("player"):Resolved().blizzardAuras.hideDebuffs)
 		assert.is_true(frames.hideDebuffs:IsRolesetFiltered())

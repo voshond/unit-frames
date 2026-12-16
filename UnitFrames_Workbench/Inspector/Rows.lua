@@ -1,7 +1,7 @@
-local _, ns = ...
-local Skin, Schema, Util = ns.Skin, ns.Schema, ns.Util
-local W = ns.Widgets
-local Inspector = W.Inspector
+local _, wb = ...
+local UF = UnitFrames
+local Schema, Util = UF.Schema, UF.Util
+local Inspector = wb.Inspector
 
 function Inspector:BuildPage(target, groupPath)
 	local page = {
@@ -46,10 +46,9 @@ function Inspector:BuildPage(target, groupPath)
 end
 
 function Inspector:AddHeader(page, opt, path, depth)
-	local header = Skin.FontString(page.frame, "header")
-	header:SetJustifyH("LEFT")
-	header:SetText(opt.label or opt.key)
-	self:AddRow(page, { opt = opt, path = path, depth = depth, region = header, height = 18, isHeader = true })
+	local header = wb.UI:Heading(page.frame, { level = 3, color = "category", text = opt.label or opt.key })
+	self:AddRow(page, { opt = opt, path = path, depth = depth, region = header:GetFrame(), widget = header,
+		height = 18, isHeader = true })
 end
 
 function Inspector:AddControl(page, opt, path, depth)
@@ -58,31 +57,24 @@ function Inspector:AddControl(page, opt, path, depth)
 		height = control:GetHeight() })
 	if page.selection and page.selection.sources and opt.type ~= "action" then
 		local row = page.rows[#page.rows]
-		local source = Skin.FontString(row.region)
-		source:SetPoint("TOPLEFT", row.region, "BOTTOMLEFT", 0, -2)
-		source:SetPoint("TOPRIGHT", row.region, "BOTTOMRIGHT", 0, -2)
-		source:SetJustifyH("LEFT")
-		source:SetTextColor(unpack(Skin.colors.textDim))
+		local source = wb.UI:Text(row.region, { style = "small" })
+		source:SetPoint("TOPLEFT", row.region, "BOTTOMLEFT", 0, -4)
+		source:SetPoint("TOPRIGHT", row.region, "BOTTOMRIGHT", 0, -4)
 		row.source, row.height = source, row.height + 18
 		if opt.inherit then
-			local link = W.Button:New(row.region, { text = "Edit shared default", onClick = function()
-				if page.target and self.onInherited then self.onInherited(opt.inherit) end
-			end })
-			link:SetPoint("TOPRIGHT", row.region, "BOTTOMRIGHT", 0, -2)
-			link:SetWidth(120)
-			link:GetFrame():SetHeight(16)
+			local link = wb.UI:Button(row.region, { text = "Edit shared default", size = "xs", variant = "ghost",
+				onClick = function()
+					if page.target and self.onInherited then self.onInherited(opt.inherit) end
+				end })
+			link:SetPoint("TOPRIGHT", row.region, "BOTTOMRIGHT", 0, 0)
 			row.sourceLink = link
-			source:SetPoint("TOPRIGHT", row.region, "BOTTOMRIGHT", -124, -2)
+			source:SetPoint("TOPRIGHT", link:GetFrame(), "TOPLEFT", -4, -4)
 		end
 	end
 	if opt.hint then
-		local hint = Skin.FontString(page.frame)
-		hint:SetJustifyH("LEFT")
-		hint:SetWordWrap(true)
-		hint:SetTextColor(unpack(Skin.colors.textDim))
-		hint:SetText(opt.hint)
-		hint:SetHeight(36)
-		self:AddRow(page, { opt = opt, path = path, depth = depth, region = hint, height = 36, isHint = true })
+		local hint = wb.UI:Paragraph(page.frame, { text = opt.hint })
+		self:AddRow(page, { opt = opt, path = path, depth = depth, region = hint:GetFrame(), widget = hint,
+			height = 36, isHint = true })
 	end
 end
 
@@ -106,26 +98,24 @@ end
 
 function Inspector:AddRow(page, row)
 	if row.control and row.opt.type ~= "action" then
-		local reset = CreateFrame("Button", nil, page.frame)
-		reset:SetSize(14, 14)
-		reset:SetNormalTexture([[Interface\Buttons\UI-RefreshButton]])
-		reset:SetScript("OnClick", function()
-			if not page.target then return end
-			page.target.set(row.path, nil)
-			self:Refresh()
-		end)
-		ns.Widget.AttachTooltip(reset, "Use inherited/default value", "Restore the effective inherited or default value.")
-		reset:SetScript("OnEnter", function()
+		local reset = wb.UI:IconButton(page.frame, { symbol = "refresh", size = "xs", variant = "ghost",
+			onClick = function()
+				if not page.target then return end
+				page.target.set(row.path, nil)
+				self:Refresh()
+			end })
+		reset:GetFrame():HookScript("OnEnter", function(frame)
 			if not page.target then return end
 			local source, value
 			if page.target.source then source, value = page.target.source(row.path, true) end
 			local label = type(value) == "table" and "configured colour" or tostring(value)
-			GameTooltip:SetOwner(reset, "ANCHOR_RIGHT")
+			GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
 			GameTooltip:SetText("Use inherited/default value", 1, 1, 1)
 			GameTooltip:AddLine((source or "Built-in default") .. ": " .. label, nil, nil, nil, true)
 			GameTooltip:Show()
 		end)
-		row.reset = reset
+		reset:GetFrame():HookScript("OnLeave", function() GameTooltip:Hide() end)
+		row.resetButton, row.reset = reset, reset:GetFrame()
 	end
 	page.rows[#page.rows + 1] = row
 end

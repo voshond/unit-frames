@@ -85,20 +85,9 @@ Timers\Config.lua
 
 Widgets\Skin.lua
 Widgets\Widget.lua
-Widgets\Window.lua
 Widgets\Button.lua
 Widgets\Checkbox.lua
-Widgets\Slider.lua
-Widgets\EditBox.lua
-Widgets\Dropdown.lua
-Widgets\ColorSwatch.lua
 Widgets\ActionSlot.lua
-Widgets\ScrollList.lua
-Widgets\ScrollPanel.lua
-Widgets\Inspector.lua
-Widgets\InspectorRows.lua
-Widgets\InspectorControls.lua
-Widgets\InspectorLayout.lua
 
 Units\Rows.lua
 Units\Definitions.lua

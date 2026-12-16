@@ -9,7 +9,13 @@
 ## LoadOnDemand: 1
 ## SavedVariables: UnitFramesWorkbenchDB
 
+Libs\FramesUI\lib.xml
+Window.lua
 Workbench.lua
+Inspector\Inspector.lua
+Inspector\Rows.lua
+Inspector\Controls.lua
+Inspector\Layout.lua
 Presentation.lua
 Pages.lua
 Catalogue.lua

@@ -60,6 +60,48 @@ function Helpers.LoadWorkbench(build)
 	return ns, ns.Workbench
 end
 
+-- Changes an inspector control as the user does: FramesUI widgets call
+-- onChange(widget, value) (a field submits), UnitFrames widgets onChange(value).
+function Helpers.Change(control, value)
+	local opts = control.opts
+	if not control.context then return opts.onChange(value) end
+	if opts.onSubmit then return opts.onSubmit(control, value) end
+	return opts.onChange(control, value)
+end
+
+-- A Select's options as { value, label } pairs.
+function Helpers.Values(select)
+	local values = {}
+	for _, option in ipairs(select.options) do values[#values + 1] = { option.value, option.label } end
+	return values
+end
+
+-- A client layout pass down a frame tree, parents first: each frame takes the
+-- size its anchors give it, then runs OnSizeChanged. The mock's GetWidth and
+-- GetHeight report SetSize only, and it never runs OnSizeChanged for anchors.
+function Helpers.LayoutPass(frame)
+	local state = rawget(frame, "__state")
+	if state and frame.GetRect and frame:GetNumPoints() > 1 then
+		local _, _, width, height = frame:GetRect()
+		if width and height then state.width, state.height = width, height end
+	end
+	local run = frame.GetScript and frame:GetScript("OnSizeChanged")
+	if run then run(frame, frame:GetWidth(), frame:GetHeight()) end
+	if not frame.GetChildren then return end
+	for _, child in ipairs({ frame:GetChildren() }) do Helpers.LayoutPass(child) end
+end
+
+-- Clicks the Workbench nav row with this id, as the user does.
+function Helpers.PickNav(workbench, id)
+	for _, item in ipairs(workbench.list.items) do
+		if item.id == id then
+			workbench.list:Pick(item)
+			return item
+		end
+	end
+	error("no nav row " .. tostring(id))
+end
+
 -- Core (initialized, frames spawned) + Getting started, loaded the way
 -- UF:OpenOnboarding loads it. saved: the UnitFramesDB found at load.
 -- Returns core ns, the guide and its private namespace.

@@ -70,25 +70,24 @@ local function GroupTools(leader, open)
 	end
 end
 
--- The mock's ScrollBox view creates no rows, so the sidebar's items are laid
--- out here through the list's own row code.
 local function GlobalSettingsMenu()
 	local _, workbench = Helpers.LoadWorkbench()
 	workbench:Open("theme")
-	workbench.list:Select("theme|@auraIcons", true)
-	local list = workbench.list
-	local menu = CreateFrame("Frame", nil, UIParent)
-	menu:SetPoint("TOPLEFT")
-	menu:SetSize(list:GetFrame():GetWidth(), #list.items * list.rowHeight)
-	for index, item in ipairs(list.items) do
-		local row = CreateFrame("Button", nil, menu)
-		row:SetPoint("TOPLEFT", 0, -(index - 1) * list.rowHeight)
-		row:SetPoint("TOPRIGHT", 0, -(index - 1) * list.rowHeight)
-		row:SetHeight(list.rowHeight)
-		row.text = false
-		list:InitRow(row, item)
+	Helpers.PickNav(workbench, "theme|@auraIcons")
+	return workbench.list:GetFrame()
+end
+
+-- The whole window on a tab, at its default size.
+local function Window(tab)
+	return function()
+		local _, workbench = Helpers.LoadWorkbench()
+		-- FramesUI tweens colours; the proof has no frames to tick them.
+		LibStub("FramesUI-1.0").motion = false
+		workbench:Open("unit.player")
+		if tab ~= "frames" then workbench.tabs:Pick(tab) end
+		Helpers.LayoutPass(workbench.window:GetFrame())
+		return workbench.window:GetFrame()
 	end
-	return menu
 end
 
 local function GlobalAuraIcons(configure)
@@ -96,7 +95,7 @@ local function GlobalAuraIcons(configure)
 		local ns, workbench = Helpers.LoadWorkbench()
 		if configure then configure(ns) end
 		workbench:Open("theme")
-		workbench.list:Select("theme|@auraIcons", true)
+		Helpers.PickNav(workbench, "theme|@auraIcons")
 		return workbench.handle.frame
 	end
 end
@@ -123,6 +122,9 @@ end
 
 return {
 	{ name = "workbench-pet-hidden", build = HiddenPetLayout },
+	{ name = "workbench-window", build = Window("frames") },
+	{ name = "workbench-window-developer", build = Window("developer") },
+	{ name = "workbench-window-profiles", build = Window("profiles") },
 	{ name = "workbench-global-settings-menu", build = GlobalSettingsMenu },
 	{ name = "workbench-global-aura-icons", build = GlobalAuraIcons() },
 	{ name = "workbench-global-aura-icons-changed", build = GlobalAuraIcons(LargeSharedDebuffs) },

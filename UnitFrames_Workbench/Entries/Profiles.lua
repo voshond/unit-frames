@@ -1,6 +1,6 @@
 local _, wb = ...
 local UF = UnitFrames
-local Workbench, W, Skin = wb.Workbench, UF.Widgets, UF.Skin
+local Workbench = wb.Workbench
 local Profiles = UF.Profiles
 
 --[[
@@ -140,30 +140,28 @@ local function Summary(dropped)
 end
 
 local function CreateStage(stage)
+	local UI = wb.UI
 	local handle = { schema = {}, buttons = {} }
 	local frame = CreateFrame("Frame", nil, stage)
 	handle.frame = frame
 
-	local note = Skin.FontString(frame)
+	local note = UI:Paragraph(frame, {})
 	note:SetPoint("TOPLEFT")
 	note:SetPoint("TOPRIGHT")
-	note:SetHeight(44)
-	note:SetJustifyH("LEFT")
-	note:SetJustifyV("TOP")
-	note:SetWordWrap(true)
 	handle.note = note
 
 	local row = CreateFrame("Frame", nil, frame)
-	row:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -6)
-	row:SetPoint("TOPRIGHT", note, "BOTTOMRIGHT", 0, -6)
-	row:SetHeight(22)
+	row:SetPoint("TOPLEFT", note:GetFrame(), "BOTTOMLEFT", 0, -10)
+	row:SetPoint("TOPRIGHT", note:GetFrame(), "BOTTOMRIGHT", 0, -10)
+	row:SetHeight(28)
 	local previous
 	local function AddButton(parent, text, tooltip, onClick)
-		local button = W.Button:New(parent, { text = text, tooltip = tooltip, onClick = onClick })
+		local button = UI:Button(parent, { text = text, size = "sm", tooltip = tooltip and text, tooltipText = tooltip,
+			onClick = onClick })
 		if previous and previous:GetParent() == parent then
-			button:SetPoint("TOPLEFT", previous, "TOPRIGHT", 6, 0)
+			button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
 		else
-			button:SetPoint("TOPLEFT", parent, "TOPLEFT")
+			button:SetPoint("LEFT", parent, "LEFT")
 		end
 		previous = button:GetFrame()
 		handle.buttons[#handle.buttons + 1] = button
@@ -181,68 +179,54 @@ local function CreateStage(stage)
 			.. " of the active profile in the box below, ready to copy.", function() handle:Export(key) end)
 		button:SetEnabled(Profiles:IsSupported())
 	end
-	local positionsCheck = W.Checkbox:New(row, { label = "Include frame positions",
-		tooltip = "Exported strings also hold the position of every frame in the current Edit Mode layout."
+	local positionsCheck = UI:Toggle(row, { label = "Include frame positions", value = includePositions,
+		tooltip = "Include frame positions",
+		tooltipText = "Exported strings also hold the position of every frame in the current Edit Mode layout."
 			.. " Importing such a string moves the frames in your current layout.",
-		onChange = function(value) includePositions = value end })
-	positionsCheck:SetWidth(160)
-	positionsCheck:SetPoint("TOPLEFT", previous, "TOPRIGHT", 10, -1)
-	positionsCheck:SetValue(includePositions)
+		onChange = function(_, value) includePositions = value end })
+	positionsCheck:SetPoint("LEFT", previous, "RIGHT", 16, 0)
 	handle.positionsCheck = positionsCheck
 
-	-- The string box: Blizzard's multi-line scrolling edit box.
-	local panel = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-	Skin.ApplyPanel(panel, "button")
-	panel:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -6)
-	-- Room below for the name box, the buttons and a two-line message.
-	panel:SetPoint("BOTTOMRIGHT", 0, 108)
-	local box = CreateFrame("Frame", nil, panel, "ScrollingEditBoxTemplate")
-	box:SetPoint("TOPLEFT", 6, -6)
-	box:SetPoint("BOTTOMRIGHT", -20, 6)
-	local bar = CreateFrame("EventFrame", nil, panel, "MinimalScrollBar")
-	bar:SetPoint("TOPLEFT", box, "TOPRIGHT", 4, 0)
-	bar:SetPoint("BOTTOMLEFT", box, "BOTTOMRIGHT", 4, 0)
-	ScrollUtil.RegisterScrollBoxWithScrollBar(box:GetScrollBox(), bar)
+	-- Room below for the name field, the buttons and a two-line message.
+	local box = UI:TextBox(frame, { label = "Profile string", placeholder = "Paste a UnitFrames string to import it" })
+	box:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -10)
+	box:SetPoint("BOTTOMRIGHT", 0, 150)
 	handle.box = box
 
-	local nameBox = W.EditBox:New(frame, { label = "Import as a new profile (empty: replace the active profile)",
-		tooltip = "Name for a new profile to import a style string into. It starts with the current frame positions,"
-			.. " or the string's positions when it has them." })
-	nameBox:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -6)
-	nameBox:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, -6)
-	nameBox:SetValue("")
+	local nameBox = UI:Input(frame, { label = "Import as a new profile",
+		description = "Leave it empty to replace the active profile. A new profile starts with the current frame"
+			.. " positions, or the string's positions when it has them." })
+	nameBox:SetPoint("TOPLEFT", box:GetFrame(), "BOTTOMLEFT", 0, -10)
+	nameBox:SetPoint("TOPRIGHT", box:GetFrame(), "BOTTOMRIGHT", 0, -10)
 	handle.nameBox = nameBox
 	handle.buttons[#handle.buttons + 1] = nameBox
 
 	local actions = CreateFrame("Frame", nil, frame)
-	actions:SetPoint("TOPLEFT", nameBox:GetFrame(), "BOTTOMLEFT", 0, -6)
-	actions:SetPoint("TOPRIGHT", nameBox:GetFrame(), "BOTTOMRIGHT", 0, -6)
-	actions:SetHeight(22)
+	actions:SetPoint("TOPLEFT", nameBox:GetFrame(), "BOTTOMLEFT", 0, -10)
+	actions:SetPoint("TOPRIGHT", nameBox:GetFrame(), "BOTTOMRIGHT", 0, -10)
+	actions:SetHeight(28)
 	AddButton(actions, "Import", "Import the string in the box. Nothing changes when it is damaged or not a"
 		.. " UnitFrames string; unknown settings are skipped.", function() handle:Import() end)
 		:SetEnabled(Profiles:IsSupported())
 	AddButton(actions, "Select all", "Select the whole string to copy it (Ctrl+C).", function()
 		box:SetFocus()
-		box:GetEditBox():HighlightText()
+		box.edit:HighlightText()
 	end)
 	AddButton(actions, "Clear", nil, function()
-		box:ClearText()
+		box:SetText("")
 		handle:SetMessage("")
 	end)
 
-	local message = Skin.FontString(frame)
-	message:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -6)
-	message:SetPoint("TOPRIGHT", actions, "BOTTOMRIGHT", 0, -6)
-	message:SetHeight(28)
-	message:SetJustifyH("LEFT")
-	message:SetJustifyV("TOP")
-	message:SetWordWrap(true)
+	local message = UI:Paragraph(frame, {})
+	message:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -8)
+	message:SetPoint("TOPRIGHT", actions, "BOTTOMRIGHT", 0, -8)
 	handle.message = message
 
+	-- Failures show in red under the string box and in the message line.
 	function handle:SetMessage(text, failed)
-		local color = failed and Skin.colors.warning or Skin.colors.text
-		message:SetTextColor(color[1], color[2], color[3])
+		message:SetColor(failed and "danger" or "text")
 		message:SetText(text or "")
+		box:SetError(failed and text or nil)
 	end
 
 	function handle:Export(kind)
@@ -250,21 +234,21 @@ local function CreateStage(stage)
 		if not text then return self:SetMessage(reason, true) end
 		box:SetText(text)
 		box:SetFocus()
-		box:GetEditBox():HighlightText()
+		box.edit:HighlightText()
 		self:SetMessage("Press Ctrl+C to copy the " .. Profiles.kinds[kind].label .. " string.")
 	end
 
 	function handle:Import()
-		local ok, result, label = Profiles:Import(box:GetInputText(), self.nameBox:GetValue())
+		local ok, result, label = Profiles:Import(box:GetText(), self.nameBox:GetText())
 		if not ok then return self:SetMessage(result, true) end
-		self.nameBox:SetValue("")
+		self.nameBox:SetText("")
 		self:SetMessage("Imported " .. label .. " into " .. Profiles:GetCurrent() .. "." .. Summary(result))
 		self:Apply()
 	end
 
 	function handle:Apply()
 		if not Profiles:IsSupported() then
-			note:SetText(NOTE .. "\n|cffff5a4dThis client has no C_EncodingUtil: strings are unavailable.|r")
+			note:SetText(NOTE .. "\n\nThis client has no C_EncodingUtil: strings are unavailable.")
 		else
 			note:SetText(NOTE)
 		end
@@ -276,6 +260,9 @@ local function CreateStage(stage)
 		for _, button in ipairs(self.buttons) do button:Release() end
 		positionsCheck:Release()
 		box:ClearFocus()
+		box:Release()
+		note:Release()
+		message:Release()
 		frame:Hide()
 	end
 
