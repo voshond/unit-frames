@@ -62,7 +62,7 @@ describe("Pending DoT damage on health bars #dots", function()
 		assert.is_true(target:IsElementEnabled("UF_PendingDamage"))
 		assert.is_nil(rawget(player, "UF_PendingDamage"))
 		assert.equals(Pending("target"), target.Health.ufHealthHooks.pending)
-		assert.is_nil(rawget(player.Health, "PostUpdate"))
+		assert.is_nil(player.Health.ufHealthHooks.pending)
 
 		Set("target", "enabled", false)
 		assert.is_nil(rawget(target, "UF_PendingDamage"))

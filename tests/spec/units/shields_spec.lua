@@ -199,12 +199,14 @@ describe("Health shields #shields", function()
 			return {
 				SetDamageAbsorbClampMode = function(self, mode) self.mode = mode end,
 				SetMaximumHealthMode = function(self, mode) self.maximumMode = mode end,
+				SetIncomingHealClampMode = function() end,
+				SetIncomingHealOverflowPercent = function() end,
 				ResetPredictedValues = function() end,
 				GetMaximumHealth = function(self)
 					return Secret(sample.max + (self.maximumMode == Enum.UnitMaximumHealthMode.WithAbsorbs and sample.absorb or 0))
 				end,
 				GetCurrentHealth = function() return Secret(sample.health) end,
-				GetIncomingHeals = function() return Secret(sample.heal) end,
+				GetIncomingHeals = function() return Secret(sample.heal), Secret(0), Secret(sample.heal), Secret(false) end,
 				GetHealAbsorbs = function() return Secret(0) end,
 				GetDamageAbsorbs = function(self)
 					local limit = self.mode == Enum.UnitDamageAbsorbClampMode.MaximumHealth
