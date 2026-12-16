@@ -69,6 +69,7 @@ describe("ClickGrid group tools", function()
 		local tools = Hide()
 		assert.is_false(tools.drawer:IsShown())
 		assert.equals("through", tools.tab.widget.box.opts.corners.bl)
+		assert.is_false(tools.tab.widget.box.lightShown)
 		assert.is_true(tools.tab:IsProtected())
 		Mock.inCombat = true
 		Click(tools)
@@ -77,6 +78,8 @@ describe("ClickGrid group tools", function()
 		assert.equals(tools.drawer, select(2, tools.tab:GetPoint(1)))
 		-- Open, the tab joins the drawer's right wall with a chamfer.
 		assert.equals("joinChamfer", tools.tab.widget.box.opts.corners.bl)
+		-- and lights up inside its walls as a chosen tab does.
+		assert.is_true(tools.tab.widget.box.lightShown)
 		-- The gold ribbon chevron points back in, and brightens under the mouse.
 		local symbols = LibStub("FramesUI-1.0").Atlas.symbols
 		local left = symbols.finishes.gold.ribbon_chevron_left[1] * symbols.cell / symbols.width
@@ -88,6 +91,7 @@ describe("ClickGrid group tools", function()
 		Click(tools)
 		assert.is_false(tools.drawer:IsShown())
 		assert.is_false(CG.Config.db.char.groupToolsOpen)
+		assert.is_false(tools.tab.widget.box.lightShown)
 		Mock.inCombat = false
 	end)
 
