@@ -2,11 +2,10 @@ local _, wb = ...
 local UF = UnitFrames
 local Workbench, Skin = wb.Workbench, UF.Skin
 
-local TextHeight = LibStub("FramesUI-1.0").Widget.TextHeight
-
 local GAP = 8
 
 -- The three columns, split by rails the user drags; the preview takes the rest.
+-- Panes have no padding, so scroll bars sit on the rails; content pads itself.
 local PANES = {
 	{ key = "nav", size = 240, min = 180, max = 360 },
 	{ key = "settings", size = 440, min = 360, max = 720 },
@@ -30,7 +29,8 @@ function Workbench:Build()
 	self:BuildSearch()
 
 	-- Under the header, its rails meeting the header rail and the walls.
-	self.split = UI:SplitPanel(panel:GetFrame(), { border = false, padding = "md", panes = PANES,
+	local pad = UI:Spacing("md")
+	self.split = UI:SplitPanel(panel:GetFrame(), { border = false, padding = 0, panes = PANES,
 		onResize = function(_, sizes) db.window.split = sizes end })
 	self.split:SetPoint("TOPLEFT", panel:GetFrame(), "TOPLEFT", 0, -panel.headerHeight)
 	self.split:SetPoint("BOTTOMRIGHT", panel:GetFrame(), "BOTTOMRIGHT", 0, 0)
@@ -45,8 +45,8 @@ function Workbench:Build()
 		tooltip = "Getting started",
 		tooltipText = "Pick a preset look, try the most important options and find your way around. Your current style stays in its profile.",
 		onClick = function() UF:OpenOnboarding() end })
-	self.gettingStarted:SetPoint("BOTTOMLEFT")
-	self.gettingStarted:SetPoint("BOTTOMRIGHT")
+	self.gettingStarted:SetPoint("BOTTOMLEFT", pad, pad)
+	self.gettingStarted:SetPoint("BOTTOMRIGHT", -pad, pad)
 	self.profileLabel = UI:Text(nav, { style = "muted" })
 	self.profileLabel:SetPoint("BOTTOMLEFT", self.gettingStarted:GetFrame(), "TOPLEFT", 0, GAP)
 	self.profileLabel:SetPoint("BOTTOMRIGHT", self.gettingStarted:GetFrame(), "TOPRIGHT", 0, GAP)
@@ -59,10 +59,15 @@ function Workbench:Build()
 		end,
 	})
 	self.list:SetPoint("TOPLEFT")
-	self.list:SetPoint("BOTTOMRIGHT", self.profileLabel:GetFrame(), "TOPRIGHT", 0, GAP)
+	self.list:SetPoint("RIGHT")
+	self.list:SetPoint("BOTTOM", self.profileLabel:GetFrame(), "TOP", 0, GAP)
 
 	-- 2: settings of the selected section: a header stack over the inspector.
-	local settings = self.split:GetPane("settings")
+	local settingsPane = self.split:GetPane("settings")
+	local settings = CreateFrame("Frame", nil, settingsPane)
+	settings:SetPoint("TOPLEFT", pad, -pad)
+	settings:SetPoint("BOTTOMRIGHT", -pad, 0)
+	settings:SetScript("OnSizeChanged", function() self:LayoutSettingsHeader() end)
 	self.settingsPane = settings
 	self.previewToggle = UI:Button(settings, { text = "Hide preview", size = "sm", onClick = function()
 		db.stage.preview = not self.split:IsPaneShown("preview")
@@ -93,7 +98,9 @@ function Workbench:Build()
 			if link then self:OpenDestination(link.record) end
 		end })
 	self.contextLinks:Hide()
+	-- Flush with the pane's right and bottom: its bar sits on the rail.
 	self.inspector = wb.Inspector:New(settings)
+	self.inspectorBottom = settingsPane
 	self.inspector.onDetailsChanged = function(available, expanded)
 		self.detailsCheck:SetValue(expanded)
 		self.detailsCheck:SetShown(available and not self.prerequisiteDestination)
@@ -104,11 +111,13 @@ function Workbench:Build()
 		local destination = model and model.owners["style|" .. path]
 		if destination then self:OpenDestination(destination) end
 	end
-	self.inspector:SetPoint("BOTTOMRIGHT")
 
 	-- 3: preview: toolbar, stage, status line.
-	local center = self.split:GetPane("preview")
-	self.previewPane = center
+	local previewPane = self.split:GetPane("preview")
+	local center = CreateFrame("Frame", nil, previewPane)
+	center:SetPoint("TOPLEFT", pad, -pad)
+	center:SetPoint("BOTTOMRIGHT", -pad, pad)
+	self.previewPane = previewPane
 	self:BuildToolbar(center)
 
 	local stage = CreateFrame("Frame", nil, center)
@@ -183,47 +192,52 @@ function Workbench:LayoutWorkbench()
 	self:FitStage()
 end
 
--- Stacks the shown parts of the settings header and starts the inspector
--- under them; call it after showing or hiding any of them.
+-- Stacks the shown parts of the settings header, each under the one before,
+-- and hangs the inspector under them. Anchors let the client measure text
+-- and controls as they draw; call it after showing or hiding any part.
 function Workbench:LayoutSettingsHeader()
 	local settings = self.settingsPane
 	if not settings then return end
-	local y = 0
-	local function Place(widget)
+	local width = settings:GetWidth()
+	local previous
+	local function Stack(widget, widgetWidth)
 		if not widget:IsShown() then return end
 		widget:ClearAllPoints()
-		widget:SetPoint("TOPLEFT", settings, "TOPLEFT", 0, -y)
-		widget:SetPoint("TOPRIGHT", settings, "TOPRIGHT", 0, -y)
-		-- Text widgets are font strings: measure what they show.
-		local frame = widget:GetFrame()
-		local height = frame:GetObjectType() == "FontString" and TextHeight(frame) or widget:GetHeight()
-		y = y + height + GAP
+		if previous then
+			widget:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -GAP)
+		else
+			widget:SetPoint("TOPLEFT", settings, "TOPLEFT")
+		end
+		widget:SetWidth(widgetWidth or width)
+		previous = widget:GetFrame()
 	end
-	Place(self.sectionTitle)
 	-- The title shares its line with the preview button.
-	if self.previewToggle:IsShown() then
-		self.sectionTitle:SetPoint("TOPRIGHT", self.previewToggle:GetFrame(), "TOPLEFT", -GAP, 0)
-	end
-	Place(self.scopeLabel)
-	Place(self.localSections)
-	if (self.navigationMessage:GetText() or "") ~= "" then Place(self.navigationMessage) end
+	local toggle = self.previewToggle:IsShown() and self.previewToggle:GetWidth() + GAP or 0
+	Stack(self.sectionTitle, math.max(0, width - toggle))
+	Stack(self.scopeLabel)
+	Stack(self.localSections)
+	if (self.navigationMessage:GetText() or "") ~= "" then Stack(self.navigationMessage) end
 	-- One row: the button on the left, the details switch on the right.
 	local button = self.prerequisiteButton:IsShown() and self.prerequisiteButton
 		or self.frameReset:IsShown() and self.frameReset
-	local rowHeight = 0
+	local details = self.detailsCheck:IsShown() and self.detailsCheck
 	if button then
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", settings, "TOPLEFT", 0, -y)
-		rowHeight = button:GetHeight()
+		button:SetPoint("TOPLEFT", previous or settings, previous and "BOTTOMLEFT" or "TOPLEFT", 0, previous and -GAP or 0)
 	end
-	if self.detailsCheck:IsShown() then
-		self.detailsCheck:ClearAllPoints()
-		self.detailsCheck:SetPoint("TOPRIGHT", settings, "TOPRIGHT", 0, -y)
-		rowHeight = math.max(rowHeight, self.detailsCheck:GetHeight())
+	if details then
+		local detailsWidth = details:GetWidth()
+		details:ClearAllPoints()
+		details:SetPoint("TOPLEFT", previous or settings, previous and "BOTTOMLEFT" or "TOPLEFT",
+			width - detailsWidth, previous and -GAP or 0)
 	end
-	if rowHeight > 0 then y = y + rowHeight + GAP end
-	Place(self.contextLinks)
+	previous = button and button:GetFrame() or details and details:GetFrame() or previous
+	Stack(self.contextLinks)
 	self.inspector:ClearAllPoints()
-	self.inspector:SetPoint("TOPLEFT", settings, "TOPLEFT", 0, -y)
-	self.inspector:SetPoint("BOTTOMRIGHT")
+	if previous then
+		self.inspector:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -GAP)
+	else
+		self.inspector:SetPoint("TOPLEFT", settings, "TOPLEFT")
+	end
+	self.inspector:SetPoint("BOTTOMRIGHT", self.inspectorBottom, "BOTTOMRIGHT")
 end
