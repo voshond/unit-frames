@@ -43,38 +43,52 @@ end
 local function NoOthers() return #Others() == 0 end
 local function Locked(values) return NoOthers() or not values.unlocked end
 
+-- Every form field under a headed group; paths are "group.field".
 local SCHEMA = {
-	{ key = "current", type = "select", label = "Active profile",
-		values = function()
-			local values = {}
-			for _, name in ipairs(Profiles:List()) do values[#values + 1] = { name, name } end
-			return values
-		end,
-		tooltip = "Switch this character to another profile. Frames move to that profile's own Edit Mode positions." },
-	{ key = "newName", type = "text", label = "New profile name" },
-	{ key = "create", type = "action", label = "Create and switch",
-		tooltip = "A new profile with the default style, made active. It starts with the current frame positions." },
-	{ key = "copyFrom", type = "select", label = "Copy style from", values = Others, hidden = NoOthers,
-		tooltip = "Another profile whose style (theme, unit frames, ClickGrid panel and bars) to copy." },
-	{ key = "copy", type = "action", label = "Copy into active profile", hidden = NoOthers,
-		tooltip = "Replace the active profile's style with a copy of the chosen profile. Frame positions stay where they are." },
-	{ key = "unlocked", type = "toggle", label = "Allow delete and reset",
-		tooltip = "Shows the buttons that delete a profile or reset the active one. Neither can be undone." },
-	{ key = "deleteName", type = "select", label = "Profile to delete", values = Others, hidden = Locked },
-	{ key = "delete", type = "action", label = "Delete profile", hidden = Locked,
-		tooltip = "Delete the chosen profile. Characters using it switch to their default profile." },
-	{ key = "reset", type = "action", label = "Reset active profile", hidden = function(values) return not values.unlocked end,
-		tooltip = "Return the active profile to the default style. Frame positions stay where they are." },
+	{ key = "switch", type = "group", inline = true, label = "Switch", schema = {
+		{ key = "current", type = "select", label = "Active profile",
+			values = function()
+				local values = {}
+				for _, name in ipairs(Profiles:List()) do values[#values + 1] = { name, name } end
+				return values
+			end,
+			tooltip = "Switch this character to another profile. Frames move to that profile's own Edit Mode positions." },
+	} },
+	{ key = "create", type = "group", inline = true, label = "New & copy", schema = {
+		{ key = "newName", type = "text", label = "New profile name" },
+		{ key = "create", type = "action", label = "Create and switch",
+			tooltip = "A new profile with the default style, made active. It starts with the current frame positions." },
+		{ key = "copyFrom", type = "select", label = "Copy style from", values = Others, hidden = NoOthers,
+			tooltip = "Another profile whose style (theme, unit frames, ClickGrid panel and bars) to copy." },
+		{ key = "copy", type = "action", label = "Copy into active profile", hidden = NoOthers,
+			tooltip = "Replace the active profile's style with a copy of the chosen profile. Frame positions stay where they are." },
+	} },
+	{ key = "manage", type = "group", inline = true, label = "Delete & reset", schema = {
+		{ key = "unlocked", type = "toggle", label = "Allow delete and reset",
+			tooltip = "Shows the buttons that delete a profile or reset the active one. Neither can be undone." },
+		{ key = "deleteName", type = "select", label = "Profile to delete", values = Others, hidden = Locked },
+		{ key = "delete", type = "action", label = "Delete profile", hidden = Locked,
+			tooltip = "Delete the chosen profile. Characters using it switch to their default profile." },
+		{ key = "reset", type = "action", label = "Reset active profile", hidden = function(values) return not values.unlocked end,
+			tooltip = "Return the active profile to the default style. Frame positions stay where they are." },
+	} },
 }
 
 local function Resolved()
 	return {
-		current = Profiles:GetCurrent(),
-		newName = editor.newName,
-		copyFrom = Choice(editor.copyFrom),
-		unlocked = editor.unlocked,
-		deleteName = Choice(editor.deleteName),
+		switch = { current = Profiles:GetCurrent() },
+		create = { newName = editor.newName, copyFrom = Choice(editor.copyFrom) },
+		manage = { unlocked = editor.unlocked, deleteName = Choice(editor.deleteName) },
 	}
+end
+
+-- The field of a "group.field" path.
+local function Field(path) return path:match("[^%.]+$") end
+
+local function Switch(handle, name)
+	local ok, reason = Profiles:Switch(name)
+	handle:SetMessage(ok and "Switched to " .. name .. "." or reason, not ok)
+	return ok, reason
 end
 
 local ACTIONS = {
@@ -106,20 +120,20 @@ local function StyleTarget(handle)
 		schema = SCHEMA,
 		-- Form fields are never "overridden": no reset buttons.
 		get = function() return nil end,
+		resets = false,
 		set = function(path, value)
-			if path == "current" then
-				local ok, reason = Profiles:Switch(value)
-				handle:SetMessage(ok and "Switched to " .. value .. "." or reason, not ok)
-				return ok, reason
-			end
-			editor[path] = value
+			local field = Field(path)
+			if field == "current" then return Switch(handle, value) end
+			editor[field] = value
 			return true
 		end,
 		resolved = Resolved,
 		invoke = function(path)
-			local ok, reason, message = ACTIONS[path]()
+			local ok, reason, message = ACTIONS[Field(path)]()
 			handle:SetMessage(ok and message or reason, not ok)
 			handle:Apply()
+			-- Creating and deleting change the profiles the nav lists.
+			Workbench:FillList()
 		end,
 	}
 end
@@ -130,6 +144,11 @@ local NOTE = "Share profiles as text. A style string holds the global theme, eve
 	.. " ClickGrid loaded, its panel and bar styles. Click bindings import into your current specialization."
 	.. " All settings combines both. Frame positions are only included when ticked."
 local MAX_LISTED = 6
+local GAP = 10
+-- Under the buttons: a two-line message. The string field is never shorter
+-- than MIN_BOX.
+local MESSAGE_ROOM, MIN_BOX = 44, 48
+local Widget = LibStub("FramesUI-1.0").Widget
 
 local function Summary(dropped)
 	if #dropped == 0 then return "" end
@@ -147,12 +166,11 @@ local function CreateStage(stage)
 
 	local note = UI:Paragraph(frame, {})
 	note:SetPoint("TOPLEFT")
-	note:SetPoint("TOPRIGHT")
 	handle.note = note
 
 	local row = CreateFrame("Frame", nil, frame)
-	row:SetPoint("TOPLEFT", note:GetFrame(), "BOTTOMLEFT", 0, -10)
-	row:SetPoint("TOPRIGHT", note:GetFrame(), "BOTTOMRIGHT", 0, -10)
+	row:SetPoint("TOPLEFT", note:GetFrame(), "BOTTOMLEFT", 0, -GAP)
+	row:SetPoint("RIGHT", frame, "RIGHT")
 	row:SetHeight(28)
 	local previous
 	local function AddButton(parent, text, tooltip, onClick)
@@ -187,24 +205,41 @@ local function CreateStage(stage)
 	positionsCheck:SetPoint("LEFT", previous, "RIGHT", 16, 0)
 	handle.positionsCheck = positionsCheck
 
-	-- Room below for the name field, the buttons and a two-line message.
-	local box = UI:TextBox(frame, { label = "Profile string", placeholder = "Paste a UnitFrames string to import it" })
-	box:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -10)
-	box:SetPoint("BOTTOMRIGHT", 0, 150)
-	handle.box = box
+	-- From the bottom up: room for a two-line message, the buttons, the name
+	-- field; the string box takes the height left between them and the row.
+	local actions = CreateFrame("Frame", nil, frame)
+	actions:SetPoint("BOTTOMLEFT", 0, MESSAGE_ROOM)
+	actions:SetPoint("BOTTOMRIGHT", 0, MESSAGE_ROOM)
+	actions:SetHeight(28)
 
 	local nameBox = UI:Input(frame, { label = "Import as a new profile",
 		description = "Leave it empty to replace the active profile. A new profile starts with the current frame"
 			.. " positions, or the string's positions when it has them." })
-	nameBox:SetPoint("TOPLEFT", box:GetFrame(), "BOTTOMLEFT", 0, -10)
-	nameBox:SetPoint("TOPRIGHT", box:GetFrame(), "BOTTOMRIGHT", 0, -10)
+	nameBox:SetPoint("BOTTOMLEFT", actions, "TOPLEFT", 0, GAP)
+	nameBox:SetPoint("BOTTOMRIGHT", actions, "TOPRIGHT", 0, GAP)
 	handle.nameBox = nameBox
 	handle.buttons[#handle.buttons + 1] = nameBox
 
-	local actions = CreateFrame("Frame", nil, frame)
-	actions:SetPoint("TOPLEFT", nameBox:GetFrame(), "BOTTOMLEFT", 0, -10)
-	actions:SetPoint("TOPRIGHT", nameBox:GetFrame(), "BOTTOMRIGHT", 0, -10)
-	actions:SetHeight(28)
+	-- A pasted string is checked at once; Import still checks it again.
+	local box = UI:TextBox(frame, { label = "Profile string", placeholder = "Paste a UnitFrames string to import it",
+		onChange = function(_, text, userInput)
+			if userInput then handle:Check(text) end
+		end })
+	box:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 0, -GAP)
+	box:SetPoint("RIGHT", frame, "RIGHT")
+	handle.box = box
+
+	-- The field's height: what is left of the frame, less the label and the
+	-- error over and under it. Sums heights: positions read 0 while laying out.
+	function handle:FitBox()
+		local above = Widget.TextHeight(note:GetFrame()) + GAP + row:GetHeight() + GAP
+		local below = GAP + nameBox:GetHeight() + GAP + actions:GetHeight() + MESSAGE_ROOM
+		local chrome = box:GetHeight() - box.control:GetHeight()
+		local height = math.max(MIN_BOX, math.floor(frame:GetHeight() - above - below - chrome))
+		if box.opts.height == height then return end
+		box.opts.height = height
+		box:Apply()
+	end
 	AddButton(actions, "Import", "Import the string in the box. Nothing changes when it is damaged or not a"
 		.. " UnitFrames string; unknown settings are skipped.", function() handle:Import() end)
 		:SetEnabled(Profiles:IsSupported())
@@ -219,14 +254,30 @@ local function CreateStage(stage)
 
 	local message = UI:Paragraph(frame, {})
 	message:SetPoint("TOPLEFT", actions, "BOTTOMLEFT", 0, -8)
-	message:SetPoint("TOPRIGHT", actions, "BOTTOMRIGHT", 0, -8)
 	handle.message = message
+
+	-- Font strings wrap at a width they are given, not at their anchors'.
+	frame:SetScript("OnSizeChanged", function(_, width)
+		note:SetWidth(width)
+		message:SetWidth(width)
+		handle:FitBox()
+	end)
 
 	-- Failures show in red under the string box and in the message line.
 	function handle:SetMessage(text, failed)
 		message:SetColor(failed and "danger" or "text")
 		message:SetText(text or "")
 		box:SetError(failed and text or nil)
+		self:FitBox()
+	end
+
+	-- Says whether the pasted text is a string Import can use.
+	function handle:Check(text)
+		if strtrim(text) == "" then return self:SetMessage("") end
+		local payload, kind = Profiles:Inspect(text)
+		if not payload then return self:SetMessage(kind, true) end
+		self:SetMessage("A valid " .. kind.label .. " string" .. (payload.positions and " with frame positions" or "")
+			.. ". Import applies it.")
 	end
 
 	function handle:Export(kind)
@@ -252,6 +303,7 @@ local function CreateStage(stage)
 		else
 			note:SetText(NOTE)
 		end
+		self:FitBox()
 	end
 
 	function handle:Resolved() return Resolved() end
@@ -280,6 +332,15 @@ Workbench:Register({
 		{ label = "Import profile", aliases = "paste share string", reveal = function(handle) handle.box:SetFocus() end },
 		{ label = "Export profile", aliases = "copy share string", reveal = function(handle) handle.box:SetFocus() end },
 	},
+	-- The nav lists the profiles; a click makes one active.
+	navTitle = "Profiles",
+	navItems = function()
+		local items = {}
+		for _, name in ipairs(Profiles:List()) do items[#items + 1] = { value = name, text = name } end
+		return items
+	end,
+	navValue = function() return Profiles:GetCurrent() end,
+	onNavSelect = Switch,
 	fillStage = true,
 	size = { 600, 400 },
 	-- Switching, copying and resetting restyle everything; the form follows.

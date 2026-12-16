@@ -37,6 +37,10 @@ Entries register themselves:
                                      notifyOnly = true on a watch updates the inspector/stage only,
                                      when a runtime owner already refreshed the preview
     reset = function() end,          optional, what the "Reset" button does instead of clearing the config
+    navItems = function() return { { value, text }, ... } end,  optional, listed in the nav under
+                                     navTitle instead of the entry and its pages
+    navValue = function() return value end,           the listed item to mark as chosen
+    onNavSelect = function(handle, value) end,        a click on a listed item
   })
 
 create returns a handle:
@@ -53,7 +57,6 @@ UF.Workbench = Workbench
 wb.Workbench = Workbench
 
 Workbench.entries = {}
-local STAGE_INSET = 8
 Workbench.order = {}
 
 -- Combat restriction CVars: with these on, the live API returns real secret
@@ -253,7 +256,13 @@ function Workbench:FillList()
 			items[#items + 1] = { text = wb.Presentation.CategoryLabel(category.name), header = true }
 		end
 		for _, entry in ipairs(category) do
-			if entry.id == "theme" then
+			if entry.navItems then
+				items[#items + 1] = { text = wb.Presentation.NavLabel(entry.navTitle or entry.name), header = true }
+				for _, item in ipairs(entry.navItems()) do
+					items[#items + 1] = { id = entry.id .. "|nav:" .. item.value, text = item.text,
+						entryId = entry.id, navValue = item.value }
+				end
+			elseif entry.id == "theme" then
 				for _, page in ipairs(self:GetCatalogue().models.theme.pages) do
 					items[#items + 1] = { id = entry.id .. "|" .. page.id, text = wb.Presentation.NavLabel(page.label),
 						entryId = entry.id, pageId = page.id }
@@ -261,7 +270,7 @@ function Workbench:FillList()
 			else
 				items[#items + 1] = { id = entry.id, text = wb.Presentation.NavLabel(entry.name) }
 			end
-			if entry.id ~= "theme" and self.entry == entry and self.sections then
+			if entry.id ~= "theme" and not entry.navItems and self.entry == entry and self.sections then
 				for _, page in ipairs(self.sections) do
 					items[#items + 1] = { id = page.id and entry.id .. "|" .. page.id, text = wb.Presentation.NavLabel(page.text),
 						depth = 1 + (page.depth or 0), pageId = page.id, header = page.header }
@@ -270,13 +279,16 @@ function Workbench:FillList()
 		end
 	end
 	self.list:SetItems(items)
-	-- A tab with a single page (Profiles) gives the nav's room to its settings.
-	local navShown = not (#categories == 1 and #categories[1] == 1 and #(self.sections or {}) <= 1)
+	-- A tab with a single page and nothing to list gives the nav's room to its settings.
+	local single = #categories == 1 and #categories[1] == 1
+	local navShown = not (single and not categories[1][1].navItems and #(self.sections or {}) <= 1)
 	if navShown ~= self.navShown then
 		self.navShown = navShown
 		if self.settingsPane then self:LayoutWorkbench() end
 	end
-	if self.entry and self.state then
+	if self.entry and self.entry.navValue then
+		self.list:Select(self.entry.id .. "|nav:" .. self.entry.navValue())
+	elseif self.entry and self.state then
 		self.list:Select(self.state.section and self.entry.id .. "|" .. self.state.section or self.entry.id)
 	end
 end
@@ -310,14 +322,20 @@ function Workbench:Select(id)
 	self.session = session
 	self.handle = handle
 	session.onRefresh = function()
-		if self.session == session then self.inspector:Refresh(); self:FitStage(); self:UpdateFeatureHeader() end
+		if self.session ~= session then return end
+		self.inspector:Refresh()
+		self:FitStage()
+		self:UpdateFeatureHeader()
+		-- What the nav lists may follow the same events (the active profile).
+		if entry.navItems then self:FillList() end
 	end
 	session:WatchSize(function() if self.session == session then self:FitStage() end end)
 	handle.frame:ClearAllPoints()
 	if entry.fillStage then
 		-- Anchors resolve on screen, so the stage scale only scales the content.
-		handle.frame:SetPoint("TOPLEFT", self.stage, "TOPLEFT", STAGE_INSET, -STAGE_INSET)
-		handle.frame:SetPoint("BOTTOMRIGHT", self.stage, "BOTTOMRIGHT", -STAGE_INSET, STAGE_INSET)
+		-- The stage has no well then: the pane's padding is the only margin.
+		handle.frame:SetPoint("TOPLEFT", self.stage, "TOPLEFT")
+		handle.frame:SetPoint("BOTTOMRIGHT", self.stage, "BOTTOMRIGHT")
 	else
 		handle.frame:SetPoint("CENTER", self.holder, "CENTER")
 	end

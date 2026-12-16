@@ -140,7 +140,9 @@ describe("Workbench presentation pages", function()
 
 		wb.tabs:Pick("profiles")
 		assert.equals("profiles", wb.entry.id)
-		assert.is_false(wb.split:IsPaneShown("nav"))
+		-- Its one page leaves the nav to the profiles.
+		assert.is_true(wb.split:IsPaneShown("nav"))
+		assert.same({ "#Profiles", "profiles" }, Ids())
 
 		-- Each tab comes back at the entry it last showed; search results switch tabs.
 		wb.tabs:Pick("developer")

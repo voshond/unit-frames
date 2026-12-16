@@ -59,7 +59,8 @@ function Workbench:Build()
 		backing = "panel",
 		onSelect = function(_, _, item)
 			if item.entryId and (not self.entry or self.entry.id ~= item.entryId) then self:Select(item.entryId) end
-			if item.pageId then self:SelectSection(item.pageId)
+			if item.navValue then self.entry.onNavSelect(self.handle, item.navValue)
+			elseif item.pageId then self:SelectSection(item.pageId)
 			else self:Select(item.id) end
 		end,
 	})
@@ -137,11 +138,11 @@ function Workbench:Build()
 	self:BuildToolbar(center)
 
 	local stage = CreateFrame("Frame", nil, center)
-	stage:SetPoint("TOPLEFT", self.toolbar, "BOTTOMLEFT", 0, -GAP)
-	stage:SetPoint("BOTTOMRIGHT", 0, 22)
 	stage:SetClipsChildren(true)
+	self.previewCenter = center
 	-- The chosen background colour under a FramesUI border.
 	local stageBox = UI:Box(stage, { fill = false, shadow = "inner" })
+	self.stageBox = stageBox
 	local stageInset = stageBox:GetInset()
 	stage.background = stage:CreateTexture(nil, "BACKGROUND")
 	stage.background:SetPoint("TOPLEFT", stageInset, -stageInset)
@@ -197,14 +198,27 @@ function Workbench:Build()
 end
 
 -- Shows the nav unless the tab has a single page, and the preview unless the
--- user hid it (entries that fill the stage always show it).
+-- user hid it (entries that fill the stage always show it). Entries that fill
+-- the stage are no preview: no toolbar, no framed well, the whole column.
 function Workbench:LayoutWorkbench()
-	local fills = self.entry and self.entry.fillStage
+	local fills = self.entry and self.entry.fillStage or false
 	local shown = fills or self:GetDB().stage.preview ~= false
 	self.split:SetPaneShown("preview", shown and true or false)
 	self.split:SetPaneShown("nav", self.navShown ~= false)
 	self.previewToggle:SetText(shown and "Hide preview" or "Show preview")
 	self.previewToggle:SetShown(not fills)
+	self.toolbar:SetShown(not fills)
+	self.stageBox:SetShown(not fills)
+	self.stage.background:SetShown(not fills)
+	local stage = self.stage
+	stage:ClearAllPoints()
+	if fills then
+		stage:SetPoint("TOPLEFT", self.previewCenter, "TOPLEFT")
+		stage:SetPoint("BOTTOMRIGHT", self.previewCenter, "BOTTOMRIGHT")
+	else
+		stage:SetPoint("TOPLEFT", self.toolbar, "BOTTOMLEFT", 0, -GAP)
+		stage:SetPoint("BOTTOMRIGHT", self.previewCenter, "BOTTOMRIGHT", 0, 22)
+	end
 	self:FitStage()
 end
 
