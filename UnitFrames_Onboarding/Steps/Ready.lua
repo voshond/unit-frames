@@ -1,6 +1,5 @@
 local _, ob = ...
 local UF = UnitFrames
-local C, COLORS = UF.Skin.colors, ob.COLORS
 local Pending = ob.Pending
 
 --[[
@@ -9,6 +8,7 @@ guide, and cards open the Workbench where each topic lives.
 ]]
 local Ready = {
 	label = "Ready",
+	caption = "Place your frames, dig deeper",
 	title = "",
 	subtitle = "",
 	nextLabel = "Finish",
@@ -16,16 +16,17 @@ local Ready = {
 ob.Steps.Ready = Ready
 
 local ICONS = [[Interface\Icons\]]
-local CARD_WIDTH, CARD_HEIGHT, CARD_GAP = 248, 92, 13
+local COLUMNS, CARD_HEIGHT, CARD_GAP, CARD_PAD, ICON_SIZE, CHEVRON = 3, 80, 12, 14, 38, 18
+local CREST, DESTINATIONS_TOP = 56, -244
 
 local DESTINATIONS = {
-	{ title = "Quick settings", body = "Width, text size and colours of each frame", icon = ICONS .. "INV_Misc_Gear_01",
+	{ title = "Quick settings", body = "Width, text size and colours", icon = ICONS .. "INV_Misc_Gear_01",
 		entry = "quick" },
 	{ title = "Buffs & debuffs", body = "Icon sizes, filters, dispel colours", icon = ICONS .. "Spell_Holy_WordFortitude",
 		entry = "unit.player", path = "auras" },
-	{ title = "Texts", body = "Names, values, percentages, custom texts", icon = ICONS .. "Spell_Nature_Regeneration",
+	{ title = "Texts", body = "Names, values and percentages", icon = ICONS .. "Spell_Nature_Regeneration",
 		entry = "unit.player", path = "health.left" },
-	{ title = "Castbar & timers", body = "Global cooldown, swing and ranged timers", icon = ICONS .. "Spell_Frost_FrostBolt02",
+	{ title = "Castbar & timers", body = "Cooldown, swing and ranged timers", icon = ICONS .. "Spell_Frost_FrostBolt02",
 		entry = "timers" },
 	{ title = "Party & raid", body = "ClickGrid panels and click casting", icon = ICONS .. "Spell_Holy_FlashHeal",
 		entry = "clickgrid.panel", addon = "UnitFrames_ClickGrid" },
@@ -33,32 +34,27 @@ local DESTINATIONS = {
 		entry = "profiles" },
 }
 
-local function DigCard(parent, destination, owner)
-	local card = CreateFrame("Button", nil, parent, "BackdropTemplate")
-	card:SetSize(CARD_WIDTH, CARD_HEIGHT)
-	ob.Panel(card, C.panel, C.border)
-	local icon = card:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture(destination.icon)
-	if destination.coords then icon:SetTexCoord(unpack(destination.coords)) end
-	icon:SetSize(40, 40)
-	icon:SetPoint("TOPLEFT", 16, -16)
-	local title = ob.Text(card, 14, C.text, true)
-	title:SetPoint("TOPLEFT", icon, "TOPRIGHT", 14, -2)
-	title:SetText(destination.title)
-	local body = ob.Text(card, 11, C.textDim)
-	body:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-	body:SetWidth(CARD_WIDTH - 96)
-	body:SetWordWrap(true)
-	body:SetText(destination.body)
-	local arrow = ob.Text(card, 16, COLORS.faint, true)
-	arrow:SetPoint("TOPRIGHT", -14, -16)
-	arrow:SetText(">")
-	card:SetScript("OnEnter", function() ob.Paint(card, C.buttonHover, C.accent); arrow:SetTextColor(unpack(C.accent)) end)
-	card:SetScript("OnLeave", function() ob.Paint(card, C.panel, C.border); arrow:SetTextColor(unpack(COLORS.faint)) end)
-	card:SetScript("OnClick", function()
-		owner:Close()
-		UF:OpenWorkbench(destination.entry, destination.path)
-	end)
+-- A card that opens the Workbench at `destination`: a button's box with an
+-- icon, a title, a line about it and a gold chevron.
+local function DigCard(parent, destination, owner, width)
+	local card = ob.UI:Button(parent, { text = "", width = width, height = CARD_HEIGHT,
+		onClick = function()
+			owner:Close()
+			UF:OpenWorkbench(destination.entry, destination.path)
+		end })
+	local frame = card:GetFrame()
+	local icon = ob.UI:Icon(frame, { texture = destination.icon, size = ICON_SIZE })
+	icon:SetPoint("LEFT", CARD_PAD, 0)
+	local chevron = frame:CreateTexture(nil, "OVERLAY")
+	ob.Pieces.SetSymbol(chevron, "chevron_right", "gold")
+	chevron:SetSize(CHEVRON, CHEVRON)
+	chevron:SetPoint("RIGHT", -CARD_PAD + 4, 0)
+	local textWidth = width - 2 * CARD_PAD - ICON_SIZE - 12 - CHEVRON
+	local title = ob.UI:Text(frame, { text = destination.title, style = "h3" })
+	title:SetPoint("BOTTOMLEFT", icon:GetFrame(), "RIGHT", 12, 2)
+	local body = ob.UI:Paragraph(frame, { text = destination.body, style = "description", width = textWidth, lines = 2 })
+	body:SetPoint("TOPLEFT", title:GetFrame(), "BOTTOMLEFT", 0, -3)
+	card.title = title
 	return card
 end
 
@@ -68,40 +64,41 @@ end
 
 function Ready:Build(page, owner)
 	local center = ob.Shell.PAGE_WIDTH / 2
-	local badge = CreateFrame("Frame", nil, page, "BackdropTemplate")
-	badge:SetSize(56, 56)
-	badge:SetPoint("TOP", page, "TOPLEFT", center, -16)
-	ob.Panel(badge, C.accent)
-	ob.Glow(badge, C.accent):Show()
-	local check = badge:CreateTexture(nil, "OVERLAY")
-	check:SetTexture(ob.CHECK)
-	check:SetVertexColor(unpack(COLORS.ink))
-	check:SetPoint("TOPLEFT", 6, -6)
-	check:SetPoint("BOTTOMRIGHT", -6, 6)
-	local heading = ob.Text(page, 30, C.text, true)
-	heading:SetPoint("TOP", badge, "BOTTOM", 0, -18)
-	heading:SetText("You're set.")
-	self.summary = ob.Text(page, 13, C.textDim)
-	self.summary:SetPoint("TOP", heading, "BOTTOM", 0, -10)
-	self.summary:SetJustifyH("CENTER")
+	local crest = CreateFrame("Frame", nil, page)
+	crest:SetSize(CREST, CREST)
+	crest:SetPoint("TOP", page, "TOPLEFT", center, -10)
+	local box = ob.UI:Box(crest, { fill = "selected", border = "accent", shadow = "outer", shine = true })
+	box:SetGlow(true, "accent")
+	box:SetLight(true, "accent")
+	local check = crest:CreateTexture(nil, "OVERLAY")
+	ob.Pieces.SetSymbol(check, "check", "gold")
+	check:SetSize(CREST - 12, CREST - 12)
+	check:SetPoint("CENTER")
+	local heading = ob.UI:Heading(page, { text = "You're set.", style = "title" })
+	heading:SetPoint("TOP", crest, "BOTTOM", 0, -18)
+	self.summary = ob.UI:Paragraph(page, { style = "muted", justify = "CENTER", width = ob.Shell.PAGE_WIDTH - 80 })
+	self.summary:SetPoint("TOP", heading:GetFrame(), "BOTTOM", 0, -8)
 
-	self.editMode = UF.Widgets.Button:New(page, { text = "Move my frames", width = 280, height = 36,
+	self.editMode = ob.UI:Button(page, { text = "Move my frames", size = "lg", width = 240,
 		onClick = function()
 			owner:Close()
 			if CanEnterEditMode() then ShowUIPanel(EditModeManagerFrame) end
 		end })
-	self.editMode:SetPoint("TOP", self.summary, "BOTTOM", 0, -20)
+	self.editMode:SetPoint("TOP", self.summary:GetFrame(), "BOTTOM", 0, -18)
 	self.editMode:SetSelected(true)
 
-	local label = ob.Text(page, 10, C.textDim, true)
-	label:SetPoint("TOPLEFT", 0, -252)
-	label:SetText("DIG DEEPER WHEN YOU FEEL LIKE IT")
+	local label = ob.UI:Text(page, { text = "Dig deeper when you feel like it", style = "formLabel" })
+	label:SetPoint("TOPLEFT", 0, DESTINATIONS_TOP)
+	local width = (ob.Shell.PAGE_WIDTH - (COLUMNS - 1) * CARD_GAP) / COLUMNS
 	local index = 0
+	self.cards = {}
 	for _, destination in ipairs(DESTINATIONS) do
 		if not destination.addon or C_AddOns.IsAddOnLoaded(destination.addon) then
-			local card = DigCard(page, destination, owner)
-			card:SetPoint("TOPLEFT", (index % 3) * (CARD_WIDTH + CARD_GAP), -270 - math.floor(index / 3) * (CARD_HEIGHT + CARD_GAP))
+			local card = DigCard(page, destination, owner, width)
+			card:SetPoint("TOPLEFT", (index % COLUMNS) * (width + CARD_GAP),
+				DESTINATIONS_TOP - 22 - math.floor(index / COLUMNS) * (CARD_HEIGHT + CARD_GAP))
 			index = index + 1
+			self.cards[index] = card
 		end
 	end
 end

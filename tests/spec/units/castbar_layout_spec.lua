@@ -59,6 +59,45 @@ describe("Castbar host dimensions", function()
 	end)
 end)
 
+describe("Castbar below the frame", function()
+	it("hangs outside the frame, keeps its size and moves bottom auras under it, in any order", function()
+		local ns = Helpers.LoadAddon(true, true)
+		local frame = ns.Units.frames.target
+		local uf, castbar, auras = frame.uf, frame.uf:GetPart("castbar"), frame.uf:GetPart("auras")
+		ns.Config:SetUnitValue("target", "castbar.enabled", false)
+		local width, height = frame:GetWidth(), frame:GetHeight()
+		ns.Config:SetUnitValue("target", "auras.buffs.position", "bottom")
+		ns.Config:SetUnitValue("target", "castbar.height", 15)
+		local function AuraOffset()
+			local _, _, _, _, y = auras.containers.buffs:GetPoint(1)
+			return y
+		end
+		local resting = AuraOffset()
+		for _ = 1, 2 do
+			for _, placement in ipairs({ "bottom", "below", "top", "below" }) do
+				ns.Config:SetUnitValue("target", "castbar.placement", placement)
+				ns.Config:SetUnitValue("target", "castbar.enabled", true)
+				local below = placement == "below"
+				assert.equals(below, height == frame:GetHeight(), placement)
+				assert.equals(width, frame:GetWidth(), placement)
+				assert.equals(below and 15 + ns.Components.UnitFrame.CASTBAR_GAP or nil, auras.bottomClearance, placement)
+				assert.equals(below and resting - 15 - ns.Components.UnitFrame.CASTBAR_GAP or resting, AuraOffset(), placement)
+				if below then
+					local point, relative, relativePoint, x, y = castbar:GetFrame():GetPoint(1)
+					assert.same({ "TOPLEFT", uf:GetFrame(), "BOTTOMLEFT", 0, -ns.Components.UnitFrame.CASTBAR_GAP },
+						{ point, relative, relativePoint, x, y })
+					assert.equals(15, castbar:GetFrame():GetHeight())
+					assert.equals(uf.layout.width, castbar.knownWidth)
+				end
+				ns.Config:SetUnitValue("target", "castbar.enabled", false)
+				assert.equals(height, frame:GetHeight(), placement .. " off")
+				assert.is_nil(auras.bottomClearance, placement .. " off")
+				assert.equals(resting, AuraOffset(), placement .. " off")
+			end
+		end
+	end)
+end)
+
 describe("Pure castbar layout", function()
 	it("measures portrait splits, stacks, sides and ordinary rows without native frames", function()
 		local UF = Helpers.LoadAddon()

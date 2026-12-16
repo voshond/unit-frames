@@ -3463,7 +3463,7 @@ option experience.belowRight.offsetX type="range" label="Offset X" default=0 min
 option experience.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=18,name={size=10},placement="bottom",time={size=10}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -6610,7 +6610,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -9202,7 +9202,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=18,name={size=10},placement="bottom",time={size=10}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -11912,7 +11912,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -14507,7 +14507,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=18,name={size=10},placement="bottom",time={size=10}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -17103,7 +17103,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -21874,7 +21874,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -24385,7 +24385,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}
@@ -26912,7 +26912,7 @@ option power.belowRight.offsetX type="range" label="Offset X" default=0 min=-100
 option power.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
 option castbar type="group" label="Castbar" defaults={border={enabled=false},enabled=false,height=14,name={size=9},placement="bottom",time={size=9}}
 option castbar.enabled type="toggle" label="Enabled" default=true
-option castbar.placement type="select" label="Placement" default="bottom" values=#f47fa62b
+option castbar.placement type="select" label="Placement" default="bottom" values=#b514db01
 option castbar.height type="range" label="Height" default=18 min=2 max=100 step=1 hidden
 option castbar.portraitLayout type="select" label="Portrait cast layout" default="bar" values=#c97f0a21 tooltip=#8fde9bad hidden
 option castbar.border type="group" label="Border" defaults={enabled=true,padding=3}

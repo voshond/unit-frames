@@ -49,6 +49,41 @@ local function Compact(id, textSize)
 	end
 end
 
+-- Square at every frame size: each unit with its castbar below and its
+-- measured outer size under it, which must read the same both ways.
+local function SquareSizes()
+	local _, _, ob = Helpers.LoadOnboarding()
+	LibStub("FramesUI-1.0").motion = false
+	local pending = ob.Pending
+	local sheet = CreateFrame("Frame", nil, UIParent)
+	sheet:SetSize(900, 556)
+	sheet:SetPoint("CENTER")
+	local fill = sheet:CreateTexture(nil, "BACKGROUND")
+	fill:SetAllPoints()
+	fill:SetColorTexture(0.075, 0.07, 0.06, 1)
+	for row, size in ipairs({ "compact", "normal", "large" }) do
+		pending:Reset()
+		pending:SelectPreset("square")
+		pending:SetTweak("size", size)
+		pending:SetExtra("targetCast", true)
+		local heading = ob.UI:Text(sheet, { text = size, style = "formLabel" })
+		heading:SetPoint("TOPLEFT", 16, -16 - (row - 1) * 182)
+		for column, unit in ipairs(UnitFrames.Units.order) do
+			local slot = CreateFrame("Frame", nil, sheet)
+			slot:SetSize(1, 1)
+			slot:SetPoint("TOPLEFT", 16 + (column - 1) * 146, -36 - (row - 1) * 182)
+			local preview = ob.Preview:New(slot, { { unit = unit, point = { "TOPLEFT" },
+				values = { buffs = {}, debuffs = {} } } }, { sample = "combat" })
+			preview:Show(pending:Style(), pending:Resolved().theme)
+			local frame = preview.frames[1]:GetFrame()
+			local label = ob.UI:Text(sheet, { style = "description",
+				text = ("%s %dx%d"):format(unit, frame:GetWidth(), frame:GetHeight()) })
+			label:SetPoint("TOPLEFT", slot, "TOPLEFT", 0, -140)
+		end
+	end
+	return sheet
+end
+
 -- Extras with ClickGrid for a druid on the Healer look: the heals tile and its placements.
 local function GroupHeals()
 	local ns = Helpers.LoadClickGrid()
@@ -65,6 +100,15 @@ end
 return {
 	{ name = "onboarding-gallery", build = Guide(1) },
 	{ name = "onboarding-gallery-square", build = Guide(1, Look("square")) },
+	{ name = "onboarding-gallery-true-size", build = Guide(1, function(ob)
+		ob.cardSize = "true"
+		ob.Steps.Look:Enter()
+	end) },
+	{ name = "onboarding-footer-message", build = Guide(1, function(ob, ns)
+		ob.Pending:SetNewProfile(false)
+		ob.Pending:SelectPreset("micro")
+		ns.Onboarding.shell:SetMessage("You can't change your frames in combat.")
+	end) },
 	{ name = "onboarding-gallery-minimal", build = Guide(1, Look("minimal", "idle")) },
 	{ name = "onboarding-gallery-micro", build = Guide(1, Look("micro")) },
 	{ name = "onboarding-gallery-healer-healing", build = Guide(1, Look("healer", "healing")) },
@@ -79,8 +123,12 @@ return {
 	end) },
 	{ name = "onboarding-extras", build = Guide(3, Look("default"), { "Priest", "PRIEST", 5 }) },
 	{ name = "onboarding-group-heals", build = GroupHeals },
-	{ name = "onboarding-ready", build = Guide(1, function(_, ns) ns.Onboarding:Next() end) },
+	{ name = "onboarding-ready", build = Guide(1, function(_, ns)
+		_G.EditModeManagerFrame = { CanEnterEditMode = function() return true end }
+		ns.Onboarding:Next()
+	end) },
 	{ name = "onboarding-compact-square", build = Compact("square", "large") },
 	{ name = "onboarding-compact-minimal", build = Compact("minimal", "large") },
 	{ name = "onboarding-compact-micro", build = Compact("micro", "large") },
+	{ name = "onboarding-square-sizes", build = SquareSizes },
 }

@@ -1,102 +1,127 @@
 local _, ob = ...
 local UF = UnitFrames
-local Skin = UF.Skin
-local C, COLORS = Skin.colors, ob.COLORS
+local UI = ob.UI
 
 --[[
-The guide's frame: a dimmed full-screen backdrop (Escape closes it), the
-window with its step rail on the left, the step's title, a page area and the
-footer (Back, step count, a step's second action, the primary action and a
-note beside them). Pages fade and slide in.
+The guide's frame: a dimmed full-screen backdrop (Escape closes it) and a
+FramesUI window split by a rail. Left of it, the numbered steps: the current
+one lit in the accent, finished ones ticked in gold, and Skip for now. Right
+of it, the step's title, its page, and under a rail of their own Back, what
+the primary action does, a step's second action and the primary action.
+Pages fade and slide in.
 ]]
 local Shell = UF.Object:Extend("OnboardingShell")
 ob.Shell = Shell
 
-Shell.WIDTH, Shell.HEIGHT, Shell.RAIL = 1060, 660, 230
-Shell.PAGE_WIDTH, Shell.PAGE_HEIGHT = 770, 470
-local NODE_GAP, TRANSITION, SLIDE = 64, 0.2, 24
-local ICON_COORDS = { 0, 0.25, 0, 0.25 }
+Shell.WIDTH, Shell.HEIGHT, Shell.RAIL = 1080, 680, 250
+local MARGIN, HEADER, FOOTER, PAGE_GAP = 28, 84, 64, 14
+Shell.PAGE_WIDTH = Shell.WIDTH - Shell.RAIL - 2 * MARGIN
+Shell.PAGE_HEIGHT = Shell.HEIGHT - HEADER - FOOTER - PAGE_GAP
+local NODE, NODE_GAP, NODE_TOP, LABEL_GAP = 30, 72, -128, 14
+local NEXT_WIDTH, ALT_WIDTH, BACK_WIDTH, NOTE_GAP = 184, 148, 96, 16
+local TRANSITION, SLIDE, RAIL_LIGHT = 0.2, 24, 0.09
+-- Blizzard's class crests; the player's own when the client says which.
+local CLASS_CRESTS = [[Interface\Glues\CharacterCreate\UI-CharacterCreate-Classes]]
+local WARRIOR_CREST = { 0, 0.25, 0, 0.25 }
 
 local function Ease(progress)
 	return 1 - (1 - progress) ^ 3
 end
 
-local function PrimaryButton(parent, onClick)
-	local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
-	ob.Panel(button, C.accent)
-	ob.Glow(button, C.accent):Show()
-	button.text = ob.Text(button, 14, COLORS.ink, true)
-	button.text:SetPoint("CENTER")
-	button:SetScript("OnClick", onClick)
-	button:SetScript("OnEnter", function() ob.Paint(button, { 0.45, 0.73, 1, 1 }) end)
-	button:SetScript("OnLeave", function() ob.Paint(button, C.accent) end)
-	return button
+local function Crest(parent)
+	local icon = UI:Icon(parent, { texture = CLASS_CRESTS, size = 40 })
+	local _, class = UnitClass("player")
+	local coords = type(class) == "string" and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class] or WARRIOR_CREST
+	icon.texture:SetTexCoord(unpack(coords))
+	return icon
+end
+
+-- A step on the rail: its numbered box (ticked when done), label and caption.
+local function Node(rail, index, step, owner)
+	local node = CreateFrame("Button", nil, rail)
+	node:SetSize(Shell.RAIL - 40, NODE)
+	node.box = CreateFrame("Frame", nil, node)
+	node.box:SetSize(NODE, NODE)
+	node.box:SetPoint("TOPLEFT")
+	node.boxStyle = UI:Box(node.box, { fill = "background", border = "borderDisabled", shadow = false, halo = "outer", shine = true })
+	node.number = UI:Text(node.box, { text = tostring(index), style = "label", justify = "CENTER" })
+	node.number:SetPoint("CENTER", 0, 0)
+	node.check = node.box:CreateTexture(nil, "OVERLAY")
+	ob.Pieces.SetSymbol(node.check, "check", "gold")
+	node.check:SetSize(NODE - 6, NODE - 6)
+	node.check:SetPoint("CENTER")
+	node.label = UI:Heading(node, { text = step.label, level = 3 })
+	node.label:SetPoint("TOPLEFT", node.box, "TOPRIGHT", LABEL_GAP, -1)
+	node.caption = UI:Text(node, { text = step.caption, style = "description" })
+	node.caption:SetPoint("TOPLEFT", node.label:GetFrame(), "BOTTOMLEFT", 0, -3)
+	node:SetScript("OnClick", function() owner:Jump(index) end)
+	return node
 end
 
 function Shell:BuildRail(window, steps, owner)
-	local rail = CreateFrame("Frame", nil, window, "BackdropTemplate")
-	rail:SetPoint("TOPLEFT", 1, -3)
-	rail:SetPoint("BOTTOMLEFT", 1, 1)
-	rail:SetWidth(Shell.RAIL)
-	ob.Panel(rail, COLORS.rail)
-	local icon = rail:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture([[Interface\Glues\CharacterCreate\UI-CharacterCreate-Classes]])
-	icon:SetTexCoord(unpack(ICON_COORDS))
-	icon:SetSize(30, 30)
-	icon:SetPoint("TOPLEFT", 28, -34)
-	local brand = ob.Text(rail, 11, C.accent, true)
-	brand:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, 1)
-	brand:SetText("UNITFRAMES")
-	local title = ob.Text(rail, 19, C.text, true)
-	title:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -3)
-	title:SetText("Getting started")
+	local _, texel = UI:BorderSize(window)
+	local inset = self.panel.box:GetInset()
+	local side = CreateFrame("Frame", nil, window)
+	side:SetPoint("TOPLEFT", inset, -inset)
+	side:SetPoint("BOTTOMLEFT", inset, inset)
+	side:SetWidth(Shell.RAIL + 3 * texel - inset)
+	local fill = side:CreateTexture(nil, "BACKGROUND")
+	fill:SetAllPoints()
+	fill:SetColorTexture(UI:ColorRGBA("background"))
+	-- Faint amber light falling from the top, behind the crest.
+	local light = side:CreateTexture(nil, "BORDER")
+	ob.Pieces.SetBloom(light, "top")
+	light:SetVertexColor(UI:ColorRGBA("accent"))
+	light:SetAlpha(RAIL_LIGHT)
+	light:SetPoint("TOPLEFT")
+	light:SetPoint("TOPRIGHT")
+	light:SetHeight(110)
+	self.side = side
+	UI:Rail(window, { axis = "v", from = { window, "TOPLEFT", Shell.RAIL, 0 }, to = { window, "BOTTOMLEFT", Shell.RAIL, 0 },
+		ends = "tee", bases = { 3, 12 }, shadow = "inner" })
 
-	local top = -112
-	local line = rail:CreateTexture(nil, "BORDER")
-	line:SetColorTexture(unpack(C.border))
-	line:SetSize(2, NODE_GAP * (#steps - 1))
-	line:SetPoint("TOPLEFT", 39, top - 11)
-	self.progress = rail:CreateTexture(nil, "ARTWORK")
-	self.progress:SetColorTexture(unpack(C.accent))
-	self.progress:SetPoint("TOPLEFT", line, "TOPLEFT")
-	self.progress:SetSize(2, 1)
-	self.nodes = {}
+	local crest = Crest(side)
+	crest:SetPoint("TOPLEFT", 28, -34)
+	local brand = UI:Text(side, { text = "UNITFRAMES", style = "label", color = "accent" })
+	brand:SetPoint("TOPLEFT", crest:GetFrame(), "TOPRIGHT", 12, -2)
+	local title = UI:Heading(side, { text = "Getting started", style = "title" })
+	title:SetPoint("TOPLEFT", brand:GetFrame(), "BOTTOMLEFT", 0, -3)
+
+	-- The line through the boxes: one rail per gap, lit up to the current step.
+	local center = 28 + NODE / 2 - 3.5 * texel
+	self.nodes, self.links = {}, {}
 	for index, step in ipairs(steps) do
-		local node = CreateFrame("Button", nil, rail)
-		node:SetSize(Shell.RAIL - 40, 24)
-		node:SetPoint("TOPLEFT", 28, top - (index - 1) * NODE_GAP)
-		node.box = CreateFrame("Frame", nil, node, "BackdropTemplate")
-		node.box:SetSize(24, 24)
-		node.box:SetPoint("LEFT")
-		ob.Panel(node.box, C.panel, C.border)
-		node.glow = ob.Glow(node.box, C.accent)
-		node.number = ob.Text(node.box, 12, C.textDim, true)
-		node.number:SetPoint("CENTER")
-		node.number:SetText(index)
-		node.check = node.box:CreateTexture(nil, "OVERLAY")
-		node.check:SetTexture(ob.CHECK)
-		node.check:SetVertexColor(unpack(COLORS.ink))
-		node.check:SetAllPoints()
-		node.label = ob.Text(node, 14)
-		node.label:SetPoint("LEFT", node.box, "RIGHT", 12, 0)
-		node.label:SetText(step.label)
-		node:SetScript("OnClick", function() owner:Jump(index) end)
+		local node = Node(side, index, step, owner)
+		node:SetPoint("TOPLEFT", 28, NODE_TOP - (index - 1) * NODE_GAP)
 		self.nodes[index] = node
+		if index > 1 then
+			local top = NODE_TOP - (index - 2) * NODE_GAP - NODE - 4
+			self.links[index - 1] = UI:Rail(side, { axis = "v", from = { side, "TOPLEFT", center, top },
+				to = { side, "TOPLEFT", center, top - (NODE_GAP - NODE - 8) }, ends = "fade" })
+		end
 	end
 
-	local skip = CreateFrame("Button", nil, rail)
-	skip:SetSize(120, 18)
-	skip:SetPoint("BOTTOMLEFT", 28, 58)
-	local skipText = ob.Text(skip, 12, C.textDim)
-	skipText:SetPoint("LEFT")
-	skipText:SetText("Skip for now")
-	skip:SetScript("OnClick", function() owner:Close() end)
-	skip:SetScript("OnEnter", function() skipText:SetTextColor(unpack(C.text)) end)
-	skip:SetScript("OnLeave", function() skipText:SetTextColor(unpack(C.textDim)) end)
-	self.skip = skip
-	local reopen = ob.Text(rail, 11, COLORS.faint)
-	reopen:SetPoint("TOPLEFT", skip, "BOTTOMLEFT", 0, -6)
-	reopen:SetText("Reopen any time: /uf welcome")
+	self.skip = UI:Button(side, { text = "Skip for now", variant = "ghost", onClick = function() owner:Close() end })
+	self.skip:SetPoint("BOTTOMLEFT", 16, 46)
+	local reopen = UI:Text(side, { text = "Reopen any time: /uf welcome", style = "description" })
+	reopen:SetPoint("BOTTOMLEFT", 28, 28)
+end
+
+function Shell:BuildFooter(window, owner)
+	local left = Shell.RAIL
+	UI:Rail(window, { axis = "h", from = { window, "BOTTOMLEFT", left, FOOTER }, to = { window, "BOTTOMRIGHT", 0, FOOTER },
+		ends = "tee", bases = { 3, 12 }, shadow = "inner" })
+	local y = (FOOTER - UI.theme.controls.lg) / 2
+	self.back = UI:Button(window, { text = "Back", size = "lg", width = BACK_WIDTH, onClick = function() owner:Back() end })
+	self.back:SetPoint("BOTTOMLEFT", left + MARGIN, y)
+	self.next = UI:Button(window, { text = "", variant = "primary", size = "lg", width = NEXT_WIDTH,
+		onClick = function() owner:Next() end })
+	self.next:SetPoint("BOTTOMRIGHT", -MARGIN, y)
+	self.alt = UI:Button(window, { text = "", size = "lg", width = ALT_WIDTH, onClick = function() owner:Alt() end })
+	self.alt:SetPoint("RIGHT", self.next:GetFrame(), "LEFT", -12, 0)
+	-- What the primary action does, or why it can't: between the buttons, in up to two lines.
+	self.note = UI:Text(window, { style = "small", wrap = true, lines = 2, justifyV = "MIDDLE" })
+	self.note:SetHeight(FOOTER - 2 * y)
 end
 
 function Shell:Init(owner, steps)
@@ -118,86 +143,93 @@ function Shell:Init(owner, steps)
 	alpha:SetSmoothing("OUT")
 	self.fade = fade
 
-	local window = CreateFrame("Frame", nil, backdrop, "BackdropTemplate")
+	self.panel = UI:Panel(backdrop, { width = Shell.WIDTH, height = Shell.HEIGHT, closable = true,
+		onClose = function() owner:Close() end })
+	local window = self.panel:GetFrame()
 	self.window = window
-	window:SetSize(Shell.WIDTH, Shell.HEIGHT)
 	window:SetPoint("CENTER")
 	window:EnableMouse(true)
-	ob.Panel(window, C.window, C.border)
-	local accent = window:CreateTexture(nil, "OVERLAY")
-	accent:SetColorTexture(unpack(C.accent))
-	accent:SetPoint("TOPLEFT", 1, -1)
-	accent:SetPoint("TOPRIGHT", -1, -1)
-	accent:SetHeight(2)
-	local close = CreateFrame("Button", nil, window, "UIPanelCloseButtonNoScripts")
-	close:SetPoint("TOPRIGHT", -4, -6)
-	close:SetScript("OnClick", function() owner:Close() end)
 	self:BuildRail(window, steps, owner)
 
-	local left = Shell.RAIL + 32
-	self.title = ob.Text(window, 28, C.text, true)
-	self.title:SetPoint("TOPLEFT", left, -36)
-	self.subtitle = ob.Text(window, 13, C.textDim)
-	self.subtitle:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -8)
-	self.subtitle:SetWidth(Shell.PAGE_WIDTH)
+	local left = Shell.RAIL + MARGIN
+	self.title = UI:Heading(window, { style = "title" })
+	self.title:SetPoint("TOPLEFT", left, -30)
+	self.subtitle = UI:Paragraph(window, { width = Shell.PAGE_WIDTH })
+	self.subtitle:SetPoint("TOPLEFT", self.title:GetFrame(), "BOTTOMLEFT", 0, -6)
+	-- Controls a page puts beside its title.
+	self.titleRow = CreateFrame("Frame", nil, window)
+	self.titleRow:SetPoint("TOPRIGHT", -(MARGIN + 24), -24)
+	self.titleRow:SetSize(1, 32)
 	self.body = CreateFrame("Frame", nil, window)
 	self.body:SetSize(Shell.PAGE_WIDTH, Shell.PAGE_HEIGHT)
-	self.body:SetPoint("TOPLEFT", left, -100)
+	self.body:SetPoint("TOPLEFT", left, -HEADER)
+	self:BuildFooter(window, owner)
+end
 
-	self.back = UF.Widgets.Button:New(window, { text = "Back", width = 92, height = 34, onClick = function() owner:Back() end })
-	self.back:SetPoint("BOTTOMLEFT", left, 24)
-	self.counter = ob.Text(window, 12, C.textDim)
-	self.counter:SetPoint("BOTTOM", window, "BOTTOMLEFT", left + Shell.PAGE_WIDTH / 2, 35)
-	self.next = PrimaryButton(window, function() owner:Next() end)
-	self.next:SetSize(190, 34)
-	self.next:SetPoint("BOTTOMRIGHT", -32, 24)
-	self.alt = UF.Widgets.Button:New(window, { text = "", width = 150, height = 34, onClick = function() owner:Alt() end })
-	self.alt:SetPoint("RIGHT", self.next, "LEFT", -12, 0)
-	self.message = ob.Text(window, 12, C.warning)
-	self.message:SetPoint("BOTTOMRIGHT", self.next, "TOPRIGHT", 0, 10)
-	-- What the primary action does, left of the actions.
-	self.note = ob.Text(window, 12, C.textDim)
-	self.note:SetSize(Shell.WIDTH - left - 32 - 190 - 12 - 150 - 20, 34)
-	self.note:SetWordWrap(true)
-	self.note:SetJustifyV("MIDDLE")
+function Shell:PlaceNote(step, index, count)
+	local back = index > 1 and index < count
+	local note = self.note
+	note:ClearAllPoints()
+	if back then
+		note:SetPoint("LEFT", self.back:GetFrame(), "RIGHT", NOTE_GAP, 0)
+	else
+		note:SetPoint("LEFT", self.window, "BOTTOMLEFT", Shell.RAIL + MARGIN, FOOTER / 2)
+	end
+	note:SetPoint("RIGHT", (step.altLabel and self.alt or self.next):GetFrame(), "LEFT", -NOTE_GAP, 0)
 end
 
 -- visited: the step indices shown so far; skipped ones get no tick.
 function Shell:SetStep(index, step, count, visited)
 	self.title:SetText(step.title)
 	self.subtitle:SetText(step.subtitle)
-	self.counter:SetText(("Step %d of %d"):format(index, count))
-	self.next.text:SetText(step.nextLabel)
+	self.next:SetText(step.nextLabel)
 	self.alt:SetText(step.altLabel or "")
 	self.alt:SetShown(step.altLabel ~= nil)
 	self.back:SetShown(index > 1 and index < count)
-	self.counter:SetShown(not step.applies)
-	self.note:ClearAllPoints()
-	self.note:SetPoint("RIGHT", step.altLabel and self.alt:GetFrame() or self.next, "LEFT", -16, 0)
-	self:SetNote(nil)
+	self:PlaceNote(step, index, count)
+	self.noteText, self.messageText = nil, nil
+	self:UpdateNote()
 	self.skip:SetShown(index < count)
-	self:SetMessage(nil)
 	for nodeIndex, node in ipairs(self.nodes) do
 		local done, current = nodeIndex < index and visited[nodeIndex] == true, nodeIndex == index
-		ob.Paint(node.box, (done or current) and C.accent or C.panel, (done or current) and C.accent or C.border)
-		node.glow:SetShown(current)
+		local box = node.boxStyle
+		if current then
+			box:SetColors("selected", "accent")
+		elseif done then
+			box:SetColors("surface", "border")
+		else
+			box:SetColors("background", "borderDisabled")
+		end
+		box:SetGlow(current, "accent")
+		box:SetLight(current, "accent")
 		node.number:SetShown(not done)
-		node.number:SetTextColor(unpack(current and COLORS.ink or C.textDim))
+		node.number:SetColor(current and "heading" or "textMuted")
 		node.check:SetShown(done)
-		node.label:SetTextColor(unpack((done or current) and C.text or C.textDim))
+		node.label:SetColor((done or current) and "heading" or "textMuted")
 		node:SetEnabled(done and index < count)
+		local link = self.links[nodeIndex]
+		if link then link:SetColor(nodeIndex < index and "accent" or "borderDisabled") end
 	end
-	self.railFrom, self.railTo = self.railTo or 0, NODE_GAP * (index - 1)
 	self.transition = { page = step.page, time = 0 }
 	step.page:SetAlpha(0)
 end
 
-function Shell:SetMessage(text)
-	self.message:SetText(text or "")
+function Shell:UpdateNote()
+	self.note:SetText(self.messageText or self.noteText or "")
+	self.note:SetColor(self.messageText and "danger" or nil)
 end
 
+-- Why the primary action failed, in place of the note; nil clears it.
+function Shell:SetMessage(text)
+	self.messageText = text
+	self:UpdateNote()
+end
+
+-- What the primary action does; a page sets it on every change, which also
+-- clears an earlier failure.
 function Shell:SetNote(text)
-	self.note:SetText(text or "")
+	self.noteText, self.messageText = text, nil
+	self:UpdateNote()
 end
 
 function Shell:Tick(elapsed)
@@ -209,7 +241,6 @@ function Shell:Tick(elapsed)
 	transition.page:ClearAllPoints()
 	transition.page:SetPoint("TOPLEFT", SLIDE * (1 - eased), 0)
 	transition.page:SetSize(Shell.PAGE_WIDTH, Shell.PAGE_HEIGHT)
-	self.progress:SetHeight(math.max(1, self.railFrom + (self.railTo - self.railFrom) * eased))
 	if eased >= 1 then self.transition = nil end
 end
 

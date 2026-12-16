@@ -25,11 +25,6 @@ function Pending.Resolve(style)
 	return resolved
 end
 
--- A look as shipped, for the gallery cards.
-function Pending.PresetStyle(preset)
-	return Presets.Compose(preset)
-end
-
 -- `value` rounded and kept inside the range of the option at `path`.
 local function Fit(schema, path, value)
 	local opt = Schema.Find(schema, path)
@@ -75,6 +70,32 @@ local function ScaleText(style, factor)
 			if type(size) == "number" then Util.SetPath(style.units[unit], path, Fit(schema, path, size * factor)) end
 		end
 	end
+end
+
+--[[
+Square looks: every frame as tall as it is wide, its border and power
+included, measured with the layout the frames use. The health row takes the
+difference within its limits; past them the width follows the height.
+Castbars and auras below the frame stay outside.
+]]
+local function Square(style)
+	local resolved = Pending.Resolve(style)
+	for _, unit in ipairs(UF.Units.order) do
+		local cfg, schema = resolved.units[unit], UF.Units:GetSchema(unit)
+		local spec = UF.Units:GetSpec(UF.Units:GetDefinition(unit))
+		local layout = UF.UnitFrameLayout.Compute(spec, cfg)
+		cfg.health.height = Fit(schema, "health.height", cfg.health.height + layout.width - layout.height)
+		Util.SetPath(style.units[unit], "health.height", cfg.health.height)
+		local height = UF.UnitFrameLayout.Compute(spec, cfg).height
+		if height ~= layout.width then Util.SetPath(style.units[unit], "width", Fit(schema, "width", height)) end
+	end
+end
+
+-- A look as shipped, for the gallery cards.
+function Pending.PresetStyle(preset)
+	local style = Presets.Compose(preset)
+	if preset.square then Square(style) end
+	return style
 end
 
 function Pending:Reset()
@@ -152,6 +173,7 @@ function Pending:Style()
 		end
 		Scale(style, Presets.SIZES[self:Choice("size")])
 		ScaleText(style, Presets.TEXT_SIZES[self:Choice("textSize")])
+		if self.preset.square then Square(style) end
 		self.style = style
 	end
 	return self.style
