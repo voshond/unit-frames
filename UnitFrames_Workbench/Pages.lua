@@ -29,6 +29,7 @@ local function Location(entry, path)
 	local root = path:match("^[^%.]+")
 	if path:match("^indicators%.private") then return "auras", "Buffs & debuffs", "private", "Private auras" end
 	if entry.id == "profiles" then return "profiles", "Profiles & sharing", "profiles", "Profile management" end
+	if entry.id == "quick" then return "quick", "Quick settings", "quick", "Common settings" end
 	if entry.id == "clickgrid.bindings" then
 		return "bindings", "Click spells", root == "friendly" and "friendly" or root == "hostile" and "hostile" or "selection",
 			root == "friendly" and "Friendly unit" or root == "hostile" and "Hostile unit" or "Binding selection"

@@ -32,17 +32,6 @@ local function BuffShowcase(index)
 	end
 end
 
-local function OnboardingGroupHeals()
-	local ns = Helpers.LoadClickGrid()
-	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
-	UnitClass = function() return "Druid", "DRUID", 11 end
-	ns.Onboarding:Open()
-	ob.Pending:SelectPreset("healer")
-	ns.Onboarding:Next()
-	ns.Onboarding:Next()
-	return ob.Steps.Extras.map
-end
-
 -- The group tools on the left screen edge, as a raid leader or a party
 -- member, open or closed. The root grows over the drawer and its tab so one
 -- snapshot shows both.
@@ -90,6 +79,21 @@ local function Window(tab)
 	end
 end
 
+-- The landing page on a frame, after a few quick edits.
+local function QuickSettings(unit)
+	return function()
+		local _, workbench = Helpers.LoadWorkbench()
+		LibStub("FramesUI-1.0").motion = false
+		workbench:Toggle()
+		Helpers.PickNav(workbench, "quick|nav:" .. unit)
+		workbench.styleTarget.set("width", 200)
+		workbench.styleTarget.set("textSize", 14)
+		workbench.styleTarget.set("healthColor", "gradient")
+		Helpers.LayoutPass(workbench.window:GetFrame())
+		return workbench.window:GetFrame()
+	end
+end
+
 local function GlobalAuraIcons(configure)
 	return function()
 		local ns, workbench = Helpers.LoadWorkbench()
@@ -123,6 +127,7 @@ end
 return {
 	{ name = "workbench-pet-hidden", build = HiddenPetLayout },
 	{ name = "workbench-window", build = Window("frames") },
+	{ name = "workbench-quick-settings", build = QuickSettings("target") },
 	{ name = "workbench-window-developer", build = Window("developer") },
 	{ name = "workbench-window-profiles", build = Window("profiles") },
 	{ name = "workbench-global-settings-menu", build = GlobalSettingsMenu },
@@ -138,5 +143,4 @@ return {
 	{ name = "clickgrid-group-tools-leader", build = GroupTools(true, true) },
 	{ name = "clickgrid-group-tools-member", build = GroupTools(false, true) },
 	{ name = "clickgrid-group-tools-closed", build = GroupTools(false, false) },
-	{ name = "onboarding-group-heals", build = OnboardingGroupHeals },
 }

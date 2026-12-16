@@ -224,7 +224,7 @@ function Workbench:TabCategories(tab)
 			table.insert(byCategory[entry.category], entry)
 		end
 	end
-	local order = { ["Shared appearance"] = 1, ["Unit frames"] = 2, ["Party & raid (ClickGrid)"] = 3,
+	local order = { ["Quick settings"] = 0, ["Shared appearance"] = 1, ["Unit frames"] = 2, ["Party & raid (ClickGrid)"] = 3,
 		["Cast bar & swing timers"] = 4 }
 	table.sort(categories, function(a, b)
 		local left, right = order[a.name] or 5, order[b.name] or 5
@@ -257,7 +257,11 @@ function Workbench:FillList()
 		end
 		for _, entry in ipairs(category) do
 			if entry.navItems then
-				items[#items + 1] = { text = wb.Presentation.NavLabel(entry.navTitle or entry.name), header = true }
+				-- Under a category header of the same name, its own would repeat it.
+				local title = entry.navTitle or entry.name
+				if not (#categories > 1 and title == category.name) then
+					items[#items + 1] = { text = wb.Presentation.NavLabel(title), header = true }
+				end
 				for _, item in ipairs(entry.navItems()) do
 					items[#items + 1] = { id = entry.id .. "|nav:" .. item.value, text = item.text,
 						entryId = entry.id, navValue = item.value }

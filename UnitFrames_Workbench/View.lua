@@ -189,7 +189,9 @@ function Workbench:Build()
 
 	self:ApplyStageOptions()
 	self:FillList()
-	local first = db.selected and self.entries[db.selected] and db.selected or (self.order[1] and self.order[1].id)
+	-- Every session starts at Quick settings; Open(id) goes on to its entry.
+	local first = self.entries.quick and "quick" or db.selected and self.entries[db.selected] and db.selected
+		or (self.order[1] and self.order[1].id)
 	if first then
 		self.list:Select(first)
 		self:Select(first)

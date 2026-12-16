@@ -50,6 +50,8 @@ describe("Workbench", function()
 	before_each(function()
 		ns, workbench = Helpers.LoadWorkbench()
 		workbench:Toggle()
+		assert.equals("quick", workbench.entry.id, "every session starts at Quick settings")
+		workbench:Open("unit.player")
 	end)
 
 	it("builds and selects the first entry", function()
