@@ -61,7 +61,8 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	sectionId = sectionId or self.state.localSections[page.id]
 	local section = page.byId[sectionId] or page.sections[1]
 	self.state.localSections[page.id] = section.id
-	self.localSections:Show()
+	-- A page of one section has nothing to pick.
+	self.localSections:SetShown(#page.sections > 1)
 	local labels, details = {}, {}
 	for _, path in ipairs(section.paths) do
 		local record = model.owners[section.targetId .. "|" .. path]

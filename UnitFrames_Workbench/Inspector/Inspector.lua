@@ -21,6 +21,7 @@ a presentation page referring to existing groups or individual option paths.
     resolved = function() end              -- effective values (same shape as schema)
     invoke   = function(path) end          -- optional UI action on the current target
     revision = value                       -- optional; change when schema structure changes
+    resets   = false                       -- optional; a form whose values are never overridden
   }
 
 Controls are built once per cacheKey and reused when switching back.
@@ -47,6 +48,10 @@ function Inspector:New(parent)
 	inspector.empty:SetPoint("TOPLEFT", 0, -4)
 	-- Row widths depend on the panel width.
 	inspector.frame:HookScript("OnSizeChanged", function() inspector:Refresh() end)
+	-- The content narrows when the scroll bar shows and widens when it goes.
+	inspector.scroll:GetContent():HookScript("OnSizeChanged", function(content)
+		if content:GetWidth() ~= inspector.width then inspector:Refresh() end
+	end)
 	return inspector
 end
 
