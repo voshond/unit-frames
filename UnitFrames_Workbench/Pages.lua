@@ -5,7 +5,7 @@ wb.Pages = Pages
 
 local FEATURES = {
 	{ "layout", "Layout & border" }, { "health", "Health & shields" }, { "power", "Power" },
-	{ "castbar", "Cast bar" }, { "portrait", "Portrait" }, { "auras", "Buffs & debuffs" },
+	{ "castbar", "Integrated cast bar" }, { "portrait", "Portrait" }, { "auras", "Buffs & debuffs" },
 	{ "states", "Indicators & states" }, { "comboPoints", "Combo points" }, { "experience", "Experience" },
 }
 local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Tracked friendly buffs", privateAuras = "Private auras",
@@ -13,7 +13,7 @@ local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAura
 local STATES = { range = true, hover = true, dead = true, offline = true, resting = true, restingIcon = true, readyCheck = true, readyCheckIcon = true,
 	raidTarget = true, pvp = true, classification = true, executeIcon = true, indicators = true }
 local LABELS = { spark = "Fill-edge highlight", range = "Fade out-of-range frames", hover = "Mouseover highlight", segments = "Shields and healing overlays",
-	castbar = "Cast bar", copyPlayerSettings = "Copy player style" }
+	castbar = "Integrated cast bar", copyPlayerSettings = "Copy player style" }
 
 function Pages.Walk(schema, visit, prefix, ancestors)
 	for _, opt in ipairs(schema) do

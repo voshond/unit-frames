@@ -161,7 +161,7 @@ describe("Workbench search navigation", function()
 		wb.resultList.area:ScrollTo(54, true)
 		assert.equals(wb.resultList.items[3].text, sticky.text:GetText())
 		local model = wb:GetCatalogue().models["unit.player"]
-		assert.equals("Unit Frames > Player > Cast Bar > Bar > Spell Name", model.owners["style|castbar.name.size"].breadcrumb)
+		assert.equals("Unit Frames > Player > Integrated Cast Bar > Bar > Spell Name", model.owners["style|castbar.name.size"].breadcrumb)
 		assert.equals("Unit Frames > Player > Health & Shields > DoT Damage",
 			model.owners["style|health.bar.pendingDamage.lethalIconSize"].breadcrumb)
 		assert.equals("Unit Frames > Player > Health & Shields > Left Text", model.owners["style|health.left.size"].breadcrumb)

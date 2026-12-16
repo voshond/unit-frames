@@ -100,7 +100,7 @@ describe("Workbench presentation pages", function()
 				assert.is_nil(item.depth)
 			end
 		end
-		assert.same({ "Unit Frames", "Cast Bar & Swing Timers", "Global Settings", "Party & Raid" }, headers)
+		assert.same({ "Global Settings", "Unit Frames", "Party & Raid", "Cast Bar & Swing Timers" }, headers)
 		assert.same({ "Fonts", "Bars, Borders & Backgrounds", "Colours", "Aura Icons", "General" }, globals)
 		local playerSession = wb.session
 		Helpers.PickNav(wb, "theme|@artwork")

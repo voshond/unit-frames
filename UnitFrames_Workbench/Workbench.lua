@@ -224,8 +224,8 @@ function Workbench:TabCategories(tab)
 			table.insert(byCategory[entry.category], entry)
 		end
 	end
-	local order = { ["Unit frames"] = 1, ["Cast bar & swing timers"] = 2, ["Shared appearance"] = 3,
-		["Party & raid (ClickGrid)"] = 4 }
+	local order = { ["Shared appearance"] = 1, ["Unit frames"] = 2, ["Party & raid (ClickGrid)"] = 3,
+		["Cast bar & swing timers"] = 4 }
 	table.sort(categories, function(a, b)
 		local left, right = order[a.name] or 5, order[b.name] or 5
 		if left ~= right then return left < right end
