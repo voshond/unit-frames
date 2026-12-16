@@ -207,7 +207,7 @@ Health bar preview has the same settings; set **Health %** to 100 to test.
 
 ## Overheal edge
 
-**Health > Bar > Overheal > Show overheal** (off by default) lights the end of
+**Health > Bar > Overheal > Show overheal** (on by default) lights the end of
 the health bar while incoming healing goes past full health. It steps up with
 the size of the overheal: a fade painted into the bar's end plus Blizzard's
 raid frame shield overflow glow, reaching further and glowing brighter once the

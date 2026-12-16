@@ -2679,7 +2679,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -4299,7 +4299,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -5368,7 +5368,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -6085,7 +6085,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -7148,7 +7148,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -7941,7 +7941,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -8667,7 +8667,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -9800,7 +9800,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -10633,7 +10633,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -11367,7 +11367,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -12430,7 +12430,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -13229,7 +13229,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -13952,7 +13952,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -15016,7 +15016,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -15814,7 +15814,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -16538,7 +16538,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -17601,7 +17601,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -18400,7 +18400,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -19027,7 +19027,7 @@ option bar.segments.healAbsorb.enabled type="toggle" label="Enabled" default=tru
 option bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option bar.overheal type="group" label="Overheal"
-option bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -19304,7 +19304,7 @@ default bar.enabled = true
 default bar.orientation = "HORIZONTAL"
 default bar.overheal.color = {1,0.7,0.35,1}
 default bar.overheal.edge = true
-default bar.overheal.enabled = false
+default bar.overheal.enabled = true
 default bar.overheal.length = 40
 default bar.overheal.levels = 3
 default bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -19551,7 +19551,7 @@ resolved bar.enabled = true
 resolved bar.orientation = "HORIZONTAL"
 resolved bar.overheal.color = {1,0.7,0.35,1}
 resolved bar.overheal.edge = true
-resolved bar.overheal.enabled = false
+resolved bar.overheal.enabled = true
 resolved bar.overheal.length = 40
 resolved bar.overheal.levels = 3
 resolved bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -21303,7 +21303,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -22334,7 +22334,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -23105,7 +23105,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -23814,7 +23814,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -24873,7 +24873,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "HORIZONTAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -25654,7 +25654,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "HORIZONTAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -26341,7 +26341,7 @@ option health.bar.segments.healAbsorb.enabled type="toggle" label="Enabled" defa
 option health.bar.segments.healAbsorb.color type="color" label="Colour" default={1,1,1,0.5} inherit="colors.healAbsorb"
 option health.bar.segments.healAbsorb.texture type="statusbar" label="Texture" inherit="barTexture"
 option health.bar.overheal type="group" label="Overheal"
-option health.bar.overheal.enabled type="toggle" label="Show overheal" default=false tooltip=#e900a858
+option health.bar.overheal.enabled type="toggle" label="Show overheal" default=true tooltip=#e900a858
 option health.bar.overheal.levels type="select" label="Levels" default=3 values=#dcbe8729 tooltip=#a18a2155 hidden
 option health.bar.overheal.color type="color" label="Colour" default={1,0.7,0.35,1} hidden
 option health.bar.overheal.length type="range" label="Length" default=40 min=8 max=120 step=1 tooltip=#d7d53e47 hidden
@@ -27374,7 +27374,7 @@ default health.bar.enabled = true
 default health.bar.orientation = "VERTICAL"
 default health.bar.overheal.color = {1,0.7,0.35,1}
 default health.bar.overheal.edge = true
-default health.bar.overheal.enabled = false
+default health.bar.overheal.enabled = true
 default health.bar.overheal.length = 40
 default health.bar.overheal.levels = 3
 default health.bar.pendingDamage.color = {0.7,0.3,1,0.75}
@@ -28144,7 +28144,7 @@ resolved health.bar.enabled = true
 resolved health.bar.orientation = "VERTICAL"
 resolved health.bar.overheal.color = {1,0.7,0.35,1}
 resolved health.bar.overheal.edge = true
-resolved health.bar.overheal.enabled = false
+resolved health.bar.overheal.enabled = true
 resolved health.bar.overheal.length = 40
 resolved health.bar.overheal.levels = 3
 resolved health.bar.pendingDamage.color = {0.7,0.3,1,0.75}

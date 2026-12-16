@@ -255,10 +255,12 @@ describe("Collapsing icon row", function()
 			return {
 				SetDamageAbsorbClampMode = function() end,
 				SetMaximumHealthMode = function() end,
+				SetIncomingHealClampMode = function() end,
+				SetIncomingHealOverflowPercent = function() end,
 				ResetPredictedValues = function() end,
 				GetMaximumHealth = function() return Secret(1200) end,
 				GetCurrentHealth = function() return Secret(1000) end,
-				GetIncomingHeals = function() return Secret(0) end,
+				GetIncomingHeals = function() return Secret(0), Secret(0), Secret(0), Secret(false) end,
 				GetHealAbsorbs = function() return Secret(0) end,
 				GetDamageAbsorbs = function() return Secret(200) end,
 			}

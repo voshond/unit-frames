@@ -51,7 +51,7 @@ Overheal.LEVEL_CHOICES = {
 local function Off(cfg) return not cfg.enabled end
 
 Overheal.schema = {
-	{ key = "enabled", type = "toggle", label = "Show overheal", default = false,
+	{ key = "enabled", type = "toggle", label = "Show overheal", default = true,
 		tooltip = "Lights the end of the health bar while incoming healing goes past full health. Bigger overheals reach further and glow brighter." },
 	{ key = "levels", type = "select", label = "Levels", values = Overheal.LEVEL_CHOICES, default = 3, hidden = Off,
 		tooltip = "Each level shows once the incoming heal reaches that far past maximum health, as a share of maximum health. Each level costs one more heal prediction per health update." },
