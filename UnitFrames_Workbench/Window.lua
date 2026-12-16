@@ -1,7 +1,9 @@
 local _, wb = ...
 
 -- The Workbench draws with FramesUI in the same preset as ClickGrid's group tools.
-local UI = LibStub("FramesUI-1.0"):New("UnitFrames_Workbench", { preset = "bagsmith" })
+-- Nav headers take the theme's accent, not Blizzard's category yellow.
+local UI = LibStub("FramesUI-1.0"):New("UnitFrames_Workbench", { preset = "bagsmith",
+	nav = { header = { text = "accent", halo = "accent" } } })
 wb.UI = UI
 
 --[[
