@@ -12,30 +12,72 @@ in (never during combat). Reopen it any time with `/uf welcome`, the
 right-click menu. It is its own optional addon, **UnitFrames Getting
 started**: turn it off in the AddOns list and nothing of it loads.
 
-1. **Pick a look**: Default, Minimal, Classic or Healer, each with a live
-   preview of your player and target frames.
-2. **Make it yours**: font, bar texture, border, health colour, portraits and
-   size, shown on the preview as you click.
-3. **Add the extras**: castbars on your player, target and focus frames,
-   experience, combo points, and the standalone timer bars with global
-   cooldown and swing timer. With ClickGrid loaded, the Healer look or a
-   druid, priest, paladin or shaman also gets **Heals on group frames**: your
-   own HoTs and shields on ClickGrid cells, outside the cell, in its corners
-   or in an aura bar. **Save as a new profile** (on by default) puts
-   the look into a new profile named after it and switches to it; your
-   previous profile is left untouched. Turn it off to replace the style of
-   the current profile instead. Frame positions always stay.
-4. **Ready**: open Edit Mode to place your frames, or jump straight to the
-   Workbench pages for buffs and debuffs, texts, timers, ClickGrid or
-   importing a shared string.
+1. **Pick a look**: a gallery of six looks, each card with a sample player
+   frame at the same scale. Selecting a card shows that look's player and
+   target larger above, in an **Idle**, **Combat** or **Healing** state
+   (casts, auras, DoT damage, shields and incoming heals).
+   - **Default**: centred texts, 3D portraits and a standalone castbar.
+   - **Classic**: gold trim, painted portraits and green health.
+   - **Healer**: tall class-coloured health, with incoming heals and
+     shields after the health.
+   - **Minimal**: thin bars (220 × 20) with the name and percentage and a
+     narrow power strip.
+   - **Square**: compact class-coloured squares (100 × 70) with the name
+     above the percentage, a thin power strip, and casts and auras outside.
+   - **Micro**: one slim health row (150 × 14) with the name and
+     percentage. Power is optional, under **Detailed**.
 
-Nothing is saved before **Apply and finish**. Skip, Escape or the close
-button end the guide without changes. Combat hides it with your choices kept;
-it returns when combat ends.
+   The pet, focus and target-of-target frames get sizes of their own.
+   **Use this preset** saves the look as it is: the line beside it says
+   which profile it creates. **Customise** goes on to step 2.
+2. **Customise**: **Frame size**, **Text size**, **Health colour**,
+   **Portraits** and **Information** (**Essential**: name and health
+   percentage; **Balanced**: adds the health value and level; **Detailed**:
+   adds the power value and more where there is room). Font, bar texture
+   and border are under **More appearance settings**. Your choices stay
+   when you pick another look. A look that has no room for one (portraits
+   on Healer, Minimal, Square and Micro) says so in place of its buttons,
+   and your choice comes back on a look that has room. **Reset to preset**
+   forgets your choices.
+3. **Add the extras**, grouped by **Casting**, **Auras**, **Healing**,
+   **Damage over time**, **Attack timing** and **Levelling**. On the first
+   visit, the guide switches on what suits your class and level, such as
+   the swing timer for melee classes or experience below level 60, and
+   says which. They stay ordinary tiles: click one to switch it off. The
+   preview beside the tiles shows each change; hover a tile to read what
+   it adds. Extras your class or setup can't use are hidden. With ClickGrid
+   loaded, the Healer look or a druid, priest, paladin or shaman also gets
+   **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
+   outside the cell, in its corners or in an aura bar. **Save as a new
+   profile** (on by default) puts the look into a new profile named after
+   it and switches to it; your previous profile is left untouched. Turn it
+   off to replace the style of the current profile instead. A second
+   profile of the same look gets a number (`Square look 2`). Frame
+   positions always stay.
+4. **Ready**: **Move my frames** opens Edit Mode, **Finish** closes the
+   guide, and cards jump to Quick settings or the Workbench pages for
+   buffs and debuffs, texts, timers, ClickGrid or importing a shared
+   string.
+
+Nothing is saved before **Use this preset** or **Apply and finish**. Back,
+Skip, Escape or the close button end without changes. Combat hides the
+guide with your choices kept, and it returns when combat ends; applying in
+combat is refused.
 
 ## Open settings
 
 In game: `/uf wb` opens the Workbench.
+
+The Workbench opens on **Quick settings**: choose **Player**, **Target** or
+**Focus** in the sidebar and change the **Width**, **Health height**,
+**Text size**, **Health colour**, **Health text**, **Portrait**, power bar,
+buffs and debuffs, or cast bar beside a preview. These are the same saved
+settings as the frame's own pages, so the two always agree, also after a
+profile switch. An edit changes only the chosen frame. **Text size** moves
+every health and power text by the same step, so texts you sized
+differently stay different. **Health text** changes the text that shows
+health; names and custom texts stay. Everything else is listed below
+Quick settings.
 
 The sidebar groups settings under **Unit Frames**, **Cast Bar & Swing Timers**,
 **Global Settings**, **Party & Raid** (when ClickGrid is loaded), **Profiles**,
