@@ -14,6 +14,8 @@ opts:
   db          table where position and size are remembered
   onHide      callback
 ]]
+local HEADER = 40
+
 local Window = {}
 Window.__index = Window
 wb.Window = Window
@@ -25,6 +27,8 @@ function Window:New(parent, opts)
 		width = opts.width or 600, height = opts.height or 400,
 		minWidth = opts.minWidth or 300, minHeight = opts.minHeight or 200,
 		movable = true, resizable = true, closable = true,
+		-- Taller than the default title row: room around the search field.
+		header = HEADER,
 	})
 	window.panel, window.title = panel, panel.title
 	local frame = panel:GetFrame()
