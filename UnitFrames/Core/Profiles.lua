@@ -175,6 +175,15 @@ function Profiles:Decode(text)
 	return payload
 end
 
+-- The payload of a string and the kind it holds, or nil and a reason.
+function Profiles:Inspect(text)
+	local payload, reason = self:Decode(text)
+	if not payload then return nil, reason end
+	local kind = self.kinds[payload.kind]
+	if not kind then return nil, "This string holds data this setup can't import (" .. payload.kind .. ")." end
+	return payload, kind
+end
+
 -- Validates decoded data of one kind (as a string would carry it) without
 -- writing anything: an apply function and the skipped paths, or nil and a
 -- reason. Built-in presets use it to apply style tables.
@@ -218,10 +227,8 @@ Returns true, the skipped paths and the kind's label, or false and a reason;
 nothing is written when it fails.
 ]]
 function Profiles:Import(text, profileName)
-	local payload, reason = self:Decode(text)
-	if not payload then return false, reason end
-	local kind = self.kinds[payload.kind]
-	if not kind then return false, "This string holds data this setup can't import (" .. payload.kind .. ")." end
+	local payload, kind = self:Inspect(text)
+	if not payload then return false, kind end
 	local apply, dropped = kind.prepare(payload.data)
 	if not apply then return false, dropped end
 	dropped = dropped or {}

@@ -12,8 +12,8 @@ function Presentation.CategoryLabel(category)
 end
 
 function Presentation.Prerequisite(path, entryId)
-	if entryId == "profiles" and (path == "reset" or path == "delete" or path == "deleteName") then
-		return { path = "unlocked", message = "Enable Allow delete and reset to reveal this action. Deleting also requires another profile." }
+	if entryId == "profiles" and (path == "manage.reset" or path == "manage.delete" or path == "manage.deleteName") then
+		return { path = "manage.unlocked", message = "Enable Allow delete and reset to reveal this action. Deleting also requires another profile." }
 	end
 	local reaction, field = path:match("^(%w+)%.(%w+)$")
 	if (reaction == "friendly" or reaction == "hostile") and (field == "spell" or field == "macro") then

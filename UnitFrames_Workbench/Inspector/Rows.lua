@@ -10,6 +10,7 @@ function Inspector:BuildPage(target, groupPath)
 		revision = target.revision,
 		groupPath = type(groupPath) ~= "table" and groupPath or nil,
 		selection = type(groupPath) == "table" and Util.Copy(groupPath) or nil,
+		resets = target.resets ~= false,
 	}
 	page.frame:SetAllPoints()
 	if type(groupPath) == "table" then
@@ -97,7 +98,7 @@ function Inspector:BuildRows(page, schema, prefix, depth, flat)
 end
 
 function Inspector:AddRow(page, row)
-	if row.control and row.opt.type ~= "action" then
+	if page.resets and row.control and row.opt.type ~= "action" then
 		local reset = wb.UI:IconButton(page.frame, { symbol = "refresh", size = "xs", variant = "ghost",
 			onClick = function()
 				if not page.target then return end
