@@ -44,8 +44,9 @@ local function EveryUnit(config)
 end
 
 -- A width and the health and power heights; power 0 switches the power bar off.
+-- Health is switched on: the pet frame ships without rows.
 local function Size(width, health, power)
-	local config = { width = width, health = { height = health } }
+	local config = { width = width, health = { enabled = true, height = health } }
 	config.power = power > 0 and { enabled = true, height = power } or { enabled = false }
 	return config
 end
@@ -156,8 +157,10 @@ Presets.list = {
 			detailed = { health = { left = { format = "level:name" }, right = { format = "health:value:percent" } },
 				power = { height = 10, right = { enabled = true, format = "power:value", size = 8 } } },
 		} },
-	{ id = "square", name = "Square", tags = { "Compact", "Class colours" },
-		pitch = "Compact class-coloured squares: the name above the percentage, a thin power strip, casts and auras outside.",
+	-- square: Pending makes every frame as tall as it is wide (border and power
+	-- included); the health heights here are only where it starts.
+	{ id = "square", name = "Square", tags = { "Compact", "Class colours" }, square = true,
+		pitch = "Compact class-coloured squares: the name above the percentage, a thin power strip, casts and auras below.",
 		layout = { units = Units(Merged(Size(100, 70, 5), { health = Stacked(11, 13), power = NO_POWER_TEXT }),
 			Merged(Size(76, 46, 3), { health = Stacked(9, 10), power = NO_POWER_TEXT }),
 			{ focus = Size(90, 58, 4) }) },
@@ -166,7 +169,7 @@ Presets.list = {
 			units = EveryUnit(Merged(COMPACT, { health = { colorMode = "class" } })),
 		},
 		gameplay = { units = Units({
-			castbar = { placement = "bottom", height = 12, border = { enabled = true }, name = { size = 9 }, time = { size = 9 } },
+			castbar = { placement = "below", height = 12, border = { enabled = true }, name = { size = 9 }, time = { size = 9 } },
 			auras = { buffs = { position = "bottom", size = 18, max = 8 }, debuffs = { position = "bottom", size = 20, max = 6 } },
 		}, nil, Merged(NO_EXPERIENCE, { target = { castbar = { enabled = true } }, focus = { castbar = { enabled = true } } })) },
 		incompatible = { portrait = "Square frames have no room for a portrait." },

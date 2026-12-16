@@ -69,6 +69,14 @@ function Helpers.Change(control, value)
 	return opts.onChange(control, value)
 end
 
+-- Clicks the segment of a FramesUI SegmentButton showing `value`, as the user does.
+function Helpers.PickSegment(control, value)
+	for _, segment in ipairs(control.segments) do
+		if segment:IsShown() and segment.option.value == value then return segment:RunScript("OnClick", "LeftButton") end
+	end
+	error("no segment " .. tostring(value))
+end
+
 -- A Select's options as { value, label } pairs.
 function Helpers.Values(select)
 	local values = {}

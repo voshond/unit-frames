@@ -1,29 +1,28 @@
 local _, ob = ...
-local UF = UnitFrames
-local C = UF.Skin.colors
 local Pending, Presets = ob.Pending, ob.Presets
 
 --[[
-Step 2, Customise: the chosen look's player and target on a stage, and a row
-of buttons per choice. Frame size, text size, health colour, portraits and
-information come first; font, bar texture and border wait under More
-appearance settings. A choice the look can't honour shows why in place of
-its buttons, and comes back on a look that can. Reset to preset forgets
-every choice.
+Step 2, Customise: the chosen look's player and target on a stage, and one
+segmented choice per setting beside it. Frame size, text size, health
+colour, portraits and information come first; font, bar texture and border
+wait under More appearance settings. A choice the look can't honour shows
+why in place of its control, and comes back on a look that can. Reset to
+preset forgets every choice.
 ]]
 local Tweaks = {
 	label = "Customise",
+	caption = "Sizes, text and colours",
 	title = "Customise",
 	subtitle = "Sizes, text and colours on top of the look. Your choices stay when you pick another look.",
 	nextLabel = "Next: extras",
 }
 ob.Steps.Tweaks = Tweaks
 
-local STAGE_WIDTH, COLUMN_GAP, ROW_GAP, LABEL_GAP = 360, 24, 12, 5
+local STAGE_WIDTH, COLUMN_GAP, ROW_GAP, LABEL_GAP = 330, 28, 14, 6
 
 local STAGE_LAYOUT = {
-	{ unit = "player", point = { "CENTER", 0, 64 } },
-	{ unit = "target", point = { "CENTER", 0, -96 } },
+	{ unit = "player", point = { "CENTER", 0, 70 } },
+	{ unit = "target", point = { "CENTER", 0, -90 } },
 }
 
 local function Options(tweak)
@@ -32,34 +31,31 @@ local function Options(tweak)
 	return options
 end
 
+-- A setting: its label, its choices across the column, and why the look ignores it.
 function Tweaks:Row(column, tweak, width)
 	local row = { tweak = tweak }
-	row.label = ob.Text(column, 10, C.textDim, true)
-	row.label:SetText(tweak.label:upper())
-	row.group = ob.UI:ChoiceGroup(column, { options = Options(tweak), width = width, spacing = "xs", button = { size = "sm" },
+	row.label = ob.UI:Text(column, { text = tweak.label, style = "formLabel" })
+	row.group = ob.UI:SegmentButton(column, { options = Options(tweak), width = width,
 		onChange = function(_, value) Pending:SetTweak(tweak.key, value) end })
-	row.group:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -LABEL_GAP)
-	-- Why the look ignores the choice, in place of the buttons.
-	row.note = ob.Text(column, 11, C.warning)
-	row.note:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -LABEL_GAP)
-	row.note:SetWidth(width)
-	row.note:SetWordWrap(true)
+	row.group:SetPoint("TOPLEFT", row.label:GetFrame(), "BOTTOMLEFT", 0, -LABEL_GAP)
+	row.note = ob.UI:Paragraph(column, { style = "small", color = "danger", width = width })
+	row.note:SetPoint("TOPLEFT", row.label:GetFrame(), "BOTTOMLEFT", 0, -LABEL_GAP)
 	return row
 end
 
 -- The part of a row the next one goes under.
 local function Bottom(row)
-	return row.note:IsShown() and row.note or row.group:GetFrame()
+	return (row.note:IsShown() and row.note or row.group):GetFrame()
 end
 
 function Tweaks:Build(page)
-	self.stage = ob.Stage(page, STAGE_WIDTH, ob.Shell.PAGE_HEIGHT)
+	self.stage = ob.Stage(page, STAGE_WIDTH, ob.Shell.PAGE_HEIGHT, STAGE_WIDTH - 32)
 	self.stage:SetPoint("TOPLEFT")
 	self.preview = ob.Preview:New(self.stage, STAGE_LAYOUT, { animated = true, sample = ob.sample })
-	self.switch = ob.SampleSwitch(self.stage, self.preview)
+	self.switch = ob.SampleSwitch(self.stage, self.preview, "BOTTOMRIGHT")
 	local width = ob.Shell.PAGE_WIDTH - STAGE_WIDTH - COLUMN_GAP
 	local column = CreateFrame("Frame", nil, page)
-	column:SetPoint("TOPLEFT", STAGE_WIDTH + COLUMN_GAP, -2)
+	column:SetPoint("TOPLEFT", STAGE_WIDTH + COLUMN_GAP, 0)
 	column:SetSize(width, ob.Shell.PAGE_HEIGHT)
 	self.column = column
 	self.rows, self.moreRows = {}, {}
@@ -67,20 +63,21 @@ function Tweaks:Build(page)
 		local list = tweak.more and self.moreRows or self.rows
 		list[#list + 1] = self:Row(column, tweak, width)
 	end
-	self.moreButton = ob.UI:Button(column, { text = "More appearance settings", size = "sm",
+	self.moreButton = ob.UI:Button(column, { text = "More appearance settings",
 		onClick = function() self.moreShown = not self.moreShown; self:Layout() end })
-	self.reset = ob.UI:Button(column, { text = "Reset to preset", size = "sm",
+	self.reset = ob.UI:Button(column, { text = "Reset to preset", variant = "ghost",
 		tooltip = "Reset to preset", tooltipText = "Forget your choices and show the look as it ships.",
 		onClick = function() Pending:ResetToPreset() end })
 	self.reset:SetPoint("LEFT", self.moreButton:GetFrame(), "RIGHT", 8, 0)
 end
 
--- Stacks the rows, each under the previous one's buttons or note.
+-- Stacks the rows, each under the previous one's control or note.
 function Tweaks:Layout()
 	local anchor
 	local function Place(row)
-		row.label:ClearAllPoints()
-		if anchor then row.label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -ROW_GAP) else row.label:SetPoint("TOPLEFT") end
+		local label = row.label:GetFrame()
+		label:ClearAllPoints()
+		if anchor then label:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -ROW_GAP) else label:SetPoint("TOPLEFT") end
 		anchor = Bottom(row)
 	end
 	for _, row in ipairs(self.rows) do Place(row) end
@@ -108,8 +105,8 @@ function Tweaks:RefreshRow(row)
 end
 
 function Tweaks:Refresh()
-	self.stage.caption:SetText(Pending.preset.name:upper() .. (Pending:IsCustomised() and " + YOUR CHOICES" or ""))
-	self.stage.note:SetText("")
+	self.stage.note:SetText(Pending:IsCustomised() and ("%s with your choices"):format(Pending.preset.name)
+		or ("%s as it ships"):format(Pending.preset.name))
 	self.preview:Show(Pending:Style(), Pending:Resolved().theme)
 	for _, row in ipairs(self.rows) do self:RefreshRow(row) end
 	for _, row in ipairs(self.moreRows) do self:RefreshRow(row) end

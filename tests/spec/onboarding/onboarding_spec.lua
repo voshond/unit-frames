@@ -63,7 +63,7 @@ describe("Getting started looks #onboarding", function()
 		assert.is_true(healer.health.height > default.health.height, "Healer has the larger health")
 		assert.equals("append", healer.health.bar.segments.absorb.placement)
 		local square = Player("square")
-		assert.same({ 100, 70, 5 }, { square.width, square.health.height, square.power.height })
+		assert.same({ 100, 92, 5 }, { square.width, square.health.height, square.power.height }, "health fills the square")
 		assert.equals("centred", square.health.textLayout)
 		assert.same({ "name", "health:percent" }, { square.health.left.format, square.health.belowLeft.format })
 		assert.equals("class", square.health.colorMode)
@@ -145,6 +145,69 @@ describe("Getting started looks #onboarding", function()
 	end)
 end)
 
+describe("Getting started Square #onboarding", function()
+	-- Every unit of the pending style, built as the previews and live frames build it.
+	local function Frames(ob, each)
+		local parent = CreateFrame("Frame", nil, UIParent)
+		for _, unit in ipairs(UnitFrames.Units.order) do
+			local preview = ob.Preview:New(parent, { { unit = unit, point = { "CENTER" } } }, { sample = "combat" })
+			preview:Show(ob.Pending:Style(), ob.Pending:Resolved().theme)
+			each(unit, preview.frames[1])
+			preview:Release()
+		end
+	end
+
+	it("measures every frame as tall as it is wide, border and power included, at every size and density", function()
+		local ns, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		for _, size in ipairs({ "compact", "normal", "large" }) do
+			for _, density in ipairs({ "essential", "balanced", "detailed" }) do
+				pending:Reset()
+				pending:SelectPreset("square")
+				pending:SetTweak("size", size)
+				pending:SetTweak("density", density)
+				for _, key in ipairs({ "playerCast", "targetCast", "focusCast", "playerXP" }) do pending:SetExtra(key, true) end
+				Frames(ob, function(unit, uf)
+					local label = ("%s %s %s"):format(size, density, unit)
+					local frame = uf:GetFrame()
+					assert.equals(frame:GetWidth(), frame:GetHeight(), label)
+					assert.is_true(uf.resolved.health.enabled and uf.resolved.power.enabled, label .. " has health and power")
+					local limit = ns.Schema.Find(ns.Units:GetSchema(unit), "health.height").max
+					assert.is_true(uf.resolved.health.height <= limit, label .. " stays inside the schema")
+				end)
+			end
+		end
+	end)
+
+	it("keeps castbars and auras below the square, and squares the gallery card too", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		ob.Pending:Reset()
+		ob.Pending:SelectPreset("square")
+		ob.Pending:SetExtra("targetCast", true)
+		Frames(ob, function(unit, uf)
+			if unit ~= "target" then return end
+			assert.equals("below", uf.layout.castbarPlacement)
+			assert.is_true(uf:GetPart("castbar"):IsEnabled())
+			assert.equals(uf:GetFrame():GetWidth(), uf:GetFrame():GetHeight())
+			assert.is_true(uf:GetPart("auras").bottomClearance > 0, "auras sit under the castbar")
+		end)
+		onboarding:Open()
+		local card = ob.Steps.Look.gallery:GetControl("square")
+		local layout = card.preview.frames[1].layout
+		assert.equals(layout.width, layout.height)
+		assert.equals(100, layout.width)
+	end)
+
+	it("shows a health row on every companion frame a look sizes", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		for _, id in ipairs({ "healer", "minimal", "square", "micro" }) do
+			ob.Pending:Reset()
+			ob.Pending:SelectPreset(id)
+			assert.is_true(ob.Pending:Resolved().units.pet.health.enabled, id)
+		end
+	end)
+end)
+
 describe("Getting started applying #onboarding", function()
 	it("saves the look as a new profile, switched to, keeping frame positions", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
@@ -221,7 +284,7 @@ describe("Getting started applying #onboarding", function()
 		Mock.inCombat = true
 		onboarding:Next()
 		assert.equals(1, onboarding.index)
-		assert.is_not_nil(onboarding.shell.message:GetText():find("combat", 1, true))
+		assert.is_not_nil(onboarding.shell.note:GetText():find("combat", 1, true))
 		assert.equals(count, #ns.Profiles:List())
 		assert.equals(exported, ns.Profiles:Export("style"))
 		Mock.inCombat = false
@@ -313,11 +376,34 @@ describe("Getting started previews #onboarding", function()
 		assert.is_not_nil(onboarding.shell.note:GetText():find("Square look", 1, true), "says what the action does")
 	end)
 
+	it("fits each card's preview to its card, and shows them at true size on request", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local look = ob.Steps.Look
+		for _, card in ipairs(look.gallery:GetControls()) do
+			local content, layout = card:GetContent(), card.preview.frames[1].layout
+			local scale = card.previewHolder:GetScale()
+			local width, height = layout.width * scale, layout.height * scale
+			local id = card.preset.id
+			assert.is_true(scale > 0.55, id .. " is larger than the old fixed scale")
+			assert.is_true(width <= content:GetWidth() + 0.01 and height <= content:GetHeight() + 0.01, id .. " fits")
+			assert.is_true(scale == look.MAX_SCALE or width > content:GetWidth() - 0.01 or height > content:GetHeight() - 0.01,
+				id .. " fills the card one way")
+		end
+		Helpers.PickSegment(look.cardSize, "true")
+		assert.equals("true", ob.cardSize)
+		for _, card in ipairs(look.gallery:GetControls()) do assert.equals(1, card.previewHolder:GetScale(), card.preset.id) end
+		onboarding:Alt()
+		onboarding:Back()
+		assert.equals("true", look.cardSize:GetValue(), "the choice stays")
+		assert.equals(1, look.gallery:GetControl("micro").previewHolder:GetScale())
+	end)
+
 	it("switches the stages between idle, combat and healing samples", function()
 		local _, onboarding, ob = Helpers.LoadOnboarding()
 		onboarding:Open()
 		local look = ob.Steps.Look
-		look.switch:GetControl("healing"):GetFrame():RunScript("OnClick", "LeftButton")
+		Helpers.PickSegment(look.switch, "healing")
 		assert.equals("healing", ob.sample)
 		assert.equals("healing", look.preview.sample)
 		onboarding:Alt()
@@ -351,7 +437,7 @@ describe("Getting started customise #onboarding", function()
 		for _, row in ipairs(tweaks.rows) do
 			if row.tweak.key == "portrait" then portrait = row end
 		end
-		portrait.group:GetControl("2D"):GetFrame():RunScript("OnClick", "LeftButton")
+		Helpers.PickSegment(portrait.group, "2D")
 		assert.equals("2D", pending.choices.portrait)
 		assert.is_true(tweaks.reset:IsEnabled())
 		pending:SelectPreset("micro")
@@ -360,9 +446,9 @@ describe("Getting started customise #onboarding", function()
 		assert.is_not_nil(portrait.note:GetText():find("Painted", 1, true))
 		pending:SelectPreset("default")
 		assert.is_false(portrait.note:IsShown())
-		assert.is_true(portrait.group:IsSelected("2D"))
+		assert.equals("2D", portrait.group:GetValue())
 		tweaks.reset:GetFrame():RunScript("OnClick", "LeftButton")
-		assert.is_true(portrait.group:IsSelected("3D"))
+		assert.equals("3D", portrait.group:GetValue())
 		assert.is_false(tweaks.reset:IsEnabled())
 	end)
 
@@ -394,7 +480,7 @@ describe("Getting started extras #onboarding", function()
 		assert.is_false(pending:GetExtra("playerCast"), "not a caster")
 		local extras = ob.Steps.Extras
 		assert.is_not_nil(extras.suggestion:GetText():find("Experience", 1, true))
-		extras.tiles.swing:GetFrame():RunScript("OnClick")
+		extras.toggles.swing:GetFrame():RunScript("OnClick")
 		assert.is_false(pending:GetExtra("swing"))
 		onboarding:Back()
 		onboarding:Next()
@@ -411,8 +497,8 @@ describe("Getting started extras #onboarding", function()
 		for _, extra in ipairs(ob.Presets.extras) do
 			assert.is_not_nil(extras.headers[extra.group], extra.key)
 		end
-		assert.is_false(extras.tiles.comboPoints:IsShown())
-		assert.is_false(extras.tiles.groupHeals:IsShown(), "no ClickGrid")
+		assert.is_false(extras.toggles.comboPoints:IsShown())
+		assert.is_false(extras.toggles.groupHeals:IsShown(), "no ClickGrid")
 		local suggestion = extras.suggestion:GetText()
 		assert.is_not_nil(suggestion:find("Swing timer", 1, true))
 		assert.is_nil(suggestion:find("Experience", 1, true), "no XP at the level cap")
@@ -498,6 +584,81 @@ describe("Getting started flow #onboarding", function()
 	end)
 end)
 
+describe("Getting started window #onboarding", function()
+	local FUI = function() return LibStub("FramesUI-1.0") end
+
+	local function Is(widget, class)
+		return getmetatable(widget) == FUI().Widgets[class]
+	end
+
+	it("draws every page's controls with FramesUI", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		onboarding:Alt()
+		onboarding:Next()
+		onboarding:Next()
+		local shell, steps = onboarding.shell, ob.Steps
+		assert.is_nil(ob.Widgets, "the old chips and cards are gone")
+		for _, button in ipairs({ shell.back, shell.next, shell.alt, shell.skip, steps.Tweaks.moreButton, steps.Tweaks.reset,
+			steps.Ready.editMode }) do
+			assert.is_true(Is(button, "Button"))
+			assert.equals(ob.UI, button.context)
+		end
+		assert.is_true(Is(shell.panel, "Panel"))
+		for _, switch in ipairs({ steps.Look.switch, steps.Look.cardSize, steps.Tweaks.switch, steps.Extras.switch }) do
+			assert.is_true(Is(switch, "SegmentButton"))
+		end
+		for _, row in ipairs(steps.Tweaks.rows) do assert.is_true(Is(row.group, "SegmentButton"), row.tweak.key) end
+		for key, toggle in pairs(steps.Extras.toggles) do assert.is_true(Is(toggle, "Toggle"), key) end
+		assert.is_true(Is(steps.Extras.newProfile, "Toggle"))
+		for _, card in ipairs(steps.Ready.cards) do assert.is_true(Is(card, "Button")) end
+	end)
+
+	it("fits every choice's longest label in its segment", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		onboarding:Alt()
+		local tweaks = ob.Steps.Tweaks
+		tweaks.moreButton:GetFrame():RunScript("OnClick")
+		local rows = {}
+		for _, row in ipairs(tweaks.rows) do rows[#rows + 1] = row end
+		for _, row in ipairs(tweaks.moreRows) do rows[#rows + 1] = row end
+		for _, row in ipairs(rows) do
+			for _, segment in ipairs(row.group.segments) do
+				if segment:IsShown() then
+					assert.is_true(FUI().Widget.TextWidth(segment.text) <= segment.width, segment.option.label)
+				end
+			end
+		end
+	end)
+
+	it("keeps the footer note between the buttons and shows why an action failed there", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local shell = onboarding.shell
+		local function Anchors()
+			local found = {}
+			for index = 1, shell.note:GetFrame():GetNumPoints() do
+				local point, relative = shell.note:GetFrame():GetPoint(index)
+				found[point] = relative
+			end
+			return found
+		end
+		assert.equals(shell.alt:GetFrame(), Anchors().RIGHT, "ends before Customise")
+		onboarding:Alt()
+		local anchors = Anchors()
+		assert.equals(shell.back:GetFrame(), anchors.LEFT, "starts after Back")
+		assert.equals(shell.next:GetFrame(), anchors.RIGHT, "ends before the primary action")
+		onboarding:Back()
+		Mock.inCombat = true
+		onboarding:Next()
+		assert.equals("You can't change your frames in combat.", shell.note:GetText())
+		Mock.inCombat = false
+		ob.Pending:SelectPreset("square")
+		assert.is_not_nil(shell.note:GetText():find("Square look", 1, true), "the note comes back with the next change")
+	end)
+end)
+
 describe("Getting started first run #onboarding", function()
 	it("opens once after the first login of a fresh install", function()
 		local ns, onboarding = Helpers.LoadOnboarding()
@@ -545,7 +706,7 @@ describe("Getting started first run #onboarding", function()
 		local _, onboarding = Helpers.LoadOnboarding()
 		assert.is_nil(UnitFrames.Workbench)
 		assert.is_nil(UnitFrames.ClickGrid)
-		assert.equals(24, LibStub("FramesUI-1.0").MINOR)
+		assert.equals(25, LibStub("FramesUI-1.0").MINOR)
 		onboarding:Open()
 		assert.is_true(onboarding:IsShown())
 	end)

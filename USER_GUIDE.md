@@ -13,17 +13,22 @@ right-click menu. It is its own optional addon, **UnitFrames Getting
 started**: turn it off in the AddOns list and nothing of it loads.
 
 1. **Pick a look**: a gallery of six looks, each card with a sample player
-   frame at the same scale. Selecting a card shows that look's player and
-   target larger above, in an **Idle**, **Combat** or **Healing** state
-   (casts, auras, DoT damage, shields and incoming heals).
+   frame fitted to the card. **Card previews** beside the title switches
+   the cards to **True size**, the size each frame has in game. Selecting a
+   card shows that look's player and target above, in an **Idle**,
+   **Combat** or **Healing** state (casts, auras, DoT damage, shields and
+   incoming heals).
    - **Default**: centred texts, 3D portraits and a standalone castbar.
    - **Classic**: gold trim, painted portraits and green health.
    - **Healer**: tall class-coloured health, with incoming heals and
      shields after the health.
    - **Minimal**: thin bars (220 × 20) with the name and percentage and a
      narrow power strip.
-   - **Square**: compact class-coloured squares (100 × 70) with the name
-     above the percentage, a thin power strip, and casts and auras outside.
+   - **Square**: compact class-coloured squares (100 × 100, border and
+     power included) with the name above the percentage, a thin power
+     strip, and casts and auras below. Every frame stays as tall as it is
+     wide at any frame size and information level; **Large** stops where
+     the health bar reaches its 100 height limit (about 109 × 109).
    - **Micro**: one slim health row (150 × 14) with the name and
      percentage. Power is optional, under **Detailed**.
 
@@ -43,12 +48,13 @@ started**: turn it off in the AddOns list and nothing of it loads.
    **Damage over time**, **Attack timing** and **Levelling**. On the first
    visit, the guide switches on what suits your class and level, such as
    the swing timer for melee classes or experience below level 60, and
-   says which. They stay ordinary tiles: click one to switch it off. The
-   preview beside the tiles shows each change; hover a tile to read what
-   it adds. Extras your class or setup can't use are hidden. With ClickGrid
+   says which. They stay ordinary switches: click one to turn it off. The
+   preview beside the switches shows each change; point at a switch to
+   read what it adds. Extras your class or setup can't use are hidden. With ClickGrid
    loaded, the Healer look or a druid, priest, paladin or shaman also gets
    **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
-   outside the cell, in its corners or in an aura bar. **Save as a new
+   outside the cell, in its corners or in an aura bar, picked under its
+   switch while it is on. **Save as a new
    profile** (on by default) puts the look into a new profile named after
    it and switches to it; your previous profile is left untouched. Turn it
    off to replace the style of the current profile instead. A second
@@ -310,15 +316,15 @@ the others in place.
 Castbars and the player's experience bar start disabled. Use their **Enabled**
 checkboxes to turn them on. **Castbar > Placement** chooses where an enabled
 castbar appears; turning it off keeps that placement for next time.
+**Below the frame** hangs the castbar outside the frame's border, as wide as
+the frame, so the frame keeps its size; auras placed at the bottom move
+down under it.
 
 Under **Portrait > Rows to span**, choose **All rows** (the default) or
 the first 1–4 visible rows from the top. Disabled rows are skipped; a castbar
 in its own top/bottom row counts, while one over health does not. The span
 stops at the last available row. Rows below the portrait use the full frame
 width. **Width = 0** keeps the portrait square using the height of the rows
-**Below the frame** hangs the castbar outside the frame's border, as wide as
-the frame, so the frame keeps its size; auras placed at the bottom move
-down under it.
 it spans; a fixed width is also supported on either side. In a wide or tall
 portrait, 2D portraits and class icons keep their proportions: the artwork
 fills the portrait and is trimmed evenly at the edges instead of stretched.
