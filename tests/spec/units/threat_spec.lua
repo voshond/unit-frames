@@ -89,15 +89,30 @@ describe("Threat glow #threat", function()
 	end)
 
 	it("passes secret threat values to the curve without testing them", function()
-		Mock.inCombat = true
+		ns.Config:SetUnitValue("target", "threat.showFrom", "low")
+		local halo = uf.threatGlow.Halo
+		local function UnexpectedLayout() error("threat update changed geometry") end
+		halo.ClearAllPoints, halo.SetPoint, halo.SetTexture = UnexpectedLayout, UnexpectedLayout, UnexpectedLayout
 		for _, by in ipairs({ "percent", "status" }) do
 			ns.Config:SetUnitValue("target", "threat.colorBy", by)
-			UnitDetailedThreatSituation = function()
-				return Mock.Secret(true), Mock.Secret(2), Mock.Secret(90), Mock.Secret(110), Mock.Secret(5000)
+			Mock.inCombat = true
+			for index, percent in ipairs({ 10, 50, 80, 100 }) do
+				local status = index - 1
+				UnitDetailedThreatSituation = Threat(status, percent)
+				element.update(frame)
+				local stages = { "threatLow", "threatMedium", "threatHigh", "threatAggro" }
+				assert.same(Stage(ns, stages[index]), GlowColor(uf), by)
+				UnitDetailedThreatSituation = function()
+					return Mock.Secret(status == 3), Mock.Secret(status), Mock.Secret(percent)
+				end
+				element.update(frame)
+				assert.is_true(uf.threatGlow:IsShown())
+				for _, channel in ipairs(GlowColor(uf)) do assert.is_true(Mock.IsSecret(channel), by) end
 			end
-			assert.has_no_error(function() element.update(frame) end)
-			assert.is_true(uf.threatGlow:IsShown())
-			assert.is_true(Mock.IsSecret(GlowColor(uf)[1]), by)
+			UnitDetailedThreatSituation = function() end
+			element.update(frame)
+			assert.same({ 0, 0, 0, 0 }, GlowColor(uf))
+			Mock.inCombat = false
 		end
 	end)
 
@@ -132,18 +147,18 @@ describe("Threat glow #threat", function()
 		ns.Config:SetUnitValue("target", "threat.size", 20)
 		assert.equals(0.6, uf.threatGlow:GetAlpha())
 		local halo = uf.threatGlow.Halo
-		assert.equals("Interface\\AddOns\\UnitFrames\\Media\\GlowFrameSoft", halo:GetTexture())
+		assert.equals("Interface\\AddOns\\UnitFrames\\Media\\ThreatSoft", halo:GetTexture())
 		-- One level under the frame, so its backdrop and bars cover the inner edge.
 		assert.equals(uf.frame:GetFrameLevel() - 1, uf.threatGlow:GetFrameLevel())
 		assert.equals(uf.frame, uf.threatGlow:GetParent())
 		uf.frame:SetFrameLevel(uf.frame:GetFrameLevel() + 5)
 		assert.is_true(uf.threatGlow:GetFrameLevel() < uf.frame:GetFrameLevel(), "re-levelling the frame leaves the glow under it")
 		-- The reach outside the frame follows the size whatever the corners.
-		for corners, file in pairs({ sharp = "GlowFrame", soft = "GlowFrameSoft", round = "GlowFrameRound" }) do
+		for corners, file in pairs({ sharp = "ThreatSharp", soft = "ThreatSoft", round = "ThreatRound" }) do
 			ns.Config:SetUnitValue("target", "threat.corners", corners)
 			assert.equals("Interface\\AddOns\\UnitFrames\\Media\\" .. file, halo:GetTexture(), corners)
-			assert.equals(ns.Glow.FRAME_SHAPES[corners].margin, halo:GetTextureSliceMargins(), corners)
-			assert.equals(20, math.floor(halo:GetScale() * 31 + 0.5), corners)
+			assert.equals(ns.Glow.THREAT_SHAPES[corners].margin, halo:GetTextureSliceMargins(), corners)
+			assert.equals(20, math.floor(halo:GetScale() * 12 + 0.5), corners)
 		end
 		uf:SetThreat(3, 100)
 		ns.Config:SetUnitValue("target", "threat.enabled", false)
