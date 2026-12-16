@@ -24,11 +24,12 @@ started**: turn it off in the AddOns list and nothing of it loads.
      shields after the health.
    - **Minimal**: thin bars (220 × 20) with the name and percentage and a
      narrow power strip.
-   - **Square**: compact class-coloured squares (100 × 100, border and
+   - **Square**: compact class-coloured squares (50 × 50, border and
      power included) with the name above the percentage, a thin power
-     strip, and casts and auras below. Every frame stays as tall as it is
-     wide at any frame size and information level; **Large** stops where
-     the health bar reaches its 100 height limit (about 109 × 109).
+     strip, and casts and auras below, three icons to a row. Every frame
+     stays as tall as it is wide at any frame size (43 × 43 to 60 × 60)
+     and information level. Its gallery card shows it at true size, never
+     grown to fill the card.
    - **Micro**: one slim health row (150 × 14) with the name and
      percentage. Power is optional, under **Detailed**.
 

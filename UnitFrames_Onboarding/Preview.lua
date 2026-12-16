@@ -7,12 +7,21 @@ filled inside Config:WithTheme with that style's own theme, so neither the
 live frames nor the saved style are read or changed.
 
   layout: array of { unit, point = { SetPoint arguments }, values = { sample overrides } }
-  opts:   animated, sample (a Preview.SAMPLES key, "idle" by default)
+  opts:   animated, sample (a Preview.SAMPLES key, "idle" by default), fit
+
+Fitted previews (opts.fit = { height, top, bottom }: the parent's height and
+the insets of a free band in it) stand the frames in that band with their
+tops level. The band holds the tallest frame with what hangs off it (a
+castbar below, aura rows) in any sample state, scaled down together when it
+doesn't fit. A slot then gives `x`, its centre's offset from the parent's
+centre, instead of a point. Heights come from settings and sample counts.
 ]]
 local Preview = UF.Object:Extend("OnboardingPreview")
 ob.Preview = Preview
 
 local FRAME_INTERVAL = 1 / 30
+-- Room above a fitted frame for decorations past its top edge (an elite dragon).
+Preview.DECORATION_ROOM = 12
 
 Preview.SAMPLES = { { "idle", "Idle" }, { "combat", "Combat" }, { "healing", "Healing" } }
 
@@ -94,6 +103,10 @@ function Preview:Init(parent, layout, opts)
 	self.parent, self.layout, self.opts = parent, layout, opts or {}
 	self.sample = self.opts.sample or "idle"
 	self.frames, self.time, self.elapsed = {}, 0, 0
+	if self.opts.fit then
+		self.holder = CreateFrame("Frame", nil, parent)
+		self.holder:SetAllPoints()
+	end
 end
 
 local function Build(self, style)
@@ -101,24 +114,59 @@ local function Build(self, style)
 		local config = style.units[slot.unit]
 		local frame = self.frames[index]
 		if not frame then
-			frame = UF.Units:CreateFromDefinition(UF.Units:GetDefinition(slot.unit), self.parent, config)
-			frame:SetPoint(unpack(slot.point))
+			frame = UF.Units:CreateFromDefinition(UF.Units:GetDefinition(slot.unit), self.holder or self.parent, config)
+			if slot.point then frame:SetPoint(unpack(slot.point)) end
 			self.frames[index] = frame
 		end
 		frame:Apply(config)
 	end
 end
 
-local function Fill(self, time)
+local function Fill(self, time, sample)
 	for index, slot in ipairs(self.layout) do
-		UF.Units:ShowSample(self.frames[index], Values(slot, self.sample, time))
+		UF.Units:ShowSample(self.frames[index], Values(slot, sample or self.sample, time))
 	end
+end
+
+-- The most each frame shows above and below itself over every sample state.
+local function Overhangs(self)
+	local above, below = {}, {}
+	for _, sample in ipairs(Preview.SAMPLES) do
+		UF.Config:WithTheme(self.theme, Fill, self, nil, sample[1])
+		for index, frame in ipairs(self.frames) do
+			local top, bottom = frame:SampleOverhang()
+			above[index] = math.max(above[index] or 0, top)
+			below[index] = math.max(below[index] or 0, bottom)
+		end
+	end
+	return above, below
+end
+
+local function Fit(self)
+	local fit = self.opts.fit
+	local above, below = Overhangs(self)
+	local top, rest = 0, 0
+	for index, frame in ipairs(self.frames) do
+		top = math.max(top, above[index] + Preview.DECORATION_ROOM)
+		rest = math.max(rest, frame.layout.height + below[index])
+	end
+	local band = fit.height - fit.top - fit.bottom
+	local scale = math.min(1, band / (top + rest))
+	self.holder:SetScale(scale)
+	local y = (fit.top + (band - (top + rest) * scale) / 2) / scale + top
+	for index, slot in ipairs(self.layout) do
+		local frame = self.frames[index]
+		frame:ClearAllPoints()
+		frame:SetPoint("TOP", self.holder, "TOP", slot.x / scale, -y)
+	end
+	self.scale = scale
 end
 
 -- Shows `style` (Pending:Style()) with its resolved theme.
 function Preview:Show(style, theme)
 	self.style, self.theme = style, theme
 	UF.Config:WithTheme(theme, Build, self, style)
+	if self.opts.fit then Fit(self) end
 	self:Update()
 end
 

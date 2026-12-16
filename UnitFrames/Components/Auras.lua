@@ -415,6 +415,45 @@ function Auras:StackDepth(group)
 	return group.gap + outward + lines * across + (lines - 1) * spacing
 end
 
+-- How far the rows a container flows reach from the frame: its sample icons
+-- broken into lines as the flow layout does, from plain configuration.
+function Auras:FlowDepth(kind, group)
+	local spacing = self.resolved.spacing
+	local textRoom = AuraIcon.TextRoom(self:GetArtworkConfig())
+	local length = self:LineLength(group)
+	local lines, total, lineWidth, lineHeight = 0, 0, 0, 0
+	for _, flowKind in ipairs(self:FlowKinds(kind)) do
+		local width, height = Auras.IconSize(self.resolved[flowKind])
+		for _ = 1, #self.previewContainers[flowKind].ufElements do
+			if lineWidth > 0 and lineWidth + spacing + width > length then
+				lines, total, lineWidth, lineHeight = lines + 1, total + lineHeight, 0, 0
+			end
+			lineWidth = lineWidth + (lineWidth > 0 and spacing or 0) + width
+			lineHeight = math.max(lineHeight, height + textRoom)
+		end
+	end
+	if lineWidth > 0 then lines, total = lines + 1, total + lineHeight end
+	if lines == 0 then return 0 end
+	local gap = group.gap + (group.position == "top" and group.offsetY or -group.offsetY)
+	if kind == self:StackedOuterKind() then gap = gap + self:StackDepth(self.resolved[OtherKind(kind)]) end
+	if group.position == "bottom" then gap = gap + (self.bottomClearance or 0) end
+	return gap + total + (lines - 1) * spacing
+end
+
+-- How far the sample auras reach past the frame's top or bottom edge
+-- (`side`), never measured from a container.
+function Auras:SampleDepth(side)
+	if not (self.enabled and self.previewData) then return 0 end
+	local depth = 0
+	for _, kind in ipairs(KINDS) do
+		local group = self.resolved[self:CombinedFirstKind() or kind]
+		if self.resolved[kind].enabled and self:GroupHost(kind) == kind and group.position == side then
+			depth = math.max(depth, self:FlowDepth(kind, group))
+		end
+	end
+	return depth
+end
+
 -- Room the host keeps under its bottom edge (a castbar below the frame):
 -- groups on the bottom side start under it from the next Layout.
 function Auras:SetBottomClearance(clearance)

@@ -29,10 +29,9 @@ Look.MAX_SCALE = 1.75
 ob.cardSize = "fit"
 local CARD_SIZES = { { value = "fit", label = "Fitted" }, { value = "true", label = "True size" } }
 
-local STAGE_LAYOUT = {
-	{ unit = "player", point = { "CENTER", -190, -12 } },
-	{ unit = "target", point = { "CENTER", 190, -12 } },
-}
+local STAGE_LAYOUT = { { unit = "player", x = -190 }, { unit = "target", x = 190 } }
+-- The stage's band under its note and sample switch.
+local STAGE_FIT = { height = STAGE_HEIGHT, top = 40, bottom = 10 }
 
 -- What the primary action will do with the look.
 function ob.ProfileNote()
@@ -51,7 +50,7 @@ function Look:Build(page, owner)
 	self.owner = owner
 	self.stage = ob.Stage(page, ob.Shell.PAGE_WIDTH, STAGE_HEIGHT, ob.Shell.PAGE_WIDTH - SWITCH_ROOM)
 	self.stage:SetPoint("TOPLEFT")
-	self.preview = ob.Preview:New(self.stage, STAGE_LAYOUT, { animated = true, sample = ob.sample })
+	self.preview = ob.Preview:New(self.stage, STAGE_LAYOUT, { animated = true, sample = ob.sample, fit = STAGE_FIT })
 	self.switch = ob.SampleSwitch(self.stage, self.preview)
 
 	self.cardSize = ob.UI:SegmentButton(page, { options = CARD_SIZES, value = ob.cardSize, size = "sm",
@@ -98,8 +97,8 @@ end
 
 --[[
 The scale of a card's preview: true size, or the frame grown or shrunk to
-fill the card (at most MAX_SCALE). The frame's size is its plain layout,
-never measured from the client.
+fill the card (at most MAX_SCALE, or the look's own `maxCardScale`). The
+frame's size is its plain layout, never measured from the client.
 ]]
 function Look.CardScale(card)
 	local frame = card.preview.frames[1]
@@ -107,7 +106,7 @@ function Look.CardScale(card)
 	local content = card:GetContent()
 	local width, height = content:GetWidth(), content:GetHeight()
 	if width <= 0 or height <= 0 then return 1 end
-	return math.min(width / frame.layout.width, height / frame.layout.height, Look.MAX_SCALE)
+	return math.min(width / frame.layout.width, height / frame.layout.height, card.preset.maxCardScale or Look.MAX_SCALE)
 end
 
 function Look:FitCard(card)
