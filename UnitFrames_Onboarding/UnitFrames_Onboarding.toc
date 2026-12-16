@@ -9,6 +9,7 @@
 ## OptionalDeps: UnitFrames_Media, UnitFrames_ClickGrid
 ## LoadOnDemand: 1
 
+Libs\FramesUI\lib.xml
 Presets.lua
 Pending.lua
 Widgets.lua
