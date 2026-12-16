@@ -2540,7 +2540,7 @@ resolved showCount = true
 resolved showDuration = true
 ## unit.player
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=230 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=230 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -5953,7 +5953,7 @@ definition rows = {{defaults={bar={pendingDamage={enabled=true}},belowLeft={enab
 definition width = 230
 ## unit.pet
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=170 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=170 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=false}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -8538,7 +8538,7 @@ definition sample.spellIcon = "Interface\\Icons\\Ability_Druid_FerociousBite"
 definition width = 170
 ## unit.target
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=230 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=230 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -11248,7 +11248,7 @@ definition threat.defaults = {}
 definition width = 230
 ## unit.targettarget
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=108 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=108 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -13843,7 +13843,7 @@ definition threat.defaults.enabled = false
 definition width = 108
 ## unit.focus
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=230 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=230 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -16439,7 +16439,7 @@ definition threat.defaults = {}
 definition width = 230
 ## unit.focustarget
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=140 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=140 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -21221,7 +21221,7 @@ resolved right.whileStatus = "status"
 resolved textLayout = "edges"
 ## clickgrid.member
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=120 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=120 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=false}
 option border.enabled type="toggle" label="Enabled" default=true
@@ -26266,7 +26266,7 @@ option side type="select" label="Pet side" default="RIGHT" values=#11c04b33 hidd
 option gap type="range" label="Gap to member" default=1 min=0 max=30 step=1 hidden
 option includeInWidth type="toggle" label="Width includes pet" default=true tooltip=#75cdc399 hidden
 option barLayout type="select" label="Arrange bars" default="columns" values=#3f6311d9 tooltip=#99609fd4
-option width type="range" label="Width" default=85 min=60 max=600 step=1 hidden
+option width type="range" label="Width" default=85 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
 option border type="group" label="Frame border" defaults={enabled=false}
 option border.enabled type="toggle" label="Enabled" default=true

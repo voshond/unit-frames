@@ -158,19 +158,22 @@ Presets.list = {
 				power = { height = 10, right = { enabled = true, format = "power:value", size = 8 } } },
 		} },
 	-- square: Pending makes every frame as tall as it is wide (border and power
-	-- included); the health heights here are only where it starts.
-	{ id = "square", name = "Square", tags = { "Compact", "Class colours" }, square = true,
+	-- included); the health heights here are only where it starts. Fitted
+	-- gallery cards show it at true size at most, so it reads as small.
+	{ id = "square", name = "Square", tags = { "Compact", "Class colours" }, square = true, maxCardScale = 1,
 		pitch = "Compact class-coloured squares: the name above the percentage, a thin power strip, casts and auras below.",
-		layout = { units = Units(Merged(Size(100, 70, 5), { health = Stacked(11, 13), power = NO_POWER_TEXT }),
-			Merged(Size(76, 46, 3), { health = Stacked(9, 10), power = NO_POWER_TEXT }),
-			{ focus = Size(90, 58, 4) }) },
+		layout = { units = Units(Merged(Size(50, 40, 3), { health = Stacked(10, 12), power = NO_POWER_TEXT }),
+			Merged(Size(38, 30, 2), { health = Stacked(8, 9), power = NO_POWER_TEXT }),
+			{ focus = Size(45, 36, 3) }) },
 		appearance = {
 			theme = Merged(PIXEL, { barTexture = "Blizzard Raid Bar", backgroundColor = { 0.05, 0.05, 0.07, 0.9 } }),
 			units = EveryUnit(Merged(COMPACT, { health = { colorMode = "class" } })),
 		},
 		gameplay = { units = Units({
 			castbar = { placement = "below", height = 12, border = { enabled = true }, name = { size = 9 }, time = { size = 9 } },
-			auras = { buffs = { position = "bottom", size = 18, max = 8 }, debuffs = { position = "bottom", size = 20, max = 6 } },
+			-- Three icons to a row under a normal frame; times small enough to fit them.
+			auras = { durationSize = 8, countSize = 8,
+				buffs = { position = "bottom", size = 15, max = 6 }, debuffs = { position = "bottom", size = 15, max = 6 } },
 		}, nil, Merged(NO_EXPERIENCE, { target = { castbar = { enabled = true } }, focus = { castbar = { enabled = true } } })) },
 		incompatible = { portrait = "Square frames have no room for a portrait." },
 		density = "essential",

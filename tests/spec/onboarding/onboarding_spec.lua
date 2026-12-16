@@ -63,7 +63,7 @@ describe("Getting started looks #onboarding", function()
 		assert.is_true(healer.health.height > default.health.height, "Healer has the larger health")
 		assert.equals("append", healer.health.bar.segments.absorb.placement)
 		local square = Player("square")
-		assert.same({ 100, 92, 5 }, { square.width, square.health.height, square.power.height }, "health fills the square")
+		assert.same({ 50, 44, 3 }, { square.width, square.health.height, square.power.height }, "health fills the square")
 		assert.equals("centred", square.health.textLayout)
 		assert.same({ "name", "health:percent" }, { square.health.left.format, square.health.belowLeft.format })
 		assert.equals("class", square.health.colorMode)
@@ -195,7 +195,44 @@ describe("Getting started Square #onboarding", function()
 		local card = ob.Steps.Look.gallery:GetControl("square")
 		local layout = card.preview.frames[1].layout
 		assert.equals(layout.width, layout.height)
-		assert.equals(100, layout.width)
+		assert.equals(50, layout.width)
+		assert.equals(1, card.previewHolder:GetScale(), "the fitted card keeps Square at true size")
+	end)
+
+	it("halves the frames at normal size and leaves the other looks' sizes alone", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		local function Widths(size)
+			pending:Reset()
+			pending:SelectPreset("square")
+			pending:SetTweak("size", size)
+			local units = pending:Resolved().units
+			return { units.player.width, units.target.width, units.focus.width, units.pet.width }
+		end
+		assert.same({ 50, 50, 45, 38 }, Widths("normal"))
+		assert.same({ 43, 43, 38, 32 }, Widths("compact"), "under the old minimum width of 60")
+		assert.same({ 60, 60, 54, 46 }, Widths("large"))
+		pending:Reset()
+		pending:SelectPreset("healer")
+		assert.equals(260, pending:Resolved().units.player.width)
+	end)
+
+	it("counts the sample aura rows under the castbar from settings", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		ob.Pending:Reset()
+		ob.Pending:SelectPreset("square")
+		ob.Pending:SetExtra("targetCast", true)
+		Frames(ob, function(unit, uf)
+			if unit ~= "target" then return end
+			-- Combat: one buff and four debuffs, three 15-wide icons to a 50-wide row.
+			local auras = uf:GetPart("auras")
+			assert.equals(1, #auras.previewContainers.buffs.ufElements)
+			assert.equals(4, #auras.previewContainers.debuffs.ufElements)
+			local under = auras.resolved.buffs.gap + uf.resolved.castbar.height + uf.CASTBAR_GAP
+			assert.equals(under + 15 + 2 + 15, auras:SampleDepth("bottom"))
+			assert.equals(0, auras:SampleDepth("top"))
+			assert.same({ 0, under + 32 }, { uf:SampleOverhang() })
+		end)
 	end)
 
 	it("shows a health row on every companion frame a look sizes", function()
@@ -372,7 +409,7 @@ describe("Getting started previews #onboarding", function()
 		cards[5]:GetFrame():RunScript("OnClick", "LeftButton")
 		assert.equals("square", ob.Pending.preset.id)
 		assert.is_true(look.gallery:IsSelected("square"))
-		assert.equals(100, look.preview.frames[1].resolved.width, "the stage follows")
+		assert.equals(50, look.preview.frames[1].resolved.width, "the stage follows")
 		assert.is_not_nil(onboarding.shell.note:GetText():find("Square look", 1, true), "says what the action does")
 	end)
 
@@ -385,9 +422,10 @@ describe("Getting started previews #onboarding", function()
 			local scale = card.previewHolder:GetScale()
 			local width, height = layout.width * scale, layout.height * scale
 			local id = card.preset.id
+			local max = card.preset.maxCardScale or look.MAX_SCALE
 			assert.is_true(scale > 0.55, id .. " is larger than the old fixed scale")
 			assert.is_true(width <= content:GetWidth() + 0.01 and height <= content:GetHeight() + 0.01, id .. " fits")
-			assert.is_true(scale == look.MAX_SCALE or width > content:GetWidth() - 0.01 or height > content:GetHeight() - 0.01,
+			assert.is_true(scale == max or width > content:GetWidth() - 0.01 or height > content:GetHeight() - 0.01,
 				id .. " fills the card one way")
 		end
 		Helpers.PickSegment(look.cardSize, "true")
@@ -397,6 +435,37 @@ describe("Getting started previews #onboarding", function()
 		onboarding:Back()
 		assert.equals("true", look.cardSize:GetValue(), "the choice stays")
 		assert.equals(1, look.gallery:GetControl("micro").previewHolder:GetScale())
+	end)
+
+	it("keeps every look's frames, castbars and aura rows inside the stage in every sample state", function()
+		local _, onboarding, ob = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local look, Preview = ob.Steps.Look, ob.Preview
+		local fit = look.preview.opts.fit
+		for _, preset in ipairs(ob.Presets.list) do
+			for _, size in ipairs({ "normal", "large" }) do
+				ob.Pending:Reset()
+				ob.Pending:SelectPreset(preset.id)
+				ob.Pending:SetTweak("size", size)
+				for _, key in ipairs({ "playerCast", "targetCast" }) do ob.Pending:SetExtra(key, true) end
+				look:Refresh()
+				local preview = look.preview
+				local scale = preview.holder:GetScale()
+				assert.is_true(scale <= 1, preset.id)
+				for _, sample in ipairs(Preview.SAMPLES) do
+					preview:SetSample(sample[1])
+					for _, frame in ipairs(preview.frames) do
+						local label = ("%s %s %s %s"):format(preset.id, size, sample[1], frame.unit or "")
+						local _, _, _, _, y = frame:GetFrame():GetPoint(1)
+						local above, below = frame:SampleOverhang()
+						local top = (-y - above - Preview.DECORATION_ROOM) * scale
+						local bottom = (-y + frame.layout.height + below) * scale
+						assert.is_true(top >= fit.top - 0.01, label .. " clears the note")
+						assert.is_true(bottom <= fit.height - fit.bottom + 0.01, label .. " clears the gallery")
+					end
+				end
+			end
+		end
 	end)
 
 	it("switches the stages between idle, combat and healing samples", function()
