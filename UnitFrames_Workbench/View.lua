@@ -12,7 +12,6 @@ local PANES = {
 	{ key = "preview", min = 380 },
 }
 -- Fixed parts are railed off from what scrolls under or over them.
-local NAV_FOOTER = 84
 local HEAD_SIZE = 160
 
 function Workbench:Build()
@@ -44,7 +43,7 @@ function Workbench:Build()
 	-- active profile with the guide at the foot.
 	self.navSplit = self.split:Split("nav", { orientation = "vertical", padding = 0, panes = {
 		{ key = "list", min = 120 },
-		{ key = "footer", size = NAV_FOOTER, min = NAV_FOOTER, max = NAV_FOOTER, fixed = true },
+		{ key = "footer", size = 1, min = 1, fixed = true },
 	} })
 	local nav, footer = self.navSplit:GetPane("list"), self.navSplit:GetPane("footer")
 	self.gettingStarted = UI:Button(footer, { text = "Getting started", size = "sm",
@@ -65,6 +64,9 @@ function Workbench:Build()
 		end,
 	})
 	self.list:SetAllPoints(nav)
+	-- The footer is as tall as the profile line and the button in its padding.
+	local textHeight = LibStub("FramesUI-1.0").Widget.TextHeight(self.profileLabel:GetFrame())
+	self.navSplit:SetSizes({ footer = math.ceil(2 * pad + textHeight + GAP + self.gettingStarted:GetHeight()) })
 
 	-- 2: settings of the selected section: a header stack over the inspector.
 	-- The header sits in a pane as tall as it is, railed off from the inspector.
