@@ -268,12 +268,15 @@ function Workbench:FillList()
 						entryId = entry.id, pageId = page.id }
 				end
 			else
-				items[#items + 1] = { id = entry.id, text = wb.Presentation.NavLabel(entry.name) }
-			end
-			if entry.id ~= "theme" and not entry.navItems and self.entry == entry and self.sections then
-				for _, page in ipairs(self.sections) do
+				-- Every entry lists its pages; the NavList collapses all but the
+				-- selected one at first, and keeps what the user opens or closes.
+				items[#items + 1] = { id = entry.id, text = wb.Presentation.NavLabel(entry.name),
+					collapsed = self.entry ~= entry }
+				local sections = self.entry == entry and self.sections
+					or self:GetCatalogue().models[entry.id] and self:FeatureSections(entry) or {}
+				for _, page in ipairs(sections) do
 					items[#items + 1] = { id = page.id and entry.id .. "|" .. page.id, text = wb.Presentation.NavLabel(page.text),
-						depth = 1 + (page.depth or 0), pageId = page.id, header = page.header }
+						depth = 1 + (page.depth or 0), entryId = entry.id, pageId = page.id, header = page.header }
 				end
 			end
 		end
