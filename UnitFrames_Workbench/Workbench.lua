@@ -224,8 +224,8 @@ function Workbench:TabCategories(tab)
 			table.insert(byCategory[entry.category], entry)
 		end
 	end
-	local order = { ["Unit frames"] = 1, ["Cast bar & swing timers"] = 2, ["Shared appearance"] = 3,
-		["Party & raid (ClickGrid)"] = 4 }
+	local order = { ["Shared appearance"] = 1, ["Unit frames"] = 2, ["Party & raid (ClickGrid)"] = 3,
+		["Cast bar & swing timers"] = 4 }
 	table.sort(categories, function(a, b)
 		local left, right = order[a.name] or 5, order[b.name] or 5
 		if left ~= right then return left < right end
@@ -268,12 +268,15 @@ function Workbench:FillList()
 						entryId = entry.id, pageId = page.id }
 				end
 			else
-				items[#items + 1] = { id = entry.id, text = wb.Presentation.NavLabel(entry.name) }
-			end
-			if entry.id ~= "theme" and not entry.navItems and self.entry == entry and self.sections then
-				for _, page in ipairs(self.sections) do
+				-- Every entry lists its pages; the NavList collapses all but the
+				-- selected one at first, and keeps what the user opens or closes.
+				items[#items + 1] = { id = entry.id, text = wb.Presentation.NavLabel(entry.name),
+					collapsed = self.entry ~= entry }
+				local sections = self.entry == entry and self.sections
+					or self:GetCatalogue().models[entry.id] and self:FeatureSections(entry) or {}
+				for _, page in ipairs(sections) do
 					items[#items + 1] = { id = page.id and entry.id .. "|" .. page.id, text = wb.Presentation.NavLabel(page.text),
-						depth = 1 + (page.depth or 0), pageId = page.id, header = page.header }
+						depth = 1 + (page.depth or 0), entryId = entry.id, pageId = page.id, header = page.header }
 				end
 			end
 		end

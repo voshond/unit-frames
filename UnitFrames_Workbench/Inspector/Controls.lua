@@ -2,6 +2,10 @@ local _, wb = ...
 local UF = UnitFrames
 local Schema, Util, Media = UF.Schema, UF.Util, UF.Media
 local Inspector = wb.Inspector
+local FUI = LibStub("FramesUI-1.0")
+
+-- Between a label's text and its reset button.
+local RESET_GAP = 4
 
 -- Media kinds whose options preview themselves, and how.
 local MEDIA_PREVIEW = { font = "font", statusbar = "texture", background = "texture" }
@@ -141,7 +145,14 @@ function Inspector:UpdateControl(row, target, resolved)
 	end
 	if row.reset then
 		row.reset:ClearAllPoints()
-		row.reset:SetPoint("TOPLEFT", row.region, "TOPRIGHT", 4, 0)
+		-- Right after the label's text. The ActionSlot's label is a bare FontString.
+		local label = control.label
+		if label and not control.SetLabelColor then label = label:GetFrame() end
+		if label then
+			row.reset:SetPoint("LEFT", label, "LEFT", FUI.Widget.TextWidth(label) + RESET_GAP, 0)
+		else
+			row.reset:SetPoint("TOPRIGHT", row.region, "TOPRIGHT", 0, 0)
+		end
 		row.reset:SetShown(overridden)
 	end
 end

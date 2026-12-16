@@ -100,7 +100,7 @@ describe("Workbench presentation pages", function()
 				assert.is_nil(item.depth)
 			end
 		end
-		assert.same({ "Unit Frames", "Cast Bar & Swing Timers", "Global Settings", "Party & Raid" }, headers)
+		assert.same({ "Global Settings", "Unit Frames", "Party & Raid", "Cast Bar & Swing Timers" }, headers)
 		assert.same({ "Fonts", "Bars, Borders & Backgrounds", "Colours", "Aura Icons", "General" }, globals)
 		local playerSession = wb.session
 		Helpers.PickNav(wb, "theme|@artwork")
@@ -116,6 +116,22 @@ describe("Workbench presentation pages", function()
 		wb:Select("unit.target")
 		Helpers.PickNav(wb, "theme|@fonts")
 		assert.equals("@fonts", wb.state.section)
+	end)
+
+	it("lists every frame's pages and lets the nav collapse them", function()
+		local _, wb = Helpers.LoadWorkbench()
+		wb:Open("unit.player")
+		assert.is_false(wb.list:IsCollapsed("unit.player"))
+		assert.is_true(wb.list:IsCollapsed("unit.target"))
+		local item = Helpers.PickNav(wb, "unit.target|@health")
+		assert.equals("unit.target", item.entryId)
+		assert.equals("unit.target", wb.entry.id)
+		assert.equals("@health", wb.state.section)
+		assert.equals("unit.target|@health", wb.list:GetValue())
+		assert.is_false(wb.list:IsCollapsed("unit.target"))
+		-- The player's pages stay listed after leaving it.
+		Helpers.PickNav(wb, "unit.player|@health")
+		assert.equals("unit.player", wb.entry.id)
 	end)
 
 	it("splits profiles and developer tools into tabs on the top rail", function()

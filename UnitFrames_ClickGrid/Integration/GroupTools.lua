@@ -158,6 +158,8 @@ local function ShapeTab()
 	frame:SetPoint("TOPLEFT", tab, "TOPLEFT", open and -UI:BorderSize(tab) or 0, 0)
 	frame:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT")
 	tab.widget.box:SetShape(open and OPEN or CLOSED)
+	-- Open, it lights up inside its walls as a chosen tab does.
+	tab.widget.box:SetLight(open, UI.theme.tab.selected.light)
 	-- The chevron centres between the lines on screen: the tab's right line
 	-- (2.5 texels in) and the drawer's wall line just left of the tab, or
 	-- the screen's edge.

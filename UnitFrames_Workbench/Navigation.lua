@@ -8,17 +8,24 @@ function Workbench:FillFeaturePages()
 	for _, descriptor in ipairs(self.entry.settingsTargets()) do
 		if descriptor.target then self.pageTargets[descriptor.id] = descriptor.target() end
 	end
-	self.sections, self.settingsPages = {}, {}
-	for _, page in ipairs(self.pageModel.pages) do
-		self.sections[#self.sections + 1] = { id = page.id, text = page.label }
-		self.settingsPages[page.id] = page
-	end
-	for _, link in ipairs(self.entry.links or {}) do
-		self.sections[#self.sections + 1] = { id = link.id, text = link.label, destinationEntry = link.entryId }
-	end
-	if self.dataTarget then self.sections[#self.sections + 1] = { id = "@data", text = "Preview only" } end
+	self.sections, self.settingsPages = self:FeatureSections(self.entry), {}
+	for _, page in ipairs(self.pageModel.pages) do self.settingsPages[page.id] = page end
 	self:SelectFeaturePage(self.state.section or self.sections[1].id)
 	self:FillList()
+end
+
+-- An entry's pages as the nav lists them, whether it is selected or not:
+-- its settings pages, links to other entries, and Preview only with data.
+function Workbench:FeatureSections(entry)
+	local sections = {}
+	for _, page in ipairs(self:GetCatalogue().models[entry.id].pages) do
+		sections[#sections + 1] = { id = page.id, text = page.label }
+	end
+	for _, link in ipairs(entry.links or {}) do
+		sections[#sections + 1] = { id = link.id, text = link.label, destinationEntry = link.entryId }
+	end
+	if entry.data then sections[#sections + 1] = { id = "@data", text = "Preview only" } end
+	return sections
 end
 
 function Workbench:SelectFeaturePage(id, sectionId)
