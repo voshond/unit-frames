@@ -4,14 +4,12 @@ local Helpers = require("helpers")
 local function Guide(step, prepare, class)
 	return function()
 		local ns, onboarding, ob = Helpers.LoadOnboarding()
-		-- FramesUI tweens colours; the proof has no frames to tick them.
-		LibStub("FramesUI-1.0").motion = false
 		if class then UnitClass = function() return class[1], class[2], class[3] end end
 		onboarding:Open()
 		if prepare then prepare(ob, ns) end
 		if step > 1 then onboarding:Go(step) end
-		-- Finishes the page's fade-in.
-		onboarding:OnUpdate(1)
+		-- Finishes the page's fade-in and FramesUI's colour tweens.
+		Helpers.Mock.Advance(1)
 		Helpers.LayoutPass(onboarding.shell.window)
 		return onboarding.shell.window
 	end
@@ -88,12 +86,11 @@ end
 local function GroupHeals()
 	local ns = Helpers.LoadClickGrid()
 	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
-	LibStub("FramesUI-1.0").motion = false
 	UnitClass = function() return "Druid", "DRUID", 11 end
 	ns.Onboarding:Open()
 	ob.Pending:SelectPreset("healer")
 	ns.Onboarding:Go(3)
-	ns.Onboarding:OnUpdate(1)
+	Helpers.Mock.Advance(1)
 	return ns.Onboarding.shell.window
 end
 
