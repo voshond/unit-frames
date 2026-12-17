@@ -61,7 +61,12 @@ local function Texts(slots, layout)
 end
 
 local NO_POWER_TEXT = { left = { enabled = false }, center = { enabled = false }, right = { enabled = false } }
-local PIXEL = { borderTexture = "UnitFrames Pixel", borderSize = 1, borderColor = { 0, 0, 0, 1 } }
+-- Aura icon frames take the theme's border art at their own size: a solid
+-- pixel edge at the default 8 would cover small icons, so pixel looks keep it
+-- at one pixel and the other borders bring the default back.
+local AURA_PIXEL_BORDER = { border = { size = 1, padding = 1 } }
+local AURA_ART_BORDER = { border = { size = 8, padding = 2 } }
+local PIXEL = { borderTexture = "UnitFrames Pixel", borderSize = 1, borderColor = { 0, 0, 0, 1 }, auras = AURA_PIXEL_BORDER }
 local NO_PORTRAIT = { portrait = { enabled = false } }
 -- Compact looks leave the XP bar to the Levelling extra.
 local NO_EXPERIENCE = { player = { experience = { enabled = false } } }
@@ -223,10 +228,10 @@ local function AllUnits(path)
 end
 
 local BORDERS = {
-	none = { borderTexture = "None", borderSize = 1 },
+	none = { borderTexture = "None", borderSize = 1, auras = AURA_ART_BORDER },
 	pixel = PIXEL,
-	tooltip = { borderTexture = "Blizzard Tooltip", borderSize = 12, borderColor = { 0.5, 0.5, 0.5, 1 } },
-	gold = { borderTexture = "Blizzard Dialog Gold", borderSize = 16, borderColor = { 1, 1, 1, 1 } },
+	tooltip = { borderTexture = "Blizzard Tooltip", borderSize = 12, borderColor = { 0.5, 0.5, 0.5, 1 }, auras = AURA_ART_BORDER },
+	gold = { borderTexture = "Blizzard Dialog Gold", borderSize = 16, borderColor = { 1, 1, 1, 1 }, auras = AURA_ART_BORDER },
 }
 local BORDER_OF = { None = "none", ["UnitFrames Pixel"] = "pixel", ["Blizzard Tooltip"] = "tooltip", ["Blizzard Dialog Gold"] = "gold" }
 

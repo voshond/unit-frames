@@ -83,6 +83,25 @@ describe("Getting started looks #onboarding", function()
 		assert.is_true(small.width < micro.width, "secondary frames have sizes of their own")
 	end)
 
+	it("keeps aura icon borders thin on pixel looks so small icons stay visible", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local pending = ob.Pending
+		local function AuraBorder()
+			local border = pending:Resolved().units.player.auras.border
+			return { border.size, border.padding }
+		end
+		pending:Reset()
+		for _, id in ipairs({ "square", "minimal", "micro" }) do
+			pending:SelectPreset(id)
+			assert.same({ 1, 1 }, AuraBorder(), id .. " draws a one-pixel icon frame")
+		end
+		pending:SetTweak("border", "tooltip")
+		assert.same({ 8, 2 }, AuraBorder(), "art borders bring the default icon frame back")
+		pending:SelectPreset("default")
+		pending:SetTweak("border", "pixel")
+		assert.same({ 1, 1 }, AuraBorder(), "the Pixel border tweak thins it too")
+	end)
+
 	it("writes the densities' texts on the main frames", function()
 		local _, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
