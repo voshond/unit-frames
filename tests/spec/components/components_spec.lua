@@ -164,10 +164,10 @@ describe("Bar", function()
 
 	it("adds the border inside the root frame", function()
 		local bar = C.Bar:New(parent, { border = { enabled = true, padding = 5 } })
-		assert.equals([[Interface\Tooltips\UI-Tooltip-Border]], bar.frame.__state.backdrop.edgeFile)
+		assert.equals([[Interface\Tooltips\UI-Tooltip-Border]], bar.frame.backdropInfo.edgeFile)
 		assert.same({ "TOPLEFT", bar.frame, "TOPLEFT", 5, -5 }, bar.bar:GetAnchor("TOPLEFT"))
 		bar:Apply({ border = { enabled = false } })
-		assert.is_nil(bar.frame.__state.backdrop)
+		assert.is_nil(bar.frame.backdropInfo)
 	end)
 
 	it("toggles on and off", function()
@@ -321,7 +321,7 @@ describe("Castbar", function()
 	it("puts icon and bar inside its own border, icon left or right", function()
 		local castbar = NewCastbar() -- 200 x 20, border padding 3
 		local barFrame = castbar:GetBar().frame
-		assert.is_not_nil(castbar.frame.__state.backdrop, "the castbar frame carries the border")
+		assert.is_not_nil(castbar.frame.backdropInfo, "the castbar frame carries the border")
 		assert.same({ "TOPLEFT", castbar.frame, "TOPLEFT", 3, -3 }, castbar.iconFrame:GetAnchor("TOPLEFT"))
 		assert.equals(14, castbar.iconFrame:GetWidth(), "square icon filling the inner height")
 		assert.same({ "TOPLEFT", castbar.iconFrame, "TOPRIGHT", 1, 0 }, barFrame:GetAnchor("TOPLEFT"))
@@ -336,7 +336,7 @@ describe("Castbar", function()
 		assert.same({ "TOPLEFT", castbar.frame, "TOPLEFT", 3, -3 }, barFrame:GetAnchor("TOPLEFT"))
 
 		castbar:Apply({ icon = { enabled = false }, border = { enabled = false } })
-		assert.is_nil(castbar.frame.__state.backdrop)
+		assert.is_nil(castbar.frame.backdropInfo)
 		assert.same({ "TOPLEFT", castbar.frame, "TOPLEFT", 0, 0 }, barFrame:GetAnchor("TOPLEFT"))
 	end)
 
@@ -365,10 +365,10 @@ describe("Backdrop", function()
 	it("uses the chamfered tooltip border from the theme", function()
 		local ns = Helpers.LoadAddon(true)
 		local backdrop = ns.Components.Backdrop:New(CreateFrame("Frame"), {})
-		local info = backdrop.frame.__state.backdrop
+		local info = backdrop.frame.backdropInfo
 		assert.equals([[Interface\Tooltips\UI-Tooltip-Border]], info.edgeFile)
 		assert.equals(12, info.edgeSize)
-		assert.same({ 0.5, 0.5, 0.5, 1 }, backdrop.frame.__state.backdropBorderColor)
+		assert.same({ 0.5, 0.5, 0.5, 1 }, { backdrop.frame:GetBackdropBorderColor() })
 	end)
 
 	-- BackdropTemplate rebuilds its whole nine-slice layout for any other table.
@@ -377,18 +377,18 @@ describe("Backdrop", function()
 		local Backdrop = ns.Components.Backdrop
 		local a = Backdrop:New(CreateFrame("Frame"), {})
 		local b = Backdrop:New(CreateFrame("Frame"), {})
-		local info = a.frame.__state.backdrop
+		local info = a.frame.backdropInfo
 		a:Apply({})
-		assert.equals(info, a.frame.__state.backdrop)
-		assert.equals(info, b.frame.__state.backdrop)
+		assert.equals(info, a.frame.backdropInfo)
+		assert.equals(info, b.frame.backdropInfo)
 		a:Apply({ size = 8 })
-		assert.is_true(info ~= a.frame.__state.backdrop)
-		assert.equals(8, a.frame.__state.backdrop.edgeSize)
+		assert.is_true(info ~= a.frame.backdropInfo)
+		assert.equals(8, a.frame.backdropInfo.edgeSize)
 		assert.equals(12, info.edgeSize, "shared info is never modified")
 		a:Apply({ enabled = false })
-		assert.is_nil(a.frame.__state.backdrop)
+		assert.is_nil(a.frame.backdropInfo)
 		a:Apply({})
-		assert.equals(info, a.frame.__state.backdrop, "re-enabling reapplies the cleared backdrop")
+		assert.equals(info, a.frame.backdropInfo, "re-enabling reapplies the cleared backdrop")
 	end)
 
 	it("recomputes fixed-size texture coordinates when only the size changes", function()
@@ -397,12 +397,16 @@ describe("Backdrop", function()
 		local frame = CreateFrame("Frame", nil, nil, "BackdropTemplate")
 		local cfg = ns.Schema.Resolve(Backdrop.schema, {}, ns.Config:GetTheme())
 		local info = Backdrop.ApplyToFixedSize(frame, cfg, 24, 24)
-		assert.equals(info, frame.__state.backdrop)
-		frame.__state.backdropRepeat = nil
+		assert.equals(info, frame.backdropInfo)
+		local setups, SetupTextureCoordinates = 0, frame.SetupTextureCoordinates
+		frame.SetupTextureCoordinates = function(...)
+			setups = setups + 1
+			return SetupTextureCoordinates(...)
+		end
 		assert.equals(info, Backdrop.ApplyToFixedSize(frame, cfg, 24, 24))
-		assert.is_nil(frame.__state.backdropRepeat, "unchanged backdrop and size do no UV work")
+		assert.equals(0, setups, "unchanged backdrop and size do no UV work")
 		Backdrop.ApplyToFixedSize(frame, cfg, 48, 36)
-		assert.same({ 2, 1 }, frame.__state.backdropRepeat)
+		assert.is_true(setups > 0)
 		cfg.enabled = false
 		assert.is_nil(Backdrop.ApplyToFixedSize(frame, cfg, 60, 60))
 	end)

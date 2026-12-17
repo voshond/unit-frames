@@ -576,8 +576,8 @@ describe("ClickGrid Workbench", function()
 		assert.equals("ctrl", wb.styleTarget.resolved().modifier)
 		assert.equals("style:friendly", wb.state.localSections["@bindings"])
 		assert.equals("Flash Heal", wb.inspector.page.rows[1].control.name:GetText())
-		assert.same(UF.Skin.colors.accent, handle.cells["3:2"].__state.backdropBorderColor)
-		assert.same(UF.Skin.colors.border, handle.cells["1:1"].__state.backdropBorderColor)
+		assert.same(UF.Skin.colors.accent, { handle.cells["3:2"]:GetBackdropBorderColor() })
+		assert.same(UF.Skin.colors.border, { handle.cells["1:1"]:GetBackdropBorderColor() })
 		-- A click while carrying a spell binds instead of selecting.
 		Mock.cursorInfo = { "spell", 3, "spell", 139 }
 		handle.cells["3:2"].lines.hostile:RunScript("OnClick")

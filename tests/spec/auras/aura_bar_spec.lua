@@ -108,7 +108,7 @@ describe("Cropped aura icon row", function()
 		bar:Apply(config)
 		bar:Layout(138)
 		assert.equals(ns.Media:Fetch("background", "Solid"), bar.background:GetBackdrop().bgFile)
-		assert.is_nil(bar.background:GetBackdrop().edgeFile)
+		assert.is_nil(bar.background.backdropInfo.edgeFile)
 		local iconBorder = Samples("buffs")[1].ufIconFrame:GetBackdrop().edgeFile
 		bar:ShowSample({ buffs = {}, debuffs = {} })
 		assert.is_not_nil(bar.background:GetBackdrop())

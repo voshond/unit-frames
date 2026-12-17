@@ -21,6 +21,7 @@ if [[ -e "$archive" || -e "$archive.sha256" ]]; then
 	exit 1
 fi
 for tool in git tar zip luajit sha256sum; do command -v "$tool" >/dev/null; done
+bash scripts/fetch-framesui.sh --check
 for library in UnitFrames/Libs/LibStub/LibStub.lua UnitFrames_Media/Libs/LibStub/LibStub.lua \
 	UnitFrames_Workbench/Libs/FramesUI/lib.xml UnitFrames_ClickGrid/Libs/FramesUI/lib.xml \
 	UnitFrames_Onboarding/Libs/FramesUI/lib.xml; do

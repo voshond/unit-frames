@@ -23,9 +23,16 @@ local MOCK_ONLY = {
 	["Mock.TickUnitVisibility"] = "test helper",
 }
 
+local Blizzard = require("wowmock.blizzard")
+
 -- Documented, defined by Blizzard's Lua, an engine Lua builtin, or an engine function Blizzard calls.
 local function IsClientFunction(name)
 	return API.Function(name) or API.LuaGlobal(name) or API.EngineLua(name) or API.Called(name)
+end
+
+-- Functions the Blizzard addons Mock.Install loads define: not mocked.
+local function FromBlizzard(fn)
+	return debug.getinfo(fn, "S").source:find(Blizzard.source, 1, true) ~= nil
 end
 
 describe("Client API contract", function()
@@ -38,13 +45,13 @@ describe("Client API contract", function()
 		local unknown = {}
 		for name, value in pairs(_G) do
 			if not NOT_CLIENT[name] and not MOCK_ONLY[name] then
-				if type(value) == "function" and not IsClientFunction(name) then
+				if type(value) == "function" and not IsClientFunction(name) and not FromBlizzard(value) then
 					unknown[#unknown + 1] = name
 				elseif type(value) == "table" and rawget(value, "__type") == nil then
 					for key, field in pairs(value) do
 						local full = name .. "." .. key
 						if type(key) == "string" and type(field) == "function" and not IsClientFunction(full)
-							and not MOCK_ONLY[full] then
+							and not MOCK_ONLY[full] and not FromBlizzard(field) then
 							unknown[#unknown + 1] = full
 						end
 					end
@@ -85,12 +92,18 @@ describe("Client API contract", function()
 		assert.same({}, unknown)
 	end)
 
-	it("uses the client's enum values", function()
-		local enums = API.Snapshot().enums
+	it("uses the client's enum values and enum metas", function()
+		local snapshot = API.Snapshot()
+		-- Enums only the glue screens' docs have.
+		local undocumented = { GameMode = true, StoreError = true, GameRule = true }
 		for enum, fields in pairs(Enum) do
-			assert.is_not_nil(enums[enum], "Enum." .. enum .. " is not a client enum")
-			for field, value in pairs(fields) do
-				assert.equals(enums[enum][field], value, "Enum." .. enum .. "." .. field)
+			local base = enum:match("^(.+)Meta$")
+			local expected = snapshot.enums[enum] or (base and snapshot.enumMeta[base])
+			if not undocumented[enum] then
+				assert.is_not_nil(expected, "Enum." .. enum .. " is not a client enum")
+				for field, value in pairs(fields) do
+					assert.equals(expected[field], value, "Enum." .. enum .. "." .. field)
+				end
 			end
 		end
 	end)

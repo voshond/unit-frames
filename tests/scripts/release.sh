@@ -9,10 +9,11 @@ mkdir -p "$fixture/scripts"
 for addon in UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding; do
 	cp -a "$repo_dir/$addon" "$fixture/"
 done
-cp "$repo_dir/LICENSE" "$repo_dir/.gitignore" "$fixture/"
+cp "$repo_dir/LICENSE" "$repo_dir/.gitignore" "$repo_dir/.framesui-version" "$fixture/"
 cp "$repo_dir/scripts/release.sh" "$repo_dir/scripts/validate-release.lua" \
 	"$repo_dir/scripts/build-info.sh" "$repo_dir/scripts/build-dev.sh" \
-	"$repo_dir/scripts/publish-curseforge.sh" "$repo_dir/scripts/test-tag.sh" "$fixture/scripts/"
+	"$repo_dir/scripts/publish-curseforge.sh" "$repo_dir/scripts/test-tag.sh" \
+	"$repo_dir/scripts/fetch-framesui.sh" "$fixture/scripts/"
 cp "$repo_dir/tests/fixtures/stub-runner/run-tests.sh" "$fixture/scripts/"
 mkdir -p "$fixture/tests"
 cp "$repo_dir/tests/fixtures/stub-runner/pass" "$fixture/tests/marker"
@@ -21,7 +22,7 @@ git init -q
 git config user.name 'Release test'
 git config user.email 'release-test@example.invalid'
 # Libraries are separate build inputs, as in the real repo.
-git add .gitignore LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding
+git add .gitignore .framesui-version LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding
 git reset -q -- UnitFrames/Libs UnitFrames_Media/Libs
 git -c core.hooksPath=/dev/null commit -qm 'Release fixture'
 git tag v0.0.0-beta.1

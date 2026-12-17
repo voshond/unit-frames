@@ -44,7 +44,7 @@ describe("Dead & ghost and offline looks", function()
 		assert.is_true(portrait.texture.__state.desaturated)
 		local text = uf:GetRow("health"):GetText("left")
 		assert.same(Blend(text.resolved.color, STRENGTH), text:GetFrame().__state.textColor)
-		assert.same(Blend(uf.resolved.border.color, STRENGTH), uf.border.__state.backdropBorderColor, target)
+		assert.same(Blend(uf.resolved.border.color, STRENGTH), { uf.border:GetBackdropBorderColor() }, target)
 	end
 
 	local function AssertLookOff()
@@ -56,7 +56,7 @@ describe("Dead & ghost and offline looks", function()
 		assert.is_false(uf:GetPart("portrait").texture.__state.desaturated)
 		local text = uf:GetRow("health"):GetText("left")
 		assert.same({ ns.Util.UnpackColor(text.resolved.color) }, text:GetFrame().__state.textColor)
-		assert.same({ ns.Util.UnpackColor(uf.resolved.border.color) }, uf.border.__state.backdropBorderColor)
+		assert.same({ ns.Util.UnpackColor(uf.resolved.border.color) }, { uf.border:GetBackdropBorderColor() })
 	end
 
 	local function AssertAlive()
