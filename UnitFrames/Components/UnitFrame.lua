@@ -364,7 +364,7 @@ function UnitFrame.BuildSchema(spec)
 		{ key = "barLayout", type = "select", label = "Arrange bars", default = spec.barLayout or "rows",
 			values = { { "rows", "Rows" }, { "columns", "Columns" } },
 			tooltip = "Columns use each bar's Column width and span the available frame height. Without a containing frame, the row heights determine the natural frame height. Fill orientation is configured separately per bar. Portraits span all columns; extra castbars and icon/point rows stay above or below. Aura rows do not collapse in column mode." },
-		{ key = "width", type = "range", label = "Width", min = 60, max = 600, step = 1, default = spec.width or 230,
+		{ key = "width", type = "range", label = "Width", min = 30, max = 600, step = 1, default = spec.width or 230,
 			hidden = function(cfg) return cfg.barLayout == "columns" end },
 		{ key = "spacing", type = "range", label = "Bar spacing", min = 0, max = 20, step = 1, default = 1 },
 		{ key = "border", type = "group", label = "Frame border", schema = Backdrop.schema,
@@ -442,7 +442,12 @@ local function Apply(self, cfg)
 	self:Layout()
 	self:ApplyRangeOpacity()
 	self:ApplyUnitState()
-	self:ApplyThreatGlow()
+	-- Prepare the rail even when disabled. Threat events only change its tint.
+	if self.threatGlow then
+		ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
+		self:ApplyThreatGlow()
+		self.threatGlow:SetShown(self:HasThreatGlow())
+	end
 	self:ApplyHover()
 	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
 end
@@ -575,20 +580,15 @@ end
 -- the threat list (nil, a plain type check) it is transparent.
 function UnitFrame:ApplyThreatGlow()
 	local glow = self.threatGlow
-	if not glow then return end
+	if not self:HasThreatGlow() then return end
 	local cfg = self.resolved.threat
-	if not (cfg.enabled and ns.Caps.curves) then
-		glow:Hide()
-		return
-	end
-	ns.Glow.Apply(glow, cfg)
-	local value = cfg.colorBy == "status" and self.threatStatus or self.threatPercent
+	local value = self.threatPercent
+	if cfg.colorBy == "status" then value = self.threatStatus end
 	if type(value) == "nil" then
 		ns.Glow.SetColor(glow, 0, 0, 0, 0)
 	else
 		ns.Glow.SetColor(glow, ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom):Evaluate(value):GetRGBA())
 	end
-	glow:Show()
 end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;
@@ -704,8 +704,7 @@ function UnitFrame:Layout()
 
 	local auras = self.partsByKey.auras
 	if auras then
-		local below = layout.castbarPlacement == "below"
-		auras:SetBottomClearance(below and self.resolved.castbar.height + UnitFrame.CASTBAR_GAP or nil)
+		auras:SetBottomClearance(self:CastbarBelowRoom())
 		auras:Layout(layout.width, layout.height)
 	end
 	for _, part in ipairs(self.parts) do
@@ -947,6 +946,21 @@ function UnitFrame:Parts()
 			return part.def.key, part.component, self.resolved[part.def.key]
 		end
 	end
+end
+
+-- Room a castbar placed below the frame takes under its bottom edge, or nil.
+function UnitFrame:CastbarBelowRoom()
+	if self.layout.castbarPlacement ~= "below" then return nil end
+	return self.resolved.castbar.height + UnitFrame.CASTBAR_GAP
+end
+
+-- How far a sample frame's parts reach past its top and bottom edges: a
+-- castbar below and aura rows, from settings and the shown sample counts.
+function UnitFrame:SampleOverhang()
+	local auras = self.partsByKey.auras
+	local castbar = self:CastbarBelowRoom() or 0
+	if not auras then return 0, castbar end
+	return auras:SampleDepth("top"), math.max(castbar, auras:SampleDepth("bottom"))
 end
 
 -- A present optional part's component ("portrait", "castbar", ...), else nil.

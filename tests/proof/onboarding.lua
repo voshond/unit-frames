@@ -100,6 +100,13 @@ end
 return {
 	{ name = "onboarding-gallery", build = Guide(1) },
 	{ name = "onboarding-gallery-square", build = Guide(1, Look("square")) },
+	{ name = "onboarding-gallery-square-large-casts", build = Guide(1, function(ob)
+		ob.Pending:SelectPreset("square")
+		ob.Pending:SetTweak("size", "large")
+		ob.Pending:SetExtra("playerCast", true)
+		ob.Pending:SetExtra("targetCast", true)
+	end) },
+	{ name = "onboarding-gallery-square-healing", build = Guide(1, Look("square", "healing")) },
 	{ name = "onboarding-gallery-true-size", build = Guide(1, function(ob)
 		ob.cardSize = "true"
 		ob.Steps.Look:Enter()

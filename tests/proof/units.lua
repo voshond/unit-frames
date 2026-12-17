@@ -96,8 +96,32 @@ local function DebuffGlows()
 	return root
 end
 
+local function ThreatPair()
+	local ns = Helpers.LoadAddon(true, true)
+	Mock.InstallUI()
+	ns.Config:SetUnitValue("target", "health.center.format", "threat")
+	ns.Config:SetUnitValue("target", "health.center.enabled", true)
+	local target, neighbor = ns.Units.frames.target, ns.Units.frames.targettarget
+	local pair = CreateFrame("Frame", nil, UIParent)
+	pair:SetSize(target:GetWidth() + 4 + neighbor:GetWidth(), target:GetHeight() + 50)
+	pair:SetPoint("CENTER")
+	for _, frame in ipairs({ target, neighbor }) do
+		frame:SetParent(pair)
+		frame:ClearAllPoints()
+		frame:Show()
+	end
+	target:SetPoint("TOPLEFT", pair, "TOPLEFT")
+	neighbor:SetPoint("TOPLEFT", target, "TOPRIGHT", 4, 0)
+	local values = ns.Units:GetSample("target")
+	values.name = "Scarlet Guard"
+	ns.Units:ShowSample(target.uf, values)
+	ns.Units:ShowSample(neighbor.uf, ns.Units:GetSample("targettarget"))
+	return pair
+end
+
 return {
 	{ name = "debuff-glows", build = DebuffGlows },
+	{ name = "threat-pair", build = ThreatPair },
 	{ name = "player", build = UnitFrame("player") },
 	{ name = "player-idle", build = UnitFrame("player", { showCast = false }) },
 	{ name = "player-tooltip-border", build = UnitFrame("player", { showCast = false }, TooltipBorder) },

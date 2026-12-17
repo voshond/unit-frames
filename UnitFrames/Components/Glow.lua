@@ -19,6 +19,13 @@ Glow.FRAME_SHAPES = {
 	round = { texture = MEDIA .. "GlowFrameRound", margin = REACH + 32 },
 }
 
+-- Nine-slices of the FramesUI outer rail, from scripts/generate-threat.lua.
+Glow.THREAT_SHAPES = {
+	sharp = { texture = MEDIA .. "ThreatSharp", margin = 18, reach = 12 },
+	soft = { texture = MEDIA .. "ThreatSoft", margin = 18, reach = 12 },
+	round = { texture = MEDIA .. "ThreatRound", margin = 24, reach = 12 },
+}
+
 Glow.schema = {
 	{ key = "size", type = "range", label = "Glow size", min = 4, max = 32, step = 1, default = 12,
 		tooltip = "How far the glow reaches outside the frame. It never covers the frame itself." },
@@ -70,21 +77,22 @@ local applied = setmetatable({}, { __mode = "k" })
 
 -- The glow reaches the same distance outside the frame for every shape: in
 -- the scaled texture's units that is the anchor offset.
-function Glow.Apply(holder, cfg)
+function Glow.Apply(holder, cfg, shapes)
 	SyncLevel(holder)
 	local corners = underFrames[holder] and cfg.corners or nil
+	local shape = corners and (shapes or Glow.FRAME_SHAPES)[corners] or OUTSIDE
 	local previous = applied[holder]
-	if previous and previous.size == cfg.size and previous.opacity == cfg.opacity and previous.corners == corners then return end
+	if previous and previous.size == cfg.size and previous.opacity == cfg.opacity and previous.shape == shape then return end
 	local halo = holder.Halo
-	local shape = corners and Glow.FRAME_SHAPES[corners] or OUTSIDE
+	local reach = shape.reach or REACH
 	halo:SetTexture(shape.texture)
 	halo:SetTextureSliceMargins(shape.margin, shape.margin, shape.margin, shape.margin)
-	halo:SetScale(cfg.size / REACH)
+	halo:SetScale(cfg.size / reach)
 	halo:ClearAllPoints()
-	halo:SetPoint("TOPLEFT", holder, "TOPLEFT", -REACH, REACH)
-	halo:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", REACH, -REACH)
+	halo:SetPoint("TOPLEFT", holder, "TOPLEFT", -reach, reach)
+	halo:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", reach, -reach)
 	holder:SetAlpha(cfg.opacity)
-	applied[holder] = { size = cfg.size, opacity = cfg.opacity, corners = corners }
+	applied[holder] = { size = cfg.size, opacity = cfg.opacity, shape = shape }
 	ns.Perf:Count("glowLayoutWrite")
 end
 
