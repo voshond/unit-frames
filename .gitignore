@@ -11,3 +11,4 @@ UnitFrames_Onboarding/Libs/
 /.proof-art/
 /scripts/portrait-capture/node_modules/
 /.wut/
+/tests/.wowtest-times.lua
