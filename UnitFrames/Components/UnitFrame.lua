@@ -442,7 +442,12 @@ local function Apply(self, cfg)
 	self:Layout()
 	self:ApplyRangeOpacity()
 	self:ApplyUnitState()
-	self:ApplyThreatGlow()
+	-- Prepare the rail even when disabled. Threat events only change its tint.
+	if self.threatGlow then
+		ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
+		self:ApplyThreatGlow()
+		self.threatGlow:SetShown(self:HasThreatGlow())
+	end
 	self:ApplyHover()
 	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
 end
@@ -575,20 +580,15 @@ end
 -- the threat list (nil, a plain type check) it is transparent.
 function UnitFrame:ApplyThreatGlow()
 	local glow = self.threatGlow
-	if not glow then return end
+	if not self:HasThreatGlow() then return end
 	local cfg = self.resolved.threat
-	if not (cfg.enabled and ns.Caps.curves) then
-		glow:Hide()
-		return
-	end
-	ns.Glow.Apply(glow, cfg)
-	local value = cfg.colorBy == "status" and self.threatStatus or self.threatPercent
+	local value = self.threatPercent
+	if cfg.colorBy == "status" then value = self.threatStatus end
 	if type(value) == "nil" then
 		ns.Glow.SetColor(glow, 0, 0, 0, 0)
 	else
 		ns.Glow.SetColor(glow, ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom):Evaluate(value):GetRGBA())
 	end
-	glow:Show()
 end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;
