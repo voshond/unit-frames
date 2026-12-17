@@ -266,7 +266,8 @@ It writes `.proof/<scenario>.svg`, `.png` and a contact sheet `.proof/index.html
 render. `tests/proof/setup.lua` is the only coupling to the renderer: it loads
 `wowproof` from the library (see above), hands it an adapter for the mock and
 maps our fonts and textures. A spec can also call `Helpers.Snapshot(name, region)`, which renders only with
-`UF_PROOF=1`. CI uploads the images as the `ui-proof` artifact.
+`UF_PROOF=1`. CI doesn't render proof; agents render it locally and publish it
+with `proof-publish.sh` below.
 
 For a pull request body, `bash scripts/proof-publish.sh <filters>` renders the
 matching scenarios, commits their PNGs to the orphan `ui-proof` branch under
