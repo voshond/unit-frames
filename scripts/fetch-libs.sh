@@ -13,9 +13,8 @@
 #   LSM_SRC    path to a LibSharedMedia-3.0 folder to copy from. LSM lives in WowAce SVN which
 #              needs auth, so by default we take the newest copy embedded in an installed addon.
 #   WOW_DIR    WoW client dir used to look for LSM (same default as install.sh)
-#   FRAMES_UI_REF  git ref of voshond/frames-ui-lib (default: the commit setup-test-libs.sh pins)
-#   FRAMES_UI_SRC  path to a frames-ui-lib checkout to copy FramesUI from instead, for
-#                  trying unreleased library work
+#   FRAMES_UI_SRC  a frames-ui-lib repository for scripts/fetch-framesui.sh to take the pinned
+#                  commit from (FramesUI itself is pinned in .framesui-version)
 
 set -euo pipefail
 
@@ -26,7 +25,6 @@ OUF_REF="${OUF_REF:-14.2.1}"
 LEM_REF="${LEM_REF:-19}"
 LDB_REF="${LDB_REF:-1a63ede0248c11aa1ee415187c1f9c9489ce3e02}"
 DBICON_REV="${DBICON_REV:-168}"
-FRAMES_UI_REF="${FRAMES_UI_REF:-$(grep -m1 -oE '^frames_ui_commit=[0-9a-f]+' "$REPO_DIR/scripts/setup-test-libs.sh" | cut -d= -f2)}"
 WOW_DIR="${WOW_DIR:-/mnt/data02/Games/Faugus/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_}"
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -113,22 +111,8 @@ done
 echo "updated  UnitFrames_Media/Libs"
 
 # --- FramesUI, embedded by the Workbench, ClickGrid and Getting started -------------------------
-if [[ -n "${FRAMES_UI_SRC:-}" ]]; then
-	frames_ui_rev="$(git -C "$FRAMES_UI_SRC" rev-parse --short HEAD 2>/dev/null || echo local)"
-	frames_ui_dir="$FRAMES_UI_SRC/FramesUI"
-else
-	git -c advice.detachedHead=false clone -q https://github.com/voshond/frames-ui-lib.git "$tmp/frames-ui-lib"
-	git -C "$tmp/frames-ui-lib" -c advice.detachedHead=false checkout -q "$FRAMES_UI_REF"
-	frames_ui_rev="$(git -C "$tmp/frames-ui-lib" rev-parse --short HEAD)"
-	frames_ui_dir="$tmp/frames-ui-lib/FramesUI"
-fi
-for addon in UnitFrames_Workbench UnitFrames_ClickGrid UnitFrames_Onboarding; do
-	mkdir -p "$REPO_DIR/$addon/Libs"
-	rm -rf -- "$REPO_DIR/$addon/Libs/FramesUI"
-	cp -r "$frames_ui_dir" "$REPO_DIR/$addon/Libs/FramesUI"
-	rm -f -- "$REPO_DIR/$addon/Libs/FramesUI/files.txt"
-	echo "updated  $addon/Libs/FramesUI"
-done
+(cd "$REPO_DIR" && bash scripts/fetch-framesui.sh)
+frames_ui_rev="$(grep -v '^[[:space:]]*\(#\|$\)' "$REPO_DIR/.framesui-version" | head -n 1)"
 
 cat > "$LIBS_DIR/VERSIONS.md" <<EOF
 # Embedded libraries

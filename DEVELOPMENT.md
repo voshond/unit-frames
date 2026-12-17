@@ -31,7 +31,10 @@ revisions, LibSharedMedia revision 176 (minor 12000002) and LibDBIcon
 revision 168 (minor 57). It refuses to replace existing library folders.
 LibSharedMedia and LibDBIcon files are verified with SHA-256 checksums.
 The pins live in the script; change them only for an intentional dependency
-update. Setup requires curl, tar and sha256sum in addition to Bash.
+update. FramesUI (Workbench, ClickGrid, Getting started) comes from
+`scripts/fetch-framesui.sh`, frames-ui-lib's shared fetch script, at the
+commit `.framesui-version` pins; `bash scripts/fetch-framesui.sh --check`
+fails when a copy differs from the pin (CI and `scripts/release.sh` run it). Setup requires curl, tar and sha256sum in addition to Bash.
 
 For an intentional library update, review and run:
 
