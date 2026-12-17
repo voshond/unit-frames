@@ -256,12 +256,17 @@ The mocked client can render frames to images, for visual proof of a change:
 ```sh
 bash scripts/proof.sh                 # every scenario
 bash scripts/proof.sh target clickgrid   # scenario names containing the text
+bash scripts/proof.sh player --tree --debug --at 2   # frame tree, anchor overlay, 2 s later
 ```
 
-It writes `.proof/<scenario>.svg`, `.png` and a contact sheet `.proof/index.html`
-(ignored by Git; `UF_PROOF_DIR` picks another folder). PNGs need `rsvg-convert`
-(librsvg); our own `.tga` textures need ImageMagick. Scenarios live in
-`tests/proof/units.lua` and `tests/proof/workbench.lua`: each is a name and a
+`scripts/proof.sh` runs the library's render CLI (`wowproof/cli.lua`, see its
+README, "Rendering for agents") with the `proof` section of
+`tests/wut.config.lua`. It writes `.proof/<scenario>.png` and, without a name,
+a contact sheet `.proof/index.html` (ignored by Git; `UF_PROOF_DIR` or `--out`
+picks another folder). Our own `.tga` textures need ImageMagick. Each render
+lists the calls the mock did not implement. Scenarios live in
+`tests/proof/units.lua`, `tests/proof/workbench.lua` and
+`tests/proof/onboarding.lua`: each is a name and a
 `build` that loads the addon, feeds sample values and returns the region to
 render. `tests/proof/setup.lua` is the only coupling to the renderer: it loads
 `wowproof` from the library (see above), hands it an adapter for the mock and
