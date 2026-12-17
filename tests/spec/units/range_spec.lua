@@ -129,10 +129,13 @@ describe("Out-of-range opacity", function()
 		end
 		frame.UnregisterEvent = function(_, event) handlers[event] = nil end
 		local driver
-		-- The shared, parentless polling frame, created with the elements before
-		-- the castbar fades and the font repair driver (also with OnUpdate).
+		-- The shared, parentless polling frame: its OnUpdate lives in Elements.lua,
+		-- unlike Blizzard's frames, the castbar fades and the font repair driver.
 		for _, obj in ipairs(Mock.objects) do
-			if not driver and obj.__type == "Frame" and not obj:GetParent() and obj:GetScript("OnUpdate") then driver = obj end
+			local script = obj.__type == "Frame" and not obj:GetParent() and obj:GetScript("OnUpdate")
+			if not driver and script and debug.getinfo(script, "S").source:find("UnitFrames/Units/Elements.lua", 1, true) then
+				driver = obj
+			end
 		end
 		assert.is_not_nil(driver)
 		assert.is_false(driver:IsShown())

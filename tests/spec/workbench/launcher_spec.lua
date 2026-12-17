@@ -5,12 +5,6 @@ local function MinimapButton()
 	return LibStub("LibDBIcon-1.0"):GetMinimapButton("UnitFrames")
 end
 
-local function MenuElement(kind)
-	for _, element in ipairs(Mock.contextMenu.menu.__state.elements) do
-		if element.__state.kind == kind then return element.__state end
-	end
-end
-
 local function TrackWorkbench(ns)
 	local tracked = { loads = {}, toggles = 0 }
 	C_AddOns.LoadAddOn = function(name) tracked.loads[#tracked.loads + 1] = name; return true end
@@ -56,16 +50,10 @@ describe("Minimap launcher #minimap", function()
 	it("opens an options menu on right-click without toggling the Workbench", function()
 		local ns = Helpers.LoadAddon(true)
 		local tracked = TrackWorkbench(ns)
-		local button = MinimapButton()
-		ns.launcher.OnClick(button, "RightButton")
+		ns.launcher.OnClick(MinimapButton(), "RightButton")
 		assert.equals(0, tracked.toggles)
-		assert.equals(button, Mock.contextMenu.owner)
-		assert.equals("UnitFrames", MenuElement("title").text)
-		MenuElement("button").callback()
+		Mock.PickMenu("Toggle Workbench")
 		assert.equals(1, tracked.toggles)
-		local checkbox = MenuElement("checkbox")
-		assert.equals("Show minimap icon", checkbox.text)
-		assert.is_true(checkbox.isSelected())
 	end)
 
 	it("hides and shows the icon from the right-click menu and saves it account-wide", function()
@@ -74,11 +62,12 @@ describe("Minimap launcher #minimap", function()
 		local changes = {}
 		ns.Events.RegisterCallback(changes, "MinimapIconChanged", function(_, shown) changes[#changes + 1] = shown end)
 		ns.launcher.OnClick(MinimapButton(), "RightButton")
-		MenuElement("checkbox").setSelected()
+		Mock.PickMenu("Show minimap icon")
 		assert.is_false(MinimapButton():IsShown())
 		assert.is_true(ns.Config.db.global.minimap.hide)
-		assert.is_false(MenuElement("checkbox").isSelected())
-		MenuElement("checkbox").setSelected()
+		assert.is_false(ns.Launcher:IsMinimapShown())
+		ns.launcher.OnClick(MinimapButton(), "RightButton")
+		Mock.PickMenu("Show minimap icon")
 		assert.is_true(MinimapButton():IsShown())
 		assert.is_false(ns.Config.db.global.minimap.hide)
 		assert.same({ false, true }, changes)

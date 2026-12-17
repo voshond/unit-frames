@@ -426,9 +426,9 @@ describe("Player buffs and debuffs", function()
 			assert.equals(size + 12, button:GetHeight())
 			assert.equals(size, button.ufIconFrame:GetHeight(), "the artwork stays square")
 			assert.equals(ns.Media:Fetch("border", ns.Config:GetTheme().borderTexture),
-				button.ufIconFrame.__state.backdrop.edgeFile)
+				button.ufIconFrame.backdropInfo.edgeFile)
 			assert.same(kind == "debuffs" and { 0, 0, 0, 0 } or ns.Config:GetTheme().borderColor,
-				button.ufIconFrame.__state.backdropBorderColor)
+				{ button.ufIconFrame:GetBackdropBorderColor() })
 			assert.same({ "TOP", button.ufIconFrame, "BOTTOM", 0, -1 }, button.ufTime:GetAnchor("TOP"))
 			assert.same({ "TOPLEFT", button.ufIconFrame, "TOPLEFT", 2, -2 }, button.ufIcon:GetAnchor("TOPLEFT"))
 		end
@@ -567,7 +567,7 @@ describe("Player buffs and debuffs", function()
 				iconFrame.GetWidth = function() return Mock.Secret(20) end
 				iconFrame.GetHeight = function() return Mock.Secret(20) end
 				iconFrame.SetBackdrop = function(self, info)
-					self.__state.backdrop = info
+					self.backdropInfo = info
 					self:SetupTextureCoordinates()
 				end
 			end
@@ -580,7 +580,7 @@ describe("Player buffs and debuffs", function()
 			for _, button in ipairs(Group(kind).frames) do
 				assert.same({ "CENTER", button.ufIconFrame, "CENTER", 0, 0 }, button.ufTime:GetAnchor("CENTER"))
 				assert.equals(size, button:GetHeight())
-				assert.is_not_nil(button.ufIconFrame.__state.backdrop)
+				assert.is_not_nil(button.ufIconFrame.backdropInfo)
 				assert.is_nil(button.ufIconFrame:GetScript("OnSizeChanged"))
 			end
 		end
@@ -614,16 +614,16 @@ describe("Player buffs and debuffs", function()
 		ns.Config:SetUnitValue("player", "auras.dispelBorder", false)
 		local button = Group("debuffs").frames[1]
 		assert.is_false(button.ufBorder:IsShown())
-		assert.is_not_nil(button.ufIconFrame.__state.backdrop)
+		assert.is_not_nil(button.ufIconFrame.backdropInfo)
 		ns.Config:SetUnitValue("player", "auras.border.enabled", false)
-		assert.is_nil(button.ufIconFrame.__state.backdrop)
+		assert.is_nil(button.ufIconFrame.backdropInfo)
 		assert.same({ "TOPLEFT", button.ufIconFrame, "TOPLEFT", 0, 0 }, button.ufIcon:GetAnchor("TOPLEFT"))
 	end)
 
 	it("tints all eight themed border pieces instead of drawing a square outline", function()
 		local button = Group("debuffs").frames[1]
 		assert.equals(8, #button.ufDispelTextures)
-		assert.is_nil(button.ufBorder.__state.backdrop.bgFile)
+		assert.is_nil(button.ufBorder.backdropInfo.bgFile)
 		for _, texture in ipairs(button.ufDispelTextures) do
 			assert.equals(ns.Media:Fetch("border", ns.Config:GetTheme().borderTexture), texture:GetTexture())
 			assert.same({ AuraUtil.GetAuraBorderColor("Magic"):GetRGBA() }, texture.__state.vertexColor)
@@ -672,7 +672,7 @@ describe("Player buffs and debuffs", function()
 		assert.equals(0, adds)
 		assert.equals(tinted, button.ufDispelTextures[1])
 		assert.same({ AuraUtil.GetAuraBorderColor("Magic"):GetRGBA() }, tinted.__state.vertexColor)
-		assert.same({ 0, 0, 0, 0 }, button.ufIconFrame.__state.backdropBorderColor,
+		assert.same({ 0, 0, 0, 0 }, { button.ufIconFrame:GetBackdropBorderColor() },
 			"the icon frame border stays hidden under the dispel border")
 		ns.Config:SetUnitValue("player", "auras.dispelColors.Curse", { 1, 1, 0, 1 })
 		assert.equals(8, adds)
@@ -691,7 +691,7 @@ describe("Player buffs and debuffs", function()
 		assert.same(magic, button.ufDispelTextures[1].__state.vertexColor)
 		ns.Config:SetUnitValue("player", "auras.dispelBorder", false)
 		assert.same({}, button.__state.dispelTextures)
-		assert.same(fixed, button.ufIconFrame.__state.backdropBorderColor)
+		assert.same(fixed, { button.ufIconFrame:GetBackdropBorderColor() })
 		ns.Config:SetUnitValue("player", "auras.dispelBorder", true)
 		assert.equals(8, #button.ufDispelTextures)
 		for _, name in ipairs({ "Magic", "Curse", "Disease", "Poison", "None" }) do
@@ -822,12 +822,12 @@ describe("Aura samples", function()
 		assert.equals(16, button.ufTime.__state.font[2])
 		assert.same({ "CENTER", button.ufIconFrame, "CENTER", 0, 0 }, button.ufTime:GetAnchor("CENTER"))
 		assert.same({ "LEFT", preview:GetFrame(), "RIGHT", 2, 0 }, Sample("debuffs"):GetAnchor("LEFT"))
-		assert.equals(AnchorUtil.FlowLayoutAxis.Vertical, Sample("debuffs").ufFlow.axis)
+		assert.equals(AnchorUtil.FlowLayoutAxis.Vertical, Sample("debuffs").ufFlow:GetLayoutAxis())
 		auras:Apply({ showDuration = false, showCount = false, border = { enabled = false } })
 		assert.equals(20, button:GetHeight())
 		assert.is_false(button.ufTime:IsShown())
 		assert.is_false(button.ufCountHolder:IsShown())
-		assert.is_nil(button.ufIconFrame.__state.backdrop)
+		assert.is_nil(button.ufIconFrame.backdropInfo)
 	end)
 
 	it("previews custom type colours on the full themed frame and can use a fixed colour", function()
@@ -849,7 +849,7 @@ describe("Aura samples", function()
 		for _, kind in ipairs({ "buffs", "debuffs" }) do
 			for _, button in ipairs(Sample(kind).ufElements) do
 				assert.is_false(button.ufBorder:IsShown())
-				assert.same(fixed, button.ufIconFrame.__state.backdropBorderColor)
+				assert.same(fixed, { button.ufIconFrame:GetBackdropBorderColor() })
 			end
 		end
 		auras:Apply({ dispelColors = palette })

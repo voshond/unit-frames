@@ -1,7 +1,7 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
-local function Border(uf) return uf.border.__state.backdropBorderColor end
+local function Border(uf) return { uf.border:GetBackdropBorderColor() } end
 
 describe("Player resting indicators", function()
 	local ns, frame, uf, element
