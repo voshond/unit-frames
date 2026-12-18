@@ -3,7 +3,8 @@ local _, ns = ...
 -- Every /uf perf report as plain text: kept by its title in
 -- UnitFramesDB.global.perfText (client build, time, one line per printed
 -- line) and shown in a read-only box with a Copy button, so results are
--- pasted or read from SavedVariables instead of retyped from chat.
+-- pasted or read from SavedVariables instead of retyped from chat. Its
+-- Reload button writes them to SavedVariables.
 local Perf = ns.Perf
 
 local function Plain(...)
@@ -76,6 +77,13 @@ local function Window()
 		ns:Print("report selected; press Ctrl+C to copy it")
 	end)
 	frame.Copy = copy
+	-- The client reloads only on a click, not from a timer.
+	local reload = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+	reload:SetSize(100, 22)
+	reload:SetPoint("LEFT", copy, "RIGHT", 8, 0)
+	reload:SetText("Reload")
+	reload:SetScript("OnClick", function() ReloadUI() end)
+	frame.Reload = reload
 	local close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 	close:SetSize(100, 22)
 	close:SetPoint("BOTTOMRIGHT", -12, 12)

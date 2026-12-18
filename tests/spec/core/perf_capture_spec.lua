@@ -75,14 +75,11 @@ describe("Combined performance capture", function()
 		assert.same({}, report.skipped)
 	end)
 
-	it("runs the raid 40 baseline in one command: preview, saved suite, detailed reports and a reload", function()
+	it("runs the raid 40 baseline in one command: preview, saved suite and detailed reports", function()
 		local cg, wb
 		UF, cg, wb = Helpers.LoadClickGrid(true)
 		Prepare()
 		cg.Refresh = function() UF.Perf:Count("clickgridRefresh") end
-		local reloads = 0
-		-- The client has C_UI.Reload; the mock leaves C_UI out.
-		_G.C_UI = { Reload = function() reloads = reloads + 1 end }
 		UF.Perf:Command("raid40")
 		assert.equals("clickgrid.panel", wb.entry.id)
 		assert.equals(40, wb.dataTarget.get("count"))
@@ -100,9 +97,6 @@ describe("Combined performance capture", function()
 		end
 		assert.same(report.timestamp, global.perfSuiteBaselineReport.timestamp)
 		assert.equals("completed", global.perfSuiteBaselineReport.status)
-		assert.equals(0, reloads)
-		Helpers.Mock.Advance(3)
-		assert.equals(1, reloads)
 	end)
 
 	it("runs every ClickGrid edit probe after the detailed reports and restores each edit", function()

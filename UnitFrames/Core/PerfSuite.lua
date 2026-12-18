@@ -25,9 +25,7 @@ function Perf:FinishSuite(status, reason)
 	else ns.Logs:Info("baseline suite", status .. (reason and ": " .. reason or "")) end
 	self:ReportSuite(report)
 	if report.raid40 and status == "completed" then
-		-- The reload writes the reports to SavedVariables for the agents.
-		ns:Print("saved as the comparison baseline; reloading in 3 seconds to write SavedVariables")
-		C_Timer.After(3, C_UI.Reload)
+		ns:Print("saved as the comparison baseline; click Reload in the report box to write SavedVariables")
 	end
 end
 

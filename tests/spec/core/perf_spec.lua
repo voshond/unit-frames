@@ -96,6 +96,10 @@ describe("Opt-in performance diagnostics", function()
 		assert.equals(shown, frame.Edit:GetText())
 		-- The mock models no focus or selection; check them in the client.
 		assert.has_no_error(function() frame.Copy:GetScript("OnClick")(frame.Copy) end)
+		local reloads = 0
+		_G.ReloadUI = function() reloads = reloads + 1 end
+		frame.Reload:GetScript("OnClick")(frame.Reload)
+		assert.equals(1, reloads)
 		UF.Perf:Measure("units")
 		UF.Perf:Report(UF.Perf:Snapshot())
 		Mock.RunTimers()

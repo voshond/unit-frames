@@ -721,7 +721,7 @@ with FramesUI. `performance-probe.txt` is the offline probe output.
 opens the Workbench's ClickGrid preview with 40 static members and runs the
 baseline suite. It saves the suite as the comparison baseline, then measures
 units, clickgrid, preview, auras and create once each. When it completes, it
-reloads the UI to write SavedVariables. The file keeps only
+shows a Reload button in the report box; the client reloads only on a click. The file keeps only
 `UnitFramesDB.global`'s perf entries, so `read-perf.lua` reads it as is.
 
 Each migration change stays within this table. FramesUI rows are specs in
