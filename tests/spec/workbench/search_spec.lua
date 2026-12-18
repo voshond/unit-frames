@@ -107,8 +107,10 @@ describe("Workbench search navigation", function()
 		wb.search.edit:RunScript("OnArrowPressed", "DOWN")
 		assert.equals(2, wb.searchSelection)
 		local results, items = wb.searchResults, wb.resultList.items
-		-- The mock runs OnSizeChanged on SetSize only, never for anchors.
-		wb.resultList:GetFrame():SetSize(500, 30)
+		local list = wb.resultList:GetFrame()
+		list:ClearAllPoints()
+		list:SetPoint("TOPLEFT")
+		list:SetSize(500, 30)
 		wb.resultList.area:ScrollTo(10, true)
 		assert.equals(10, wb.resultList.area:GetScroll())
 		wb.search.edit:RunScript("OnEnterPressed")
@@ -147,9 +149,11 @@ describe("Workbench search navigation", function()
 		local code = string.format("|cff%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
 		assert.equals(code .. "Glow|r " .. code .. "size|r", wb.resultList.items[2].text)
 		assert.is_not_nil(wb.resultList.items[1].text:find(code .. "Glow|r", 1, true))
-		-- A header pins once its own row has scrolled away. The mock runs
-		-- OnSizeChanged on SetSize only, never for anchors.
-		wb.resultList:GetFrame():SetSize(500, 30)
+		-- A header pins once its own row has scrolled away.
+		local list = wb.resultList:GetFrame()
+		list:ClearAllPoints()
+		list:SetPoint("TOPLEFT")
+		list:SetSize(500, 30)
 		local sticky = wb.resultList.sticky
 		assert.is_false(sticky:IsShown())
 		wb.resultList.area:ScrollTo(28, true)

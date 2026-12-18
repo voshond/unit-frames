@@ -85,8 +85,8 @@ function Helpers.Values(select)
 end
 
 -- A client layout pass down a frame tree, parents first: each frame takes the
--- size its anchors give it, then runs OnSizeChanged. The mock's GetWidth and
--- GetHeight report SetSize only, and it never runs OnSizeChanged for anchors.
+-- size its anchors give it, then runs OnSizeChanged, changed or not. Proofs
+-- use it to lay out a tree at once; specs take a frame step (Mock.Advance).
 function Helpers.LayoutPass(frame)
 	local state = rawget(frame, "__state")
 	if state and frame.GetRect and frame:GetNumPoints() > 1 then

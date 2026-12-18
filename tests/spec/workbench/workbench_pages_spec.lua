@@ -289,6 +289,9 @@ describe("Workbench presentation pages", function()
 	it("retains scroll per cached page and maps remembered schema sections to their new page", function()
 		local _, wb = Helpers.LoadWorkbench()
 		wb:Open("unit.player")
+		-- A short window, so the page scrolls in the inspector.
+		wb.window:GetFrame():SetSize(1240, 300)
+		Helpers.Mock.Advance(0.1)
 		wb:SelectSection("@effects")
 		local effects = wb.inspector.page
 		wb.inspector.scroll:ScrollTo(60, true)
