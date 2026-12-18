@@ -19,7 +19,8 @@ Glow.FRAME_SHAPES = {
 	round = { texture = MEDIA .. "GlowFrameRound", margin = REACH + 32 },
 }
 
--- Nine-slices of the FramesUI outer rail, from scripts/generate-threat.lua.
+-- Nine-slices drawn 12 texels past the frame, from scripts/generate-glow.lua
+-- (threat, corner radius 0, 4 and 9).
 Glow.THREAT_SHAPES = {
 	sharp = { texture = MEDIA .. "ThreatSharp", margin = 18, reach = 12 },
 	soft = { texture = MEDIA .. "ThreatSoft", margin = 18, reach = 12 },

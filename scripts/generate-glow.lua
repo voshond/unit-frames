@@ -1,6 +1,54 @@
-local usage = "luajit scripts/generate-glow.lua [output.tga] [corner radius] [inset]"
+local usage = "luajit scripts/generate-glow.lua [output.tga] [corner radius] [inset]\n"
+	.. "luajit scripts/generate-glow.lua <output.tga> threat <corner radius>"
 local output = arg[1] or "UnitFrames/Media/Glow.tga"
 if output == "--help" then print(usage); return end
+
+local function UInt16(value)
+	return string.char(value % 256, math.floor(value / 256) % 256)
+end
+
+-- A square 32-bit top-left TGA, white with Alpha(x, y) at each texel centre.
+local function Write(size, Alpha)
+	local bytes = {
+		string.char(0, 0, 2), string.rep("\0", 5), UInt16(0), UInt16(0), UInt16(size), UInt16(size),
+		string.char(32, 0x28),
+	}
+	for y = 0, size - 1 do
+		for x = 0, size - 1 do
+			bytes[#bytes + 1] = string.char(255, 255, 255, Alpha(x + 0.5, y + 0.5))
+		end
+	end
+	local file = assert(io.open(output, "wb"))
+	file:write(table.concat(bytes))
+	file:close()
+end
+
+--[[
+The threat glow (Glow.THREAT_SHAPES): a 64 texel nine-slice drawn 12 texels
+past the frame's edge. It is brightest at texel 13, just under the frame's
+border, so no filtering gap opens at fractional scales, and falls off
+quadratically to nothing at the 12 texel reach. The rectangle through
+texel 13's centre is rounded by the corner radius; radius 0 keeps the
+square corner. Clear further in, where the frame's backdrop covers it.
+]]
+if arg[2] == "threat" then
+	local SIZE, EDGE, REACH, PEAK = 64, 13.5, 12, 0.7
+	local RADIUS = tonumber(arg[3]) or 0
+	local function Distance(x, y)
+		local low, high = EDGE + RADIUS, SIZE - EDGE - RADIUS
+		local qx, qy = math.max(low - x, x - high), math.max(low - y, y - high)
+		if RADIUS == 0 then return math.max(qx, qy) end
+		local outside = math.sqrt(math.max(qx, 0) ^ 2 + math.max(qy, 0) ^ 2)
+		return outside + math.min(math.max(qx, qy), 0) - RADIUS
+	end
+	Write(SIZE, function(x, y)
+		local distance = Distance(x, y)
+		if distance < -0.5 or distance >= REACH then return 0 end
+		return math.floor(PEAK * (1 - math.max(distance, 0) / REACH) ^ 2 * 255 + 0.5)
+	end)
+	print(string.format("%s: %dx%d, corner radius %d", output, SIZE, SIZE, RADIUS))
+	return
+end
 
 --[[
 Without an inset: a halo that stays outside the frame, clear inside it.
@@ -43,20 +91,5 @@ local function Alpha(x, y)
 	return math.floor(PEAK * (1 - t) ^ FALLOFF * 255 + 0.5)
 end
 
-local function UInt16(value)
-	return string.char(value % 256, math.floor(value / 256) % 256)
-end
-
-local bytes = {
-	string.char(0, 0, 2), string.rep("\0", 5), UInt16(0), UInt16(0), UInt16(SIZE), UInt16(SIZE),
-	string.char(32, 0x28),
-}
-for y = 0, SIZE - 1 do
-	for x = 0, SIZE - 1 do
-		bytes[#bytes + 1] = string.char(255, 255, 255, Alpha(x + 0.5, y + 0.5))
-	end
-end
-local file = assert(io.open(output, "wb"))
-file:write(table.concat(bytes))
-file:close()
+Write(SIZE, Alpha)
 print(string.format("%s: %dx%d, slice margins %d", output, SIZE, SIZE, MARGIN))
