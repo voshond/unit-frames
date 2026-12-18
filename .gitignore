@@ -2,9 +2,6 @@
 /docs
 UnitFrames/Libs/
 UnitFrames_Media/Libs/
-UnitFrames_Workbench/Libs/
-UnitFrames_ClickGrid/Libs/
-UnitFrames_Onboarding/Libs/
 /.release/
 /.build/
 /.proof/

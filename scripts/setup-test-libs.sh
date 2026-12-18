@@ -4,7 +4,8 @@
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# FramesUI comes from scripts/fetch-framesui.sh at the release .framesui-version pins.
+# FramesUI comes from scripts/fetch-framesui.sh at the .framesui-version pin, into
+# UnitFrames/Libs/FramesUI; the companion addons use that copy.
 library_folders=(UnitFrames/Libs UnitFrames_Media/Libs)
 for folder in "${library_folders[@]}"; do
 	destination="$repo_dir/$folder"
