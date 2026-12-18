@@ -216,7 +216,15 @@ luajit tests/run.lua shields          # spec paths containing "shields"
 luajit tests/run.lua --tag shields    # tests tagged #shields in any area
 luajit tests/run.lua clickgrid -t "full-health"   # tests whose name contains the text
 luajit tests/run.lua --times          # per-spec durations
+WOWTEST_REMOTE=arch:8 luajit tests/run.lua -j 2   # 2 workers here, 8 on the host arch
 ```
+
+`WOWTEST_REMOTE` (or `--remote HOST[:N]`) adds spec workers on another
+machine over ssh; the library's README, "Workers on another machine", has the
+details. On i9arch the full suite takes over 40 minutes with `-j 2` alone and
+a few minutes with `arch:8`. Give N: without it the host gets one worker per
+CPU, and 20 ssh logins at once go past sshd's `MaxStartups` (10), so those
+workers fail with status 255.
 
 Specs live in `tests/spec/<area>/`: `core`, `contract` (API and schema
 snapshots), `components`, `auras`, `units`, `workbench`, `editmode` and

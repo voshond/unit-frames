@@ -5,6 +5,15 @@ describe("ClickGrid Workbench", function()
 	local UF, CG, wb
 	before_each(function() UF, CG, wb = Helpers.LoadClickGrid(true); wb:Open("clickgrid.panel") end)
 
+	-- Anchors size the stage, so a test gives it a size of its own, then lets
+	-- a frame step resize what its anchors hold.
+	local function SizeStage(width, height)
+		wb.stage:ClearAllPoints()
+		wb.stage:SetPoint("TOPLEFT")
+		wb.stage:SetSize(width, height)
+		Mock.Advance(0.1)
+	end
+
 	it("edits ready-check icon and member tint destinations through their owning stores on one feature page", function()
 		local model = wb:GetCatalogue().models["clickgrid.panel"]
 		local icon = model.owners["style|indicators.ready"]
@@ -100,7 +109,7 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("fits the whole configured raid grid inside the stage instead of clipping its first columns", function()
-		wb.stage:SetSize(700, 400)
+		SizeStage(700, 400)
 		wb:GetDB().stage.scale = 2
 		CG.Config:SetStyle("member", "width", 600)
 		wb.dataTarget.set("count", 40)
@@ -114,7 +123,7 @@ describe("ClickGrid Workbench", function()
 			-preview.layout.sections.group2.y }, { preview.cells[6].frame:GetPoint() })
 		assert.equals(600, CG.headers.group1:GetAttribute("child1").Member:GetWidth())
 		assert.equals(1, CG.panel:GetScale())
-		wb.stage:SetSize(400, 300)
+		SizeStage(400, 300)
 		assert.equals(math.min(2, 368 / width, 268 / height), wb.holder:GetScale())
 		CG.Config:Set("panel.mode", "flat")
 		width, height = preview.frame:GetSize()
@@ -122,7 +131,7 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("refits on count changes and restores normal scale after leaving the group preview", function()
-		wb.stage:SetSize(500, 400)
+		SizeStage(500, 400)
 		wb.dataTarget.set("count", 40)
 		assert.is_true(wb.holder:GetScale() < 1)
 		wb.dataTarget.set("count", 1)
@@ -137,11 +146,11 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("defers stage fitting during combat and resumes without touching native aura dimensions", function()
-		wb.stage:SetSize(700, 400)
+		SizeStage(700, 400)
 		wb.dataTarget.set("count", 40)
 		local before = wb.holder:GetScale()
 		Mock.inCombat = true
-		wb.stage:SetSize(400, 300)
+		SizeStage(400, 300)
 		assert.equals(before, wb.holder:GetScale())
 		assert.is_true(wb.pendingStageFit)
 		Mock.inCombat = false
@@ -676,14 +685,14 @@ describe("ClickGrid Workbench", function()
 		assert.equals(wb.stage, select(2, handle.frame:GetPoint(2)))
 		assert.is_false(wb.widthSlider:GetFrame():IsShown())
 		local function Cell(key) return handle.cells[key] end
-		handle.frame:SetSize(1000, 600)
+		SizeStage(1000, 600)
 		local wide, tall = Cell("1:1"):GetWidth(), Cell("1:1"):GetHeight()
 		assert.equals(180, wide)
 		assert.equals(select(4, Cell("1:1"):GetPoint()) + wide + 3, select(4, Cell("1:2"):GetPoint()))
 		assert.is_true(tall > 30 and tall <= 52)
 		assert.equals("Left", handle.columns[1]:GetText())
 		assert.equals("Alt+Ctrl+Shift", handle.rows[8]:GetText())
-		handle.frame:SetSize(500, 300)
+		SizeStage(500, 300)
 		assert.equals(80, Cell("1:1"):GetWidth())
 		assert.equals(30, Cell("1:1"):GetHeight())
 		assert.equals(14, Cell("1:1").lines.friendly:GetHeight())

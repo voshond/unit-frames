@@ -240,6 +240,9 @@ local function CreateStage(stage)
 		box.opts.height = height
 		box:Apply()
 	end
+	-- The name field rewraps its description after the frame's size change,
+	-- so its height can settle after FitBox read it.
+	nameBox:GetFrame():HookScript("OnSizeChanged", function() handle:FitBox() end)
 	AddButton(actions, "Import", "Import the string in the box. Nothing changes when it is damaged or not a"
 		.. " UnitFrames string; unknown settings are skipped.", function() handle:Import() end)
 		:SetEnabled(Profiles:IsSupported())
