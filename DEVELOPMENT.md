@@ -717,9 +717,11 @@ no addon update is needed to read reports already written to disk.
 
 `perf/baseline/` holds the numbers from before unit-frames draws its chrome
 with FramesUI. `performance-probe.txt` is the offline probe output.
-`UnitFrames.lua` holds the in-game reports from a 40-raid ClickGrid preview:
-`/uf perf suite baseline`, then `/uf perf suite save`, and
-`/uf perf measure units|clickgrid|auras|create`. It keeps only
+`UnitFrames.lua` holds the in-game reports of `/uf perf raid40`. The command
+opens the Workbench's ClickGrid preview with 40 static members and runs the
+baseline suite. It saves the suite as the comparison baseline, then measures
+units, clickgrid, preview, auras and create once each. When it completes, it
+reloads the UI to write SavedVariables. The file keeps only
 `UnitFramesDB.global`'s perf entries, so `read-perf.lua` reads it as is.
 
 Each migration change stays within this table. FramesUI rows are specs in
@@ -741,7 +743,7 @@ the client.
 | `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
 
 To compare a change, run the probe and diff it with the baseline. Then repeat
-the in-game run on the same character and preview, `/reload`, and read both
+`/uf perf raid40` on the same character, and read both
 reports. Counters such as `glowLayoutWrite`, `auraDispelRegister`,
 `auraButtonStyle`, `unitLayout`, `rowLayoutWrite` and `decorationReflow` must
 not rise:
