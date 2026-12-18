@@ -710,6 +710,45 @@ report timestamps to distinguish the latest in-memory measurements from the
 last disk flush. This reader works with the existing P0 saved-report format;
 no addon update is needed to read reports already written to disk.
 
+### FramesUI migration baseline and budgets
+
+`perf/baseline/` holds the numbers from before unit-frames draws its chrome
+with FramesUI. `performance-probe.txt` is the offline probe output.
+`UnitFrames.lua` holds the in-game reports from a 40-raid ClickGrid preview:
+`/uf perf suite baseline`, then `/uf perf suite save`, and
+`/uf perf measure units|clickgrid|auras|create`. It keeps only
+`UnitFramesDB.global`'s perf entries, so `read-perf.lua` reads it as is.
+
+Each migration change stays within this table. FramesUI rows are specs in
+frames-ui-lib from its budget release on; unit-frames rows are checked in
+the client.
+
+| Operation | Budget | Before |
+|---|---|---|
+| Textures, unit frame without glow | at most 10 | about 11 |
+| Textures, unit frame with threat glow | at most 18 | about 11 |
+| Border textures, aura icon | 4 (8 above two cells) | up to 18 |
+| Frames FramesUI creates per unit frame or icon | 0 | n/a |
+| Unit-frame Box create | at most 70 calls | 83 |
+| `Box:Apply`, nothing changed | 0 calls, 0 B with metrics | about 143 calls, 12-15 KB |
+| `SetGlowColor`, border colour | 8 `SetVertexColor`, 0 B | n/a |
+| Glow or hover toggle | 0 layout writes | 0 for glow |
+| Dispel registrations per icon | only when the texture set changes | after every apply |
+| 40-raid refresh, same settings | 0 FramesUI calls | not measured |
+| `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
+
+To compare a change, run the probe and diff it with the baseline. Then repeat
+the in-game run on the same character and preview, `/reload`, and read both
+reports. Counters such as `glowLayoutWrite`, `auraDispelRegister`,
+`auraButtonStyle`, `unitLayout`, `rowLayoutWrite` and `decorationReflow` must
+not rise:
+
+```sh
+luajit scripts/performance-probe.lua | diff perf/baseline/performance-probe.txt -
+luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
+luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
+```
+
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;
 arbitrary caller specs retain independent dynamic schemas. Derive a definition
