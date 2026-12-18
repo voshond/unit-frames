@@ -34,7 +34,15 @@ The pins live in the script; change them only for an intentional dependency
 update. FramesUI (Workbench, ClickGrid, Getting started) comes from
 `scripts/fetch-framesui.sh`, frames-ui-lib's shared fetch script, at the
 commit `.framesui-version` pins; `bash scripts/fetch-framesui.sh --check`
-fails when a copy differs from the pin (CI and `scripts/release.sh` run it). Setup requires curl, tar and sha256sum in addition to Bash.
+fails when a copy differs from the pin (CI, `scripts/release.sh` and every
+`luajit tests/run.lua` run it). Setup requires curl, tar and sha256sum in addition to Bash.
+
+After a pin change, or when a test run stops at the FramesUI check, refresh
+the copies. The script replaces only the stale ones:
+
+```sh
+bash scripts/fetch-framesui.sh
+```
 
 For an intentional library update, review and run:
 
