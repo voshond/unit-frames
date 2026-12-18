@@ -317,12 +317,13 @@ describe("Profiles Workbench entry #profiles", function()
 	end)
 
 	it("gives the string box the free height", function()
-		local frame = handle.frame
-		frame:SetSize(600, 500)
-		handle:FitBox()
+		-- The page fills the stage by anchors, so the window sets its size.
+		local window = workbench.window:GetFrame()
+		window:SetSize(1240, 700)
+		Helpers.Mock.Advance(0.1)
 		local small = handle.box.control:GetHeight()
-		frame:SetSize(600, 700)
-		handle:FitBox()
+		window:SetSize(1240, 900)
+		Helpers.Mock.Advance(0.1)
 		assert.equals(small + 200, handle.box.control:GetHeight())
 	end)
 end)
