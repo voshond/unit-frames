@@ -62,9 +62,11 @@ function Perf:Snapshot()
 	return snapshot
 end
 
--- Separates consecutive reports in the chat frame.
+-- Separates consecutive reports in the chat frame, and starts the report's
+-- text copy (PerfText.lua).
 local DIVIDER = string.rep("=", 12)
 function Perf:Divider(title)
+	self:StartText(title)
 	ns:Print(string.format("|cff808080%s|r %s |cff808080%s|r", DIVIDER, title, DIVIDER))
 end
 

@@ -26,6 +26,8 @@ end }
 for _, name in ipairs({ "Perf", "PerfPhases", "PerfSuiteReport" }) do
 	assert(loadfile("UnitFrames/Core/" .. name .. ".lua"))("UnitFrames", ns)
 end
+-- Reading writes no text copy of the report (PerfText.lua).
+function ns.Perf.StartText() end
 
 local function Measurement(title, report)
 	ns.Perf:Divider(title)

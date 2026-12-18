@@ -691,7 +691,10 @@ when unprepared. Wait for the final combined-capture status, then `/reload`
 and tell the agent the reports are saved. Startup, creation probes and
 settings-edit probes remain explicitly separate operations.
 
-Chat copy/paste is optional. After measuring, `/reload` or log out to flush
+Every report is also kept as plain text: `UnitFramesDB.global.perfText[title]`
+holds the client build, addon version, time and one line per chat line, and a
+read-only box shows the reports of that frame. Its Copy button selects the
+text for Ctrl+C. After measuring, `/reload` or log out to flush
 SavedVariables, then read the saved diagnostics from the repository root:
 
 ```sh

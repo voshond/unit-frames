@@ -72,6 +72,39 @@ describe("Opt-in performance diagnostics", function()
 		end
 	end)
 
+	it("keeps each report as plain text in SavedVariables and shows it in a read-only box to copy", function()
+		-- The addon's own Print, which feeds the text copy.
+		UF = Helpers.LoadAddon(true, true)
+		Mock.profilerEnabled = true
+		UF.Perf:Measure("units")
+		local text = UF.Config.db.global.perfText["measure units"]
+		assert.equals("measure units", text.title)
+		assert.equals("string", type(text.build))
+		assert.equals("number", type(text.time))
+		assert.equals("============ measure units ============", text.lines[1])
+		assert.is_not_nil(text.lines[2]:find("^active measure units: [%d.]+ ms"))
+		for _, line in ipairs(text.lines) do assert.is_nil(line:find("|c", 1, true), line) end
+		assert.is_nil(UF.Perf.textFrame)
+		Mock.RunTimers()
+		local frame = UF.Perf.textFrame
+		assert.is_true(frame:IsShown())
+		local shown = frame.Edit:GetText()
+		assert.is_not_nil(shown:find("measure units\nclient ", 1, true))
+		assert.is_not_nil(shown:find(text.lines[2], 1, true))
+		frame.Edit:SetText("typed")
+		frame.Edit:GetScript("OnTextChanged")(frame.Edit, true)
+		assert.equals(shown, frame.Edit:GetText())
+		-- The mock models no focus or selection; check them in the client.
+		assert.has_no_error(function() frame.Copy:GetScript("OnClick")(frame.Copy) end)
+		UF.Perf:Measure("units")
+		UF.Perf:Report(UF.Perf:Snapshot())
+		Mock.RunTimers()
+		shown = frame.Edit:GetText()
+		assert.is_not_nil(shown:find("measure units\n", 1, true))
+		assert.is_not_nil(shown:find("\n\nsnapshot\n", 1, true))
+		assert.equals(frame, UF.Perf.textFrame)
+	end)
+
 	it("separates every performance command including acknowledgements, help and rejected requests", function()
 		for _, command in ipairs({ "", "help", "watch invalid", "watch 0", "watch 1", "cancel", "combat", "startup",
 			"suite baseline", "suite report", "suite saved", "suite save", "suite", "measure", "measure units", "edit", "edit titles" }) do
