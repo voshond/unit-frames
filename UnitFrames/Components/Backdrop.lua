@@ -183,9 +183,10 @@ end
 -- one immutable table. Live tables are held by the frames that use them.
 local infos = setmetatable({}, { __mode = "v" })
 local function Info(cfg)
-	local raid = cfg.border == "Blizzard Raid"
+	local border = ns.UI:BorderKey(cfg.border)
+	local raid = border == "Blizzard Raid"
 	local bgFile = Path("background", cfg.background)
-	local edgeFile = not raid and Path("border", cfg.border) or nil
+	local edgeFile = not raid and Path("border", border) or nil
 	if not (bgFile or edgeFile or raid) then
 		return nil
 	end

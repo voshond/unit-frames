@@ -31,14 +31,15 @@ revisions, LibSharedMedia revision 176 (minor 12000002) and LibDBIcon
 revision 168 (minor 57). It refuses to replace existing library folders.
 LibSharedMedia and LibDBIcon files are verified with SHA-256 checksums.
 The pins live in the script; change them only for an intentional dependency
-update. FramesUI (Workbench, ClickGrid, Getting started) comes from
-`scripts/fetch-framesui.sh`, frames-ui-lib's shared fetch script, at the
-commit `.framesui-version` pins; `bash scripts/fetch-framesui.sh --check`
-fails when a copy differs from the pin (CI, `scripts/release.sh` and every
+update. FramesUI comes from `scripts/fetch-framesui.sh`, frames-ui-lib's
+shared fetch script, at the commit `.framesui-version` pins. The core embeds
+the only copy, in `UnitFrames/Libs/FramesUI`; the Workbench, ClickGrid and
+Getting started use it. `bash scripts/fetch-framesui.sh --check`
+fails when the copy differs from the pin (CI, `scripts/release.sh` and every
 `luajit tests/run.lua` run it). Setup requires curl, tar and sha256sum in addition to Bash.
 
 After a pin change, or when a test run stops at the FramesUI check, refresh
-the copies. The script replaces only the stale ones:
+the copy. The script replaces it only when it is stale:
 
 ```sh
 bash scripts/fetch-framesui.sh

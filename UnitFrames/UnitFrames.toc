@@ -9,6 +9,7 @@
 ## OptionalDeps: Clique, UnitFrames_Media, Titan
 
 Libs\LibStub\LibStub.lua
+Libs\FramesUI\lib.xml
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\AceDB-3.0\AceDB-3.0.lua
 Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
@@ -39,6 +40,7 @@ Core\PerfSuiteReport.lua
 Core\PerfSuite.lua
 Core\PerfEdits.lua
 Core\Profiles.lua
+Core\UI.lua
 
 Tracking\BuffCatalog.lua
 Tracking\BuffSpells.lua
