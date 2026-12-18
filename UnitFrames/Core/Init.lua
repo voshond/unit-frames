@@ -42,6 +42,7 @@ end
 
 function ns:Print(...)
 	print("|cff4fa3ffUnitFrames|r:", ...)
+	if self.Perf and self.Perf.text then self.Perf:AddLine(...) end
 end
 
 local loader = CreateFrame("Frame")

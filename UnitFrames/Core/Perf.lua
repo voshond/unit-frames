@@ -62,9 +62,11 @@ function Perf:Snapshot()
 	return snapshot
 end
 
--- Separates consecutive reports in the chat frame.
+-- Separates consecutive reports in the chat frame, and starts the report's
+-- text copy (PerfText.lua).
 local DIVIDER = string.rep("=", 12)
 function Perf:Divider(title)
+	self:StartText(title)
 	ns:Print(string.format("|cff808080%s|r %s |cff808080%s|r", DIVIDER, title, DIVIDER))
 end
 
@@ -315,6 +317,7 @@ function Perf:Command(arguments)
 	elseif command == "combat" then self:Combat()
 	elseif command == "suite" then self:SuiteCommand(value)
 	elseif command == "capture" then self:StartSuite(true)
+	elseif command == "raid40" then self:Raid40()
 	elseif not command then self:Report(self:Snapshot())
 	else
 		self:Divider("performance help")
@@ -329,5 +332,6 @@ function Perf:Command(arguments)
 		ns:Print("/uf perf suite report - show the last saved suite report")
 		ns:Print("/uf perf suite save | saved - preserve or show a comparison baseline")
 		ns:Print("/uf perf capture - run the baseline, detailed refresh reports and ClickGrid edit probes together")
+		ns:Print("/uf perf raid40 - the migration baseline: a 40-member preview, the saved suite and detailed reports")
 	end
 end

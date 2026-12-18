@@ -37,7 +37,7 @@ describe("Combined performance capture", function()
 		local report = UF.Perf.suite.report
 		assert.is_true(report.capture)
 		Tick(24)
-		assert.is_true(UF.Perf.suite.details)
+		assert.same({ "schema", "units" }, UF.Perf.suite.details)
 		assert.equals(24, calls)
 		assert.is_nil(UF.Config.db.global.perfMeasurements)
 		Tick(1, 20)
@@ -73,6 +73,30 @@ describe("Combined performance capture", function()
 		assert.equals(10, report.operations[3].counters.clickgridRefresh)
 		assert.equals(1, UF.Config.db.global.perfMeasurements["measure clickgrid"].counters.clickgridRefresh)
 		assert.same({}, report.skipped)
+	end)
+
+	it("runs the raid 40 baseline in one command: preview, saved suite and detailed reports", function()
+		local cg, wb
+		UF, cg, wb = Helpers.LoadClickGrid(true)
+		Prepare()
+		cg.Refresh = function() UF.Perf:Count("clickgridRefresh") end
+		UF.Perf:Command("raid40")
+		assert.equals("clickgrid.panel", wb.entry.id)
+		assert.equals(40, wb.dataTarget.get("count"))
+		assert.equals("static", wb.dataTarget.get("source"))
+		local report = UF.Perf.suite.report
+		assert.is_true(report.raid40)
+		Tick(36)
+		assert.same({ "units", "clickgrid", "preview", "auras", "create" }, UF.Perf.suite.details)
+		Tick(5)
+		assert.equals("completed", report.status)
+		local global = UF.Config.db.global
+		for _, name in ipairs({ "units", "clickgrid", "preview", "auras", "create" }) do
+			assert.is_not_nil(global.perfMeasurements["measure " .. name], name)
+			assert.is_not_nil(global.perfText["measure " .. name], name)
+		end
+		assert.same(report.timestamp, global.perfSuiteBaselineReport.timestamp)
+		assert.equals("completed", global.perfSuiteBaselineReport.status)
 	end)
 
 	it("runs every ClickGrid edit probe after the detailed reports and restores each edit", function()

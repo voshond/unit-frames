@@ -52,4 +52,65 @@ describe("Generated glow artwork #glow", function()
 			if radius > 0 then assert.is_true(Alpha(30, 30) < Alpha(30, mid), file) end
 		end
 	end)
+
+	-- Slice margins of Glow.THREAT_SHAPES; each draws 12 texels past the frame.
+	local THREAT = {
+		ThreatSharp = { radius = 0, margin = 18 },
+		ThreatSoft = { radius = 4, margin = 18 },
+		ThreatRound = { radius = 9, margin = 24 },
+	}
+	-- The largest step between neighbours along a row before the corner's
+	-- diagonal. The arc there turns less than 45 degrees from the edge, so a
+	-- continuous falloff stays under it; the old baked art stepped by 35 and 48.
+	local MAX_STEP = 22
+
+	it("matches the generator for threat glows: a 12 texel quadratic falloff, brightest under the border", function()
+		for file, shape in pairs(THREAT) do
+			local output = os.tmpname()
+			local chunk = assert(loadfile("scripts/generate-glow.lua"))
+			setfenv(chunk, setmetatable({ arg = { output, "threat", tostring(shape.radius) }, print = function() end },
+				{ __index = _G }))
+			chunk()
+			local generated, committed = Read(output), Read("UnitFrames/Media/" .. file .. ".tga")
+			os.remove(output)
+			assert.equals(generated, committed, "regenerate with luajit scripts/generate-glow.lua UnitFrames/Media/"
+				.. file .. ".tga threat " .. shape.radius)
+			assert.equals(64, committed:byte(13) + committed:byte(14) * 256, file)
+			local function Alpha(x, y) return committed:byte(18 + (y * 64 + x) * 4 + 4) end
+			-- Texels 0 to 11 lie outside the frame, 12 and 13 under its border.
+			assert.equals(179, Alpha(32, 13), file)
+			assert.equals(0, Alpha(32, 14), file)
+			assert.equals(0, Alpha(32, 1), file)
+			assert.is_true(Alpha(32, 2) > 0, file)
+			for y = 2, 12 do assert.is_true(Alpha(32, y) < Alpha(32, y + 1), file) end
+			assert.equals(0, Alpha(shape.margin, shape.margin), file)
+		end
+	end)
+
+	it("runs the threat glow's edges into its corners without a step", function()
+		for file, shape in pairs(THREAT) do
+			local committed = Read("UnitFrames/Media/" .. file .. ".tga")
+			local function Alpha(x, y) return committed:byte(18 + (y * 64 + x) * 4 + 4) end
+			for y = 0, 63 do
+				for x = 0, 63 do
+					local alpha = Alpha(x, y)
+					assert.equals(alpha, Alpha(63 - x, y), file)
+					assert.equals(alpha, Alpha(x, 63 - y), file)
+					assert.equals(alpha, Alpha(y, x), file)
+				end
+			end
+			for y = 0, 13 do
+				-- The stretched edge slice is uniform from the margin on.
+				for x = shape.margin, 63 - shape.margin do
+					assert.equals(Alpha(32, y), Alpha(x, y), file .. " row " .. y)
+				end
+				-- Towards the corner each row dims gradually, never by a step.
+				for x = y, shape.margin - 1 do
+					local step = Alpha(x + 1, y) - Alpha(x, y)
+					assert.is_true(step >= 0 and step <= MAX_STEP,
+						string.format("%s row %d: %d to %d at texel %d", file, y, Alpha(x, y), Alpha(x + 1, y), x))
+				end
+			end
+		end
+	end)
 end)

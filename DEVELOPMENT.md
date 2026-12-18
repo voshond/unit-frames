@@ -34,7 +34,15 @@ The pins live in the script; change them only for an intentional dependency
 update. FramesUI (Workbench, ClickGrid, Getting started) comes from
 `scripts/fetch-framesui.sh`, frames-ui-lib's shared fetch script, at the
 commit `.framesui-version` pins; `bash scripts/fetch-framesui.sh --check`
-fails when a copy differs from the pin (CI and `scripts/release.sh` run it). Setup requires curl, tar and sha256sum in addition to Bash.
+fails when a copy differs from the pin (CI, `scripts/release.sh` and every
+`luajit tests/run.lua` run it). Setup requires curl, tar and sha256sum in addition to Bash.
+
+After a pin change, or when a test run stops at the FramesUI check, refresh
+the copies. The script replaces only the stale ones:
+
+```sh
+bash scripts/fetch-framesui.sh
+```
 
 For an intentional library update, review and run:
 
@@ -683,7 +691,10 @@ when unprepared. Wait for the final combined-capture status, then `/reload`
 and tell the agent the reports are saved. Startup, creation probes and
 settings-edit probes remain explicitly separate operations.
 
-Chat copy/paste is optional. After measuring, `/reload` or log out to flush
+Every report is also kept as plain text: `UnitFramesDB.global.perfText[title]`
+holds the client build, addon version, time and one line per chat line, and a
+read-only box shows the reports of that frame. Its Copy button selects the
+text for Ctrl+C. After measuring, `/reload` or log out to flush
 SavedVariables, then read the saved diagnostics from the repository root:
 
 ```sh
@@ -701,6 +712,47 @@ empty environment; use the client-generated text SavedVariables file. Check
 report timestamps to distinguish the latest in-memory measurements from the
 last disk flush. This reader works with the existing P0 saved-report format;
 no addon update is needed to read reports already written to disk.
+
+### FramesUI migration baseline and budgets
+
+`perf/baseline/` holds the numbers from before unit-frames draws its chrome
+with FramesUI. `performance-probe.txt` is the offline probe output.
+`UnitFrames.lua` holds the in-game reports of `/uf perf raid40`. The command
+opens the Workbench's ClickGrid preview with 40 static members and runs the
+baseline suite. It saves the suite as the comparison baseline, then measures
+units, clickgrid, preview, auras and create once each. When it completes, it
+shows a Reload button in the report box; the client reloads only on a click. The file keeps only
+`UnitFramesDB.global`'s perf entries, so `read-perf.lua` reads it as is.
+
+Each migration change stays within this table. FramesUI rows are specs in
+frames-ui-lib from its budget release on; unit-frames rows are checked in
+the client.
+
+| Operation | Budget | Before |
+|---|---|---|
+| Textures, unit frame without glow | at most 10 | about 11 |
+| Textures, unit frame with threat glow | at most 18 | about 11 |
+| Border textures, aura icon | 4 (8 above two cells) | up to 18 |
+| Frames FramesUI creates per unit frame or icon | 0 | n/a |
+| Unit-frame Box create | at most 70 calls | 83 |
+| `Box:Apply`, nothing changed | 0 calls, 0 B with metrics | about 143 calls, 12-15 KB |
+| `SetGlowColor`, border colour | 8 `SetVertexColor`, 0 B | n/a |
+| Glow or hover toggle | 0 layout writes | 0 for glow |
+| Dispel registrations per icon | only when the texture set changes | after every apply |
+| 40-raid refresh, same settings | 0 FramesUI calls | not measured |
+| `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
+
+To compare a change, run the probe and diff it with the baseline. Then repeat
+`/uf perf raid40` on the same character, and read both
+reports. Counters such as `glowLayoutWrite`, `auraDispelRegister`,
+`auraButtonStyle`, `unitLayout`, `rowLayoutWrite` and `decorationReflow` must
+not rise:
+
+```sh
+luajit scripts/performance-probe.lua | diff perf/baseline/performance-probe.txt -
+luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
+luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
+```
 
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;

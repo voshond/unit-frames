@@ -1,6 +1,9 @@
 -- Deterministic offline census/counters, not a WoW CPU or native memory test.
 -- Run from the repository root: luajit scripts/performance-probe.lua
 -- For comparisons run this same file from the baseline checkout as well.
+-- The mock routes the global print to chat; keep the real one for the report.
+local print = print
+dofile("tests/wut.lua")
 package.path = "tests/?.lua;" .. package.path
 local Helpers = require("helpers")
 local Mock = Helpers.Mock

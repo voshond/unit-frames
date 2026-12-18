@@ -1,0 +1,31 @@
+ClickGrid compositions=135 components=3420 unique schema tables=5891
+mock objects Alpha=156
+mock objects AnimationGroup=155
+mock objects AuraContainer=327
+mock objects Button=2488
+mock objects CheckButton=1
+mock objects ColorPickerFrame=1
+mock objects Cooldown=2229
+mock objects EditBox=1
+mock objects FRAME=10
+mock objects FlipBook=1
+mock objects Font=438
+mock objects FontString=6251
+mock objects Frame=16334
+mock objects GameTooltip=3
+mock objects MaskTexture=1
+mock objects Minimap=1
+mock objects ModelScene=1
+mock objects PlayerModel=6
+mock objects RadialProgress=3
+mock objects Rotation=3
+mock objects Scale=1
+mock objects ScrollingMessageFrame=1
+mock objects SecondsFormatter=1
+mock objects StatusBar=1890
+mock objects Texture=36926
+mock objects Translation=2
+100 unchanged death updates: reflows=0
+60 ready-check hold ticks: paints=0 reflows=0
+inactive-layout style edit: member applies=0
+40 member/target pairs, 10 warmed ticks: SAMPLE copies=0
