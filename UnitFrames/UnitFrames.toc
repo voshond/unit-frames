@@ -67,6 +67,7 @@ Components\CastbarFrame.lua
 Components\Portrait.lua
 Components\Glow.lua
 Components\AuraIcon.lua
+Components\AuraDispelSpike.lua
 Components\Auras.lua
 Components\AuraBar.lua
 Components\StackIcon.lua

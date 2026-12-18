@@ -318,6 +318,7 @@ function Perf:Command(arguments)
 	elseif command == "suite" then self:SuiteCommand(value)
 	elseif command == "capture" then self:StartSuite(true)
 	elseif command == "raid40" then self:Raid40()
+	elseif command == "dispel" then ns.DispelSpike:Command(value)
 	elseif not command then self:Report(self:Snapshot())
 	else
 		self:Divider("performance help")
@@ -333,5 +334,6 @@ function Perf:Command(arguments)
 		ns:Print("/uf perf suite save | saved - preserve or show a comparison baseline")
 		ns:Print("/uf perf capture - run the baseline, detailed refresh reports and ClickGrid edit probes together")
 		ns:Print("/uf perf raid40 - the migration baseline: a 40-member preview, the saved suite and detailed reports")
+		ns:Print("/uf perf dispel - the FUM-27 dispel tint spike on FramesUI rail pieces")
 	end
 end
