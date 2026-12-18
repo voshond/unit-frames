@@ -1,5 +1,5 @@
 {
-  "build": "1.60.1.71427",
+  "build": "1.60.1.71542",
   "interface": 16001,
   "tables": {
     "SkillLineAbility": [
@@ -1100,7 +1100,7 @@
         "Effect": "6",
         "EffectAura": "69",
         "EffectAuraPeriod": "0",
-        "EffectBasePointsF": "162",
+        "EffectBasePointsF": "211",
         "EffectBonusCoefficient": "0",
         "EffectMiscValue_0": "4",
         "EffectPointsPerResource": "0",
@@ -1695,11 +1695,11 @@
         "Effect": "6",
         "EffectAura": "69",
         "EffectAuraPeriod": "0",
-        "EffectBasePointsF": "44",
+        "EffectBasePointsF": "57",
         "EffectBonusCoefficient": "0.10000000149",
         "EffectMiscValue_0": "127",
         "EffectPointsPerResource": "0",
-        "EffectRealPointsPerLevel": "0.80000001192",
+        "EffectRealPointsPerLevel": "1",
         "EffectTriggerSpell": "0",
         "ID": "687563",
         "ImplicitTarget_0": "57",
@@ -2359,7 +2359,7 @@
         "EffectAura": "8",
         "EffectAuraPeriod": "3000",
         "EffectBasePointsF": "89",
-        "EffectBonusCoefficient": "0.10000000149",
+        "EffectBonusCoefficient": "0.20000000298",
         "EffectMiscValue_0": "0",
         "EffectPointsPerResource": "0",
         "EffectRealPointsPerLevel": "0",
@@ -2375,7 +2375,7 @@
         "Effect": "6",
         "EffectAura": "4",
         "EffectAuraPeriod": "0",
-        "EffectBasePointsF": "25",
+        "EffectBasePointsF": "50",
         "EffectBonusCoefficient": "0",
         "EffectMiscValue_0": "0",
         "EffectPointsPerResource": "0",
@@ -3065,6 +3065,40 @@
         "ImplicitTarget_0": "28",
         "ImplicitTarget_1": "0",
         "SpellID": "1334727"
+      },
+      {
+        "BonusCoefficientFromAP": "0",
+        "DifficultyID": "0",
+        "Effect": "6",
+        "EffectAura": "136",
+        "EffectAuraPeriod": "0",
+        "EffectBasePointsF": "20",
+        "EffectBonusCoefficient": "1",
+        "EffectMiscValue_0": "126",
+        "EffectPointsPerResource": "0",
+        "EffectRealPointsPerLevel": "0",
+        "EffectTriggerSpell": "0",
+        "ID": "1379273",
+        "ImplicitTarget_0": "1",
+        "ImplicitTarget_1": "0",
+        "SpellID": "10060"
+      },
+      {
+        "BonusCoefficientFromAP": "0",
+        "DifficultyID": "0",
+        "Effect": "6",
+        "EffectAura": "79",
+        "EffectAuraPeriod": "0",
+        "EffectBasePointsF": "20",
+        "EffectBonusCoefficient": "1",
+        "EffectMiscValue_0": "126",
+        "EffectPointsPerResource": "0",
+        "EffectRealPointsPerLevel": "0",
+        "EffectTriggerSpell": "0",
+        "ID": "1379274",
+        "ImplicitTarget_0": "1",
+        "ImplicitTarget_1": "0",
+        "SpellID": "10060"
       }
     ],
     "SpellInterrupts": [
@@ -4774,5 +4808,5 @@
       }
     ]
   },
-  "uiCommit": "28a0b3411eda620d36866662e04400b8d27cdd2f"
+  "uiCommit": "d3c9f5a2632e742b0314bd01ac547abf30d4b8f5"
 }
