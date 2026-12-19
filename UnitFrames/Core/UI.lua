@@ -9,7 +9,7 @@ The core then prints one chat line, logs the winning copy's folder and draws
 the legacy border in place of the "FramesUI" style. It writes no setting, so
 the profile is intact once the right copy wins again.
 ]]
-local UI = { REQUIRED_MINOR = 35, BORDER = "FramesUI", LEGACY_BORDER = "Blizzard Tooltip" }
+local UI = { REQUIRED_MINOR = 35, BORDER = "FramesUI", LEGACY_BORDER = ns.Config.LEGACY_BORDER.borderTexture }
 ns.UI = UI
 
 -- Library methods the core calls.
