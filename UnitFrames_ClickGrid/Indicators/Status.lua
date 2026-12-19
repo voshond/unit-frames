@@ -125,7 +125,8 @@ end
 The holder's compact border glow for the cell's size, made on first use. Its
 pieces are handed to us (tint = false): the lines stay hidden, the glow
 pieces take the engine's dispel tint or our colour. Returns the border and
-whether it replaced another one.
+the one it replaced, whose glow pieces the caller hides (after removing
+them from the engine: it owns the shown state of registered pieces).
 ]]
 local function CompactGlow(holder, status, opacity)
 	local uf = status.unitFrame
@@ -141,9 +142,6 @@ local function CompactGlow(holder, status, opacity)
 		})
 		holder.compactKey = key
 		for _, line in ipairs((holder.compact:GetTextures())) do line:Hide() end
-		if previous then
-			for _, piece in ipairs(select(2, previous:GetTextures())) do piece:Hide() end
-		end
 	end
 	for _, piece in ipairs(select(2, holder.compact:GetTextures())) do piece:SetAlpha(opacity) end
 	return holder.compact, previous ~= nil and previous ~= holder.compact and previous or nil
@@ -383,7 +381,10 @@ local function RestyleDispel(status)
 	local compact, previous = CompactGlow(holder, status, cfg.opacity)
 	if compact ~= registered then
 		if previous then
-			for _, piece in ipairs(select(2, previous:GetTextures())) do slot:RemoveDispelTypeTexture(piece) end
+			for _, piece in ipairs(select(2, previous:GetTextures())) do
+				slot:RemoveDispelTypeTexture(piece)
+				piece:Hide()
+			end
 		end
 		RegisterDispel(slot, select(2, compact:GetTextures()))
 	end
@@ -599,7 +600,9 @@ function Status:ApplyDispelSample()
 		local compact, previous = CompactGlow(self.sampleHolder, self, cfg.opacity)
 		if previous then
 			-- The new pieces take the colour the old ones showed.
-			local r, g, b, a = select(2, previous:GetTextures())[1]:GetVertexColor()
+			local old = select(2, previous:GetTextures())
+			local r, g, b, a = old[1]:GetVertexColor()
+			for _, piece in ipairs(old) do piece:Hide() end
 			for _, piece in ipairs(select(2, compact:GetTextures())) do piece:SetVertexColor(r, g, b, a) end
 		end
 		SyncUnder(self.sampleHolder)

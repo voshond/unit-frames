@@ -409,6 +409,16 @@ describe("ClickGrid status indicators", function()
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.equals(0.4, glows[1]:GetAlpha())
+		-- A new cell size swaps the registered pieces: the old ones leave the engine first.
+		CG.Config:SetStyle("member", "health.height", 14)
+		assert.is_true(holder.compact:GetTextures() ~= lines)
+		for _, piece in ipairs(glows) do
+			assert.is_nil(slot.__state.dispelTextures[piece])
+			assert.is_false(piece:IsShown())
+		end
+		for _, piece in ipairs(select(2, holder.compact:GetTextures())) do
+			assert.is_not_nil(slot.__state.dispelTextures[piece])
+		end
 
 		-- Back to a LibSharedMedia style: the legacy glows return.
 		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
