@@ -27,6 +27,8 @@ function Perf:FinishSuite(status, reason)
 	if report.raid40 and status == "completed" then
 		ns:Print("saved as the comparison baseline; click Reload in the report box to write SavedVariables")
 	end
+	-- The in-game check (/uf check) goes on from here.
+	if self.onSuiteFinished then self.onSuiteFinished(report) end
 end
 
 function Perf:TickSuite(elapsed)

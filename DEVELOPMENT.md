@@ -742,6 +742,23 @@ the client.
 | 40-raid refresh, same settings | 0 FramesUI calls | not measured |
 | `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
 
+#### In-game check (`/uf check`)
+
+`/uf check` walks the plan's client checks in one window and keeps its place
+across reloads (`UnitFramesDB.global.inGameCheck`). It arms the startup
+measurement (the Reload click measures it), takes the `/uf perf` snapshot,
+and runs `/uf perf raid40` twice. The first run uses the aura icon border on
+Blizzard Tooltip and the second on FramesUI; the theme's aura border then goes
+back. After each measured step it copies the new perf reports and the suite
+report into `inGameCheck.runs[step]`, since the second raid40 writes the same
+titles. The by-eye checks take OK, Problem (with a note) or Skip, also in
+combat. At the end the answers go to `perfText["in-game check"]` and the
+report box. `/uf check reset` starts again. Read the results with:
+
+```sh
+luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' check
+```
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border

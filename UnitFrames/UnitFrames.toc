@@ -38,6 +38,7 @@ Core\PerfText.lua
 Core\PerfPhases.lua
 Core\PerfSuiteReport.lua
 Core\PerfSuite.lua
+Core\InGameCheck.lua
 Core\PerfEdits.lua
 Core\Profiles.lua
 Core\UI.lua
