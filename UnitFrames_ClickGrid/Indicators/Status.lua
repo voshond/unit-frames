@@ -91,10 +91,104 @@ end
 
 UF.oUF:AddElement("UFCG_DeathIndicator", UpdateDeath, EnableDeath, DisableDeath)
 
--- The threat holder carries both presentations; the curve colours whichever is shown.
+--[[
+Cell glows in the FramesUI style: the member style's border key picks the
+art, also while the cell border is off. Glow objects are made in Apply (from
+CG:Refresh, out of combat) and only once a glow is switched on, so cells
+with their border and glows off make no FramesUI texture. The legacy style
+keeps UF.Glow.
+]]
+local Border = UF.Components.Border
+local RegisterDispel
+-- Glow corners on the Box: its glow follows the box's corners (UnitFrame).
+local BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
+
+local function FramesUIStyle(border)
+	return UF.UI.ready == true and UF.UI:BorderKey(border.border) == UF.UI.BORDER
+end
+
+-- A glow holder covering `under` one level below it, so the cell sits on top.
+local function UnderHolder(parent, under)
+	local holder = CreateFrame("Frame", nil, parent)
+	holder:SetAllPoints(under)
+	holder.under = under
+	return holder
+end
+
+local function SyncUnder(holder)
+	if not holder then return end
+	holder:SetFrameLevel(math.max(0, holder.under:GetFrameLevel() - 1))
+	holder:SetFixedFrameLevel(true)
+end
+
+--[[
+The holder's compact border glow for the cell's size, made on first use. Its
+pieces are handed to us (tint = false): the lines stay hidden, the glow
+pieces take the engine's dispel tint or our colour. Returns the border and
+whether it replaced another one.
+]]
+local function CompactGlow(holder, status, opacity)
+	local uf = status.unitFrame
+	local width, height = uf.layout.width, uf.layout.height
+	local cell = Border.Metrics(status.button, uf.resolved.border)
+	local key = width .. "x" .. height .. "@" .. cell
+	local previous = holder.compact
+	if not (previous and holder.compactKey == key) then
+		UF.Perf:Count("cellCompactGlow")
+		holder.compact = UF.UI.context:CompactBorder(holder, {
+			anchor = holder, width = width, height = height, borderSize = cell,
+			tint = false, layer = "ARTWORK", glow = true,
+		})
+		holder.compactKey = key
+		for _, line in ipairs((holder.compact:GetTextures())) do line:Hide() end
+		if previous then
+			for _, piece in ipairs(select(2, previous:GetTextures())) do piece:Hide() end
+		end
+	end
+	for _, piece in ipairs(select(2, holder.compact:GetTextures())) do piece:SetAlpha(opacity) end
+	return holder.compact, previous ~= nil and previous ~= holder.compact and previous or nil
+end
+
+-- The threat holder carries every presentation; the curve colours whichever is
+-- shown. The last colour stays for a Box glow placed again.
 local function ColorThreat(threat, r, g, b, a)
 	threat.Highlight:SetVertexColor(r, g, b, a)
-	UF.Glow.SetColor(threat.Glow, r, g, b, a)
+	if threat.boxShown then
+		local color = threat.color
+		color[1], color[2], color[3], color[4] = r, g, b, a
+		threat.box:SetGlowColor(r, g, b, a)
+	else
+		UF.Glow.SetColor(threat.Glow, r, g, b, a)
+	end
+end
+
+-- The FramesUI threat glow: a Box on the threat holder with no fill and a
+-- transparent line, its outer glow placed like the unit frames' threat glow.
+local function ApplyThreatBox(status, threat, cfg)
+	local uf = status.unitFrame
+	local width, height = uf.layout.width, uf.layout.height
+	local size, texel = Border.Metrics(status.button, uf.resolved.border)
+	local corners = BOX_CORNERS[cfg.corners]
+	local box = threat.box
+	if not box then
+		UF.Perf:Count("cellThreatBox")
+		box = UF.UI.context:Box(threat, {
+			fill = false, border = "transparent", shadow = false, instant = true, overlay = false,
+			corners = corners, metrics = { size = size, texel = texel, width = width, height = height },
+		})
+		threat.box, threat.boxSignature, threat.color = box, {}, { 1, 0, 0, 1 }
+	end
+	threat.boxShown = true
+	box:SetShown(true)
+	if not UF.UI.lib.Pieces.Changed(threat.boxSignature, size, texel, width, height, corners, cfg.size, cfg.opacity) then
+		return
+	end
+	box:SetMetrics(size, texel, width, height)
+	box:SetShape({ corners = corners })
+	box:SetGlowReach(UF.UI.context:GlowReach(cfg.size, texel, math.min(width, height)))
+	box:SetGlow(true, "accent", "outer", cfg.opacity)
+	local color = threat.color
+	box:SetGlowColor(color[1], color[2], color[3], color[4])
 end
 
 --[[
@@ -238,6 +332,16 @@ function Status:OnCreate(button, spec)
 	self.PrivateAuras = private
 end
 
+-- Native type colours on the slot's pieces; untyped debuffs leave them unlit.
+local DISPEL_TEXTURE = {
+	style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+	showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
+}
+
+function RegisterDispel(slot, textures)
+	for _, texture in ipairs(textures) do slot:AddDispelTypeTexture(texture, DISPEL_TEXTURE) end
+end
+
 -- Everything the locked slot button needs is set up once, here.
 function Status:InitDispelSlot(slot)
 	slot:EnableMouse(false)
@@ -247,13 +351,8 @@ function Status:InitDispelSlot(slot)
 	slot:SetPoint("CENTER", self.frame, "CENTER")
 	local glow = UF.Glow.Create(slot, self.button)
 	glow:Show()
-	for _, texture in ipairs(glow.textures) do
-		slot:AddDispelTypeTexture(texture, {
-			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
-			showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
-		})
-	end
-	self.dispelGlow = glow
+	RegisterDispel(slot, glow.textures)
+	self.dispelSlot, self.dispelGlow = slot, glow
 end
 
 function Status:SetDispelUnit(unit)
@@ -262,8 +361,34 @@ end
 
 -- The live glow descends from a native aura button, which denies addon access
 -- while aura data is secret: restyle it at the next combat end then.
+-- The FramesUI style registers the compact glow's pieces in place of the
+-- legacy glow's; a new cell size swaps the registered pieces.
 local function RestyleDispel(status)
-	UF.Glow.Apply(status.dispelGlow, status.resolved.dispelGlow)
+	local cfg, glow = status.resolved.dispelGlow, status.dispelGlow
+	local framesUI = FramesUIStyle(status.unitFrame.resolved.border)
+	glow:SetShown(not framesUI)
+	if not framesUI then
+		if status.dispelHolder then status.dispelHolder:Hide() end
+		UF.Glow.Apply(glow, cfg)
+		return
+	end
+	if not status.resolved.dispel then
+		if status.dispelHolder then status.dispelHolder:Hide() end
+		return
+	end
+	local slot = status.dispelSlot
+	if not status.dispelHolder then status.dispelHolder = UnderHolder(slot, status.button) end
+	local holder = status.dispelHolder
+	local registered = holder.compact
+	local compact, previous = CompactGlow(holder, status, cfg.opacity)
+	if compact ~= registered then
+		if previous then
+			for _, piece in ipairs(select(2, previous:GetTextures())) do slot:RemoveDispelTypeTexture(piece) end
+		end
+		RegisterDispel(slot, select(2, compact:GetTextures()))
+	end
+	SyncUnder(holder)
+	holder:Show()
 end
 
 function Status:RestyleDispel()
@@ -302,6 +427,7 @@ function Status:LayoutIcons()
 	-- with its restyle, which waits for combat to end).
 	UF.Glow.SyncLevel(self.ThreatIndicator.Glow)
 	if self.dispelSample then UF.Glow.SyncLevel(self.dispelSample) end
+	SyncUnder(self.sampleHolder)
 	for _, item in ipairs(PLACED) do
 		local key = item[1]
 		if key ~= "ready" then
@@ -335,10 +461,15 @@ local function Apply(self, cfg)
 		if not cfg[def[2]] then widget:Hide() end
 	end
 	local threat, glow = self.ThreatIndicator, cfg.threatStyle == "glow"
+	local boxed = glow and cfg.threat and FramesUIStyle(self.unitFrame.resolved.border)
 	threat.Highlight:SetShown(not glow)
-	threat.Glow:SetShown(glow)
-	if glow then
-		UF.Glow.Apply(threat.Glow, cfg.threatGlow)
+	threat.Glow:SetShown(glow and not boxed)
+	if boxed then
+		ApplyThreatBox(self, threat, cfg.threatGlow)
+	else
+		threat.boxShown = false
+		if threat.box then threat.box:SetShown(false) end
+		if glow then UF.Glow.Apply(threat.Glow, cfg.threatGlow) end
 	end
 	Bind("ThreatIndicator", cfg.threat and UF.Caps.curves and threat or nil)
 	if not cfg.threat then threat:Hide() end
@@ -350,7 +481,7 @@ local function Apply(self, cfg)
 	end
 	Bind("UFCG_DispelGlow", cfg.dispel and self.dispelContainer and self or nil)
 	if self.dispelSample then
-		UF.Glow.Apply(self.dispelSample, cfg.dispelGlow)
+		self:ApplyDispelSample()
 		if not cfg.dispel then self.dispelSample:Hide() end
 	end
 	local private = self.PrivateAuras
@@ -384,6 +515,10 @@ function Status:OnRelease()
 		self.dispelContainer:SetEnabled(false)
 		UF.AfterCombat:Cancel(self, "dispelRestyle")
 	end
+	if self.ThreatIndicator.box then
+		self.ThreatIndicator.box:Release()
+		self.ThreatIndicator.box, self.ThreatIndicator.boxShown = nil, false
+	end
 	local readyCheck = self.unitFrame:GetReadyCheck()
 	if readyCheck then readyCheck:Detach(self.readyCheckIcon) end
 	local stack = self.unitFrame:GetDecorations()
@@ -400,6 +535,7 @@ function Status:HideIndicators()
 	for _, def in ipairs(FIXED) do self[def[1]]:Hide() end
 	self.ThreatIndicator:Hide()
 	if self.dispelSample then self.dispelSample:Hide() end
+	if self.sampleHolder then self.sampleHolder:Hide() end
 	self.PrivateAuras:Hide()
 	self.unitFrame:GetDecorations():Reflow()
 end
@@ -442,10 +578,41 @@ function Status:ShowSample(index, ready, values)
 	if dispel then
 		if not self.dispelSample then
 			self.dispelSample = UF.Glow.Create(self.frame, self.button)
-			UF.Glow.Apply(self.dispelSample, cfg.dispelGlow)
+			self:ApplyDispelSample()
 		end
-		UF.Glow.SetColor(self.dispelSample, AuraUtil.GetAuraBorderColor(dispel.dispelName):GetRGBA())
+		local r, g, b, a = AuraUtil.GetAuraBorderColor(dispel.dispelName):GetRGBA()
+		UF.Glow.SetColor(self.dispelSample, r, g, b, a)
+		local compact = self.sampleHolder and self.sampleHolder.compact
+		if compact then
+			for _, piece in ipairs(select(2, compact:GetTextures())) do piece:SetVertexColor(r, g, b, a) end
+		end
 	end
-	if self.dispelSample then self.dispelSample:SetShown(dispel and true or false) end
+	self:ShowDispelSample(dispel and true or false)
 	self.unitFrame:GetDecorations():Reflow()
+end
+
+-- The preview's dispel glow in either style: plain samples, coloured by us.
+function Status:ApplyDispelSample()
+	local cfg = self.resolved.dispelGlow
+	if FramesUIStyle(self.unitFrame.resolved.border) then
+		self.sampleHolder = self.sampleHolder or UnderHolder(self.frame, self.button)
+		local compact, previous = CompactGlow(self.sampleHolder, self, cfg.opacity)
+		if previous then
+			-- The new pieces take the colour the old ones showed.
+			local r, g, b, a = select(2, previous:GetTextures())[1]:GetVertexColor()
+			for _, piece in ipairs(select(2, compact:GetTextures())) do piece:SetVertexColor(r, g, b, a) end
+		end
+		SyncUnder(self.sampleHolder)
+		self.sampleFramesUI = true
+	else
+		UF.Glow.Apply(self.dispelSample, cfg)
+		self.sampleFramesUI = false
+	end
+	self:ShowDispelSample(self.dispelSample:IsShown() or (self.sampleHolder and self.sampleHolder:IsShown()) or false)
+end
+
+function Status:ShowDispelSample(shown)
+	if not self.dispelSample then return end
+	self.dispelSample:SetShown(shown and not self.sampleFramesUI)
+	if self.sampleHolder then self.sampleHolder:SetShown(shown and self.sampleFramesUI or false) end
 end

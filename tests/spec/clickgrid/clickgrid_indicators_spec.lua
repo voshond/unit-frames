@@ -204,6 +204,7 @@ describe("ClickGrid status indicators", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local threat = status.ThreatIndicator
+		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
 		CG.Config:Set("indicators.threat", true)
 		assert.equals(threat, member.ThreatIndicator)
 		assert.is_true(threat.Highlight:IsShown())
@@ -295,6 +296,7 @@ describe("ClickGrid status indicators", function()
 		local container = status.dispelContainer
 		local slot = container.__state.slots.dispel.frames[1]
 		local glow = status.dispelGlow
+		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
 		assert.is_false(container:IsEnabled())
 		assert.is_nil(member.UFCG_DispelGlow)
 
@@ -343,6 +345,78 @@ describe("ClickGrid status indicators", function()
 		assert.is_false(container:IsEnabled())
 		assert.is_nil(member.UFCG_DispelGlow)
 		assert.equals("raid3", container:GetUnit(), "disabled, never cleared with a nil unit")
+	end)
+
+	it("draws cell glows with FramesUI in the FramesUI style and builds them on refresh only #glow", function()
+		local member = CG.headers.party:GetAttribute("child1").Member
+		local status = CG:GetGridButton(member).status
+		local threat, slot = status.ThreatIndicator, status.dispelSlot
+		local Border = UF.Components.Border
+		CG.Config:SetStyle("member", "border.border", UF.UI.BORDER)
+		CG.Config:SetStyle("member", "border.enabled", false)
+		-- Border and glows off: no FramesUI object and no backdrop on the cell.
+		assert.is_nil(Border.BoxOf(member.uf.border))
+		assert.is_nil(member.uf.border:GetBackdrop())
+		assert.is_nil(threat.box)
+		assert.is_nil(status.dispelHolder)
+
+		CG.Config:Set("indicators.threat", true)
+		CG.Config:Set("indicators.threatStyle", "glow")
+		local box = threat.box
+		assert.is_not_nil(box)
+		assert.is_false(threat.Glow:IsShown(), "the legacy glow stays hidden")
+		assert.is_true(box.glowShown)
+		assert.is_nil(box.fill)
+		-- Threat updates colour the glow raw, also with secret values, and build nothing.
+		member.__unit = "raid1"
+		local previous = UnitThreatSituation
+		UnitThreatSituation = function() return Mock.Secret(3) end
+		assert.has_no_error(function() threat.Override(member) end)
+		UnitThreatSituation = function() return 1 end
+		threat.Override(member)
+		UnitThreatSituation = previous
+		assert.equals(box, threat.box)
+		local expected = { UF.Colors.ThreatCurve():Evaluate(1):GetRGBA() }
+		for _, piece in pairs(box.glows) do assert.same(expected, piece.__state.vertexColor) end
+		-- A restyle keeps the colour and the box.
+		CG.Config:Set("indicators.threatGlow.opacity", 0.5)
+		assert.equals(box, threat.box)
+		for _, piece in pairs(box.glows) do
+			assert.same(expected, piece.__state.vertexColor)
+			assert.equals(0.5, piece:GetAlpha())
+		end
+
+		-- The dispel glow: compact glow pieces under the cell, tinted by the engine.
+		CG.Config:Set("indicators.dispel", true)
+		local holder = status.dispelHolder
+		assert.is_not_nil(holder)
+		assert.is_false(status.dispelGlow:IsShown())
+		assert.equals(slot, holder:GetParent())
+		assert.equals(member:GetFrameLevel() - 1, holder:GetFrameLevel())
+		local lines, glows = holder.compact:GetTextures()
+		for _, line in ipairs(lines) do assert.is_false(line:IsShown()) end
+		for _, piece in ipairs(glows) do
+			local options = slot.__state.dispelTextures[piece]
+			assert.equals(Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, options.style)
+			assert.is_false(options.showWithoutDispelType)
+		end
+		slot:MockUpdateDispelTextures("Curse")
+		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, glows[1].__state.vertexColor)
+		-- Restyles wait for combat to end.
+		Mock.inCombat = true
+		CG.Config:Set("indicators.dispelGlow.opacity", 0.4)
+		assert.is_true(glows[1]:GetAlpha() ~= 0.4)
+		Mock.inCombat = false
+		Mock.FireEvent("PLAYER_REGEN_ENABLED")
+		assert.equals(0.4, glows[1]:GetAlpha())
+
+		-- Back to a LibSharedMedia style: the legacy glows return.
+		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
+		assert.is_true(threat.Glow:IsShown())
+		assert.is_false(threat.boxShown)
+		assert.is_false(box.shown)
+		assert.is_true(status.dispelGlow:IsShown())
+		assert.is_false(holder:IsShown())
 	end)
 
 	it("clears name padding for an unassigned role and restores it on native role updates", function()
