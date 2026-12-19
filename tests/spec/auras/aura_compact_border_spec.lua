@@ -130,4 +130,52 @@ describe("Aura icon compact border #framesui", function()
 		assert.same({}, button.__state.dispelTextures)
 		for _, texture in ipairs(pieces) do assert.is_false(texture:IsShown()) end
 	end)
+
+	-- UNIT-64: a scale change re-measures the cell without an aura restyle.
+	describe("after a UI scale change", function()
+		local Mock = Helpers.Mock
+
+		-- 1440 lines snap the 8 unit border to 14 pixels (7.5 units), 1080 to 14 pixels (10 units).
+		local function Rescale()
+			_G.GetPhysicalScreenSize = function() return 2560, 1440 end
+			Mock.FireEvent("UI_SCALE_CHANGED")
+		end
+
+		after_each(function()
+			_G.GetPhysicalScreenSize = function() return 1920, 1080 end
+			Mock.inCombat = false
+		end)
+
+		it("re-measures the border without restyling the buttons", function()
+			local button = Button("debuffs")
+			local before, cell = button.ufDispelTextures, Cell()
+			local styled = 0
+			local style = auras.StyleButton
+			auras.StyleButton = function(...)
+				styled = styled + 1
+				return style(...)
+			end
+			Rescale()
+			assert.equals(0, styled)
+			assert.is_true(Cell() ~= cell)
+			assert.is_true(before ~= button.ufDispelTextures)
+			assert.equals(#button.ufDispelTextures, #Registered(button))
+			for _, texture in ipairs(before) do
+				assert.is_nil(button.__state.dispelTextures[texture])
+				assert.is_false(texture:IsShown())
+			end
+		end)
+
+		it("waits for the end of combat", function()
+			local button = Button("debuffs")
+			local before = button.ufDispelTextures
+			Mock.inCombat = true
+			Rescale()
+			assert.equals(before, button.ufDispelTextures)
+			Mock.inCombat = false
+			Mock.FireEvent("PLAYER_REGEN_ENABLED")
+			assert.is_true(before ~= button.ufDispelTextures)
+			assert.equals(#button.ufDispelTextures, #Registered(button))
+		end)
+	end)
 end)

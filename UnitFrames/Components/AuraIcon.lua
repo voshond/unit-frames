@@ -375,6 +375,8 @@ end
 -- is the same border's glow pieces, tinted for typed debuffs only; its
 -- opacity changes keep the registration.
 local function ApplyCompactBorder(button, cfg, width, height, dispelColors, state)
+	-- What the border drew from, for a re-measure after a scale change.
+	state.cfg, state.width, state.height = cfg, width, height
 	local halo = CompactHalo(button, cfg)
 	local border = CompactBorderFor(button, cfg.border, width, height, halo)
 	local tinted = cfg.dispelBorder and button.ufHarmful or false
@@ -451,6 +453,31 @@ function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 		RegisterDispel(button, Backdrop.BorderTextures(frame), dispelColors, button.ufDispelTextures)
 	end
 end
+
+-- A UI scale or screen size change moves the physical pixel: every FramesUI
+-- aura border takes a new cell from its owner frame, with the configured
+-- sizes it last drew, never the button's own (secret) size. Aura buttons are
+-- forbidden in combat, so the re-measure waits for its end.
+local scaleWatcher = {}
+function AuraIcon.RemeasureBorders()
+	if InCombatLockdown() then
+		ns.AfterCombat:Queue("restyle", scaleWatcher, AuraIcon.RemeasureBorders)
+		return
+	end
+	local denied = false
+	for button, state in pairs(dispelBorders) do
+		if state.style == FRAMESUI then
+			local ok = pcall(AuraIcon.ApplyDispelBorder, button, state.cfg, state.width, state.height, state.colors)
+			denied = denied or not ok
+		end
+	end
+	if denied then ns.AfterCombat:Queue("restyle", scaleWatcher, AuraIcon.RemeasureBorders) end
+end
+
+local scaleEvents = CreateFrame("Frame")
+scaleEvents:RegisterEvent("UI_SCALE_CHANGED")
+scaleEvents:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaleEvents:SetScript("OnEvent", function() AuraIcon.RemeasureBorders() end)
 
 -- The engine owns the glow pieces' colour and shown state, like the
 -- border's; only types with a dispel colour light up. Geometry and opacity
