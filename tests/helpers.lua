@@ -118,6 +118,8 @@ function Helpers.LoadOnboarding(saved)
 	Mock.InstallUI()
 	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
 	C_AddOns.LoadAddOn = function(name) return name == "UnitFrames_Onboarding" end
+	-- The guide is a FramesUI modal: open and close it at once, since no frames tick its fades.
+	LibStub("FramesUI-1.0").motion = false
 	return ns, ns.Onboarding, ob
 end
 

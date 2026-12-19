@@ -21,13 +21,13 @@ function Onboarding:Build()
 	self.shell = ob.Shell:New(self, self.steps)
 	local frame = self.shell.frame
 	frame:SetScript("OnUpdate", function(_, elapsed) self:OnUpdate(elapsed) end)
-	frame:SetScript("OnHide", function() self:OnHidden() end)
+	frame:HookScript("OnHide", function() self:OnHidden() end)
 	frame:SetScript("OnEvent", function(_, event) self:OnEvent(event) end)
 	frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 	frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 	Pending.onChange = function()
 		local step = self.steps[self.index]
-		if step and step.page and step.Refresh and self.shell.frame:IsShown() then step:Refresh() end
+		if step and step.page and step.Refresh and self.shell:IsOpen() then step:Refresh() end
 	end
 end
 
@@ -38,7 +38,7 @@ function Onboarding:Open()
 		UF:Print("Getting started opens when combat ends.")
 		return
 	end
-	if self.shell.frame:IsShown() then return end
+	if self.shell:IsOpen() then return end
 	Pending:Reset()
 	self.visited = {}
 	self.shell:Show()
@@ -46,11 +46,11 @@ function Onboarding:Open()
 end
 
 function Onboarding:IsShown()
-	return self.shell ~= nil and self.shell.frame:IsShown()
+	return self.shell ~= nil and self.shell:IsOpen()
 end
 
 function Onboarding:Close()
-	if self.shell then self.shell.frame:Hide() end
+	if self.shell then self.shell:Hide() end
 end
 
 function Onboarding:Go(index)
@@ -123,6 +123,7 @@ function Onboarding:OnEvent(event)
 	if event == "PLAYER_REGEN_DISABLED" then
 		if not self:IsShown() then return end
 		self.combatHidden = true
+		-- At once, not faded: the modal takes keys, and SetPropagateKeyboardInput is protected in combat.
 		self.shell.frame:Hide()
 		return
 	end

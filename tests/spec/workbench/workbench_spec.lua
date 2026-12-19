@@ -29,6 +29,15 @@ describe("Workbench", function()
 		assert.equals("unit.player", workbench.entry.id)
 	end)
 
+	it("draws the stage colour and the bounds outline with FramesUI boxes", function()
+		workbench:GetDB().stage.background = "light"
+		workbench:ApplyStageOptions()
+		assert.same({ 0.8, 0.8, 0.8, 1 }, workbench.stageBox.raw.fill)
+		assert.is_nil(workbench.stage.background, "no raw colour texture under the box")
+		assert.equals(workbench.bounds, workbench.boundsBox.host)
+		assert.equals("danger", workbench.boundsBox.borderToken)
+	end)
+
 	it("shows aura row hints as help text without editable saved values", function()
 		local inspector = workbench.inspector
 		local config = {}
