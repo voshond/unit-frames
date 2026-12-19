@@ -56,6 +56,14 @@
 - Restyling borders, duration placement and fonts must work immediately in any toggle order. Keep the artwork square; below-icon time text adds layout room, inside text does not. Centre alignment centres the whole aura block, not each wrapped row.
 - Duration formatting uses a native seconds formatter with whitespace stripped (`3m`, not `3 m`); do not post-process a live secret duration string in Lua.
 - Dispel tint applies to all eight border pieces through registered `PreserveAsset` textures and the custom colour map. Re-register after backdrop application, which resets vertex colours; inbound options are copied, not shared. Toggle the holder frame rather than fighting engine-controlled texture visibility/colour.
+- FramesUI rail pieces as dispel border (FUM-27 spike, client 1.60.1 71542, `/uf perf dispel`):
+  - `PreserveAsset` keeps a piece's cropped Rails.tga coordinates and its NEAREST filtering: corners drew crisp and tinted. After registration, `GetTexCoord`, `GetVertexColor` and `IsShown` read secret, and the engine makes no Lua calls on the piece.
+  - The engine owns the shown state of registered pieces, and addon code cannot read it. Never show or hide a registered piece; toggle a holder frame.
+  - Additive glow pieces keep `ADD` after registration and take the tint, as the shipped halo glow does.
+  - Pieces made on `ufIconFrame` draw under the cooldown swipe: the cooldown is a child frame one level higher. They look right only while the icon padding keeps the swipe off the line (texel 3, about 2 units in). Put the pieces on `ufCover`, which sits above the cooldown.
+  - In combat every aura button and all its descendants, including addon textures, are forbidden to addon code (960 of 960). Measure the border size out of combat and pass it in; restyle aura buttons only out of combat.
+  - Each registration costs about 0.09 ms. Adding 4 pieces costs 0.34 ms per button and 8 pieces cost 0.67 ms; removing costs about 0.01 ms. 960 buttons with 4 pieces took 345 ms, and 4 glow pieces took 298 ms more. Four corners cover an icon up to two cells; a bigger icon needs the four edges (8).
+  - LibStub loads the highest installed FramesUI MINOR, which can be another addon's copy (Goldrush, MINOR 37 in the spike).
 - `AuraContainer:SetUnit(nil)` asserts. Release by disabling containers and clearing pending restyles, not by setting a nil unit.
 - Sample previews include buff/debuff counts, stacks, permanent buffs and all four dispel types. Keep sample styling aligned with real icons; static timers stay frozen and animated timers cycle.
 

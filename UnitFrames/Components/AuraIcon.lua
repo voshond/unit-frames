@@ -251,6 +251,11 @@ end
 local dispelBorders = setmetatable({}, { __mode = "k" })
 function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 	local enabled = cfg.border.enabled and cfg.dispelBorder and button.ufHarmful or false
+	-- FUM-27 spike: FramesUI rail pieces take the engine's tint instead.
+	if enabled and not button.ufPreview and ns.DispelSpike:Enabled() then
+		enabled = false
+		ns.DispelSpike:Dress(button, width, height, dispelColors)
+	end
 	local state = dispelBorders[button]
 	if not state then
 		state = { border = {} }
