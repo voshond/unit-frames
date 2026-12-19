@@ -135,6 +135,12 @@ function Inspector:UpdateControl(row, target, resolved)
 	local value = Util.GetPath(resolved, row.path)
 	if value == nil then value = opt.default end
 	if value ~= nil then kind.show(control, value) end
+	-- A label that follows the settings beside it (the FramesUI border size).
+	if opt.liveLabel and control.label and not control.SetLabelColor then
+		local parent = row.path:match("^(.*)%.[^%.]+$")
+		control.label:SetText(opt.liveLabel(value, parent and Util.GetPath(resolved, parent) or resolved)
+			or opt.label or opt.key)
+	end
 	local overridden = target.get(row.path) ~= nil
 	if control.SetLabelColor then
 		-- The ActionSlot is a UnitFrames widget with its own label.
