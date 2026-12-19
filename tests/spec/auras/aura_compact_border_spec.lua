@@ -47,8 +47,7 @@ describe("Aura icon compact border #framesui", function()
 
 	it("draws no second backdrop and no LSM edge", function()
 		local button = Button("debuffs")
-		-- Made while the default (legacy) style drew it; hidden now.
-		assert.is_false(button.ufBorder:IsShown())
+		assert.is_nil(button.ufBorder)
 		local info = button.ufIconFrame.backdropInfo
 		assert.is_true(info == nil or info.edgeFile == nil)
 		local cfg = auras:GetArtworkConfig().border

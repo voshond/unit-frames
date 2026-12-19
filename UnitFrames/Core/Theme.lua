@@ -32,8 +32,9 @@ Theme.schema = {
 	{ key = "fontSize", type = "range", label = "Font size", min = 6, max = 32, step = 1, default = 11 },
 	{ key = "fontOutline", type = "select", label = "Font outline", values = Theme.OUTLINES, default = "" },
 	{ key = "barTexture", type = "statusbar", label = "Bar texture", default = "Blizzard Raid Bar" },
-	-- Blizzard's tooltip border gives the chamfered ZPerl look.
-	{ key = "borderTexture", type = "border", label = "Border", default = "Blizzard Tooltip" },
+	-- FramesUI's chamfered border. Profiles from before keep Blizzard's
+	-- tooltip border through the stamp (Config.LEGACY_BORDER).
+	{ key = "borderTexture", type = "border", label = "Border", default = "FramesUI" },
 	{ key = "borderSize", type = "range", label = "Border size", min = 1, max = 32, step = 1, default = 12 },
 	{ key = "borderColor", type = "color", label = "Border colour", default = { 0.5, 0.5, 0.5, 1 } },
 	{ key = "backgroundTexture", type = "background", label = "Background", default = "Solid" },

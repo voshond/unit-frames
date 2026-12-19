@@ -18,7 +18,22 @@ Loader.Skip({
 
 -- Loads every file listed in a TOC, in order, passing (addonName, ns) as the
 -- chunk varargs exactly like the client does.
-Helpers.LoadToc = Loader.LoadToc
+--
+-- Helpers.UseLegacyBorder(true) makes every later core load default to the
+-- border profiles drew before FramesUI became the default, as a stamped
+-- profile does: for specs about the legacy Backdrop art.
+local legacyBorder = false
+function Helpers.UseLegacyBorder(enabled)
+	legacyBorder = enabled == true
+end
+
+function Helpers.LoadToc(toc, name, ns, ...)
+	local result = Loader.LoadToc(toc, name, ns, ...)
+	if legacyBorder and name == "UnitFrames" then
+		for key, value in pairs(ns.Config.LEGACY_BORDER) do ns.Schema.Find(ns.Theme.schema, key).default = value end
+	end
+	return result
+end
 
 -- Fresh mock client + freshly loaded UnitFrames (with the stub oUF as ns.oUF).
 -- initialize = true also runs the ADDON_LOADED setup (AceDB, media);

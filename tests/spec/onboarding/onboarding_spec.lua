@@ -20,6 +20,17 @@ describe("Getting started looks #onboarding", function()
 		assert.same({ "default", "classic", "healer", "minimal", "square", "micro" }, ids)
 	end)
 
+	-- FUM-44: a look never follows the theme's border default.
+	it("sets the border style of every look explicitly, FramesUI for Default and Healer", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local borders = {}
+		for _, preset in ipairs(ob.Presets.list) do
+			borders[preset.id] = ob.Presets.Compose(preset, preset.density).theme.borderTexture
+		end
+		assert.same({ default = "FramesUI", classic = "Blizzard Dialog Gold", healer = "FramesUI",
+			minimal = "UnitFrames Pixel", square = "UnitFrames Pixel", micro = "UnitFrames Pixel" }, borders)
+	end)
+
 	it("composes every look, density, tweak, size and extra into a style that imports without dropping anything", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
@@ -284,7 +295,7 @@ describe("Getting started applying #onboarding", function()
 		assert.is_true(ns.Config:UnitStore("target"):Resolved().castbar.enabled)
 		assert.is_true(ns.FirstRun:IsDone())
 		ns.Profiles:Switch(before)
-		assert.equals("Blizzard Tooltip", ns.Config:GetTheme().borderTexture)
+		assert.equals("FramesUI", ns.Config:GetTheme().borderTexture)
 	end)
 
 	it("numbers further profiles of the same look", function()
@@ -406,7 +417,7 @@ describe("Getting started previews #onboarding", function()
 		ns.Config:WithTheme(preview, function() seen = ns.Config:GetTheme() end)
 		assert.equals(preview, seen)
 		assert.has_error(function() ns.Config:WithTheme(preview, function() error("boom") end) end)
-		assert.equals("Blizzard Tooltip", ns.Config:GetTheme().borderTexture)
+		assert.equals("FramesUI", ns.Config:GetTheme().borderTexture)
 		assert.is_nil(ns.Config.previewTheme)
 	end)
 
