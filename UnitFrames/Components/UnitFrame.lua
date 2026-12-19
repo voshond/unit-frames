@@ -446,15 +446,11 @@ local function Apply(self, cfg)
 	self:ApplyUnitState()
 	-- Prepare the glow even when disabled. Threat events only change its tint.
 	if self.threatGlow then
-		local placed
-		if self.box then
-			self.threatGlow:Hide()
-			placed = self:ApplyBoxGlow()
-		else
-			ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
-			self.threatGlow:SetShown(self:HasThreatGlow())
-		end
-		self:ApplyThreatGlow(self.box ~= nil and not placed)
+		-- The FramesUI style glows on the border's Box, other styles on
+		-- the holder's line-less Box under the frame.
+		self.threatGlow:SetShown(self.box == nil and self:HasThreatGlow())
+		local placed = self:ApplyBoxGlow()
+		self:ApplyThreatGlow(not placed)
 	end
 	self:ApplyHover()
 	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
@@ -591,51 +587,50 @@ end
 local NO_THREAT = {}
 
 function UnitFrame:ApplyThreatGlow(unchanged)
-	local glow = self.threatGlow
 	if not self:HasThreatGlow() then return end
+	local box = self:GlowBox()
+	if not box then return end
 	local cfg = self.resolved.threat
 	local value = self.threatPercent
 	if cfg.colorBy == "status" then value = self.threatStatus end
-	local box = self.box
-	if box then
-		local curve = type(value) == "nil" and NO_THREAT or ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom)
-		if unchanged and self.glowCurve == curve then return end
-		self.glowCurve = curve
-	end
+	local curve = type(value) == "nil" and NO_THREAT or ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom)
+	if unchanged and self.glowCurve == curve then return end
+	self.glowCurve = curve
 	if type(value) == "nil" then
-		if box then box:SetGlowColor(0, 0, 0, 0) else ns.Glow.SetColor(glow, 0, 0, 0, 0) end
-	elseif box then
-		box:SetGlowColor(self.glowCurve:Evaluate(value):GetRGBA())
+		box:SetGlowColor(0, 0, 0, 0)
 	else
-		ns.Glow.SetColor(glow, ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom):Evaluate(value):GetRGBA())
+		box:SetGlowColor(curve:Evaluate(value):GetRGBA())
 	end
 end
 
--- Threat corner shapes on the FramesUI Box: its glow follows the box's own
--- corners, so a soft or round glow draws the chamfer.
-local BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
+-- The Box that draws the threat glow: the border's in the FramesUI style,
+-- the holder's otherwise (nil while FramesUI is refused).
+function UnitFrame:GlowBox()
+	return self.box or self.threatGlow.box
+end
 
 --[[
-The threat glow in the FramesUI style is the frame Box's outer glow: placed
-here, out of events, and only when its settings change (true when it did:
-the glow then needs its colour again). The glow size picks
-a reach step (capped by the frame's shorter side), the opacity is the glow
-pieces' alpha, and the corners set the box's corners while the glow is on.
+The threat glow is a Box's outer glow (Glow.Place): the frame's border Box
+in the FramesUI style, the holder's line-less Box under the frame in other
+styles. Placed here, out of events, and only when its settings change (true
+when it did: the glow then needs its colour again).
 ]]
 function UnitFrame:ApplyBoxGlow()
-	local box, cfg, layout = self.box, self.resolved.threat, self.layout
+	local cfg, layout = self.resolved.threat, self.layout
 	local enabled = self:HasThreatGlow() and true or false
-	local corners = enabled and BOX_CORNERS[cfg.corners] or "chamfer"
-	local _, texel = Border.MetricsOf(self.border)
-	local short = math.min(layout.width, layout.height)
-	self.boxGlow = self.boxGlow or {}
-	if not ns.UI.lib.Pieces.Changed(self.boxGlow, enabled, cfg.size, cfg.opacity, corners, texel, short) then
-		return false
+	local width, height = layout.width, layout.height
+	if self.box then
+		local _, texel = Border.MetricsOf(self.border)
+		self.boxGlow = self.boxGlow or {}
+		return ns.Glow.Place(self.box, self.boxGlow, cfg, width, height, texel, enabled)
 	end
-	box:SetShape({ corners = corners })
-	box:SetGlowReach(ns.UI.context:GlowReach(cfg.size, texel, short))
-	box:SetGlow(enabled, "accent", "outer", cfg.opacity)
-	return true
+	-- Built once the glow is on; a frame without it draws no glow art.
+	local holder = self.threatGlow
+	if not (enabled or holder.box) then return false end
+	ns.Glow.SyncLevel(holder)
+	local size, texel = ns.Glow.Metrics(self.frame)
+	local box = ns.Glow.Box(holder, size, texel, width, height)
+	return box ~= nil and ns.Glow.PlaceOnHolder(holder, cfg, width, height, texel, enabled)
 end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;

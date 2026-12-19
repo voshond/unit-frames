@@ -752,7 +752,7 @@ cooldown and texts are the same in every style.
 |---|---|---|---|---|
 | Before FUM-40, any legacy edge | 5, plus the edge overlay | 8 + 8 on the second backdrop, plus a background: up to 18 | 1 holder (sliced) | after every border apply |
 | Legacy edge, buff | 4, plus the edge overlay | 8, plus a background | none | none |
-| Legacy edge, debuff | 5, plus the edge overlay | 8 + 8, plus a background | 1 holder (sliced) | when the texture set changes |
+| Legacy edge, debuff | 5, plus the edge overlay | 8 + 8, plus a background | 4 or 8 FramesUI glow pieces on 1 holder (UNIT-65) | when the texture set changes |
 | FramesUI, icon up to two border cells | 3 | 4 | 4 glow pieces, no holder | when the texture set changes |
 | FramesUI, larger icon | 3 | 8 | 8 glow pieces, no holder | when the texture set changes |
 

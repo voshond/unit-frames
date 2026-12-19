@@ -144,6 +144,10 @@ end
 local readySchema = UF.Components.ReadyCheckIcon.schema
 -- Cells are short: their glows default to sharp corners.
 local CELL_GLOW_SCHEMA = UF.Schema.Override(UF.Glow.UNDER_SCHEMA, "corners", { default = "sharp" })
+-- The dispel glow is FramesUI compact glow art: its reach and corners are the art's.
+local function Hidden() return true end
+local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA, "size", { hidden = Hidden }),
+	"corners", { hidden = Hidden })
 
 CG.IndicatorSchema = UF.Schema.Concat(
 	Placed("role", "Group role", "Role icon", "NAME", 2,
@@ -172,7 +176,7 @@ CG.IndicatorSchema = UF.Schema.Concat(
 			values = { { "HARMFUL|RAID", "Me" }, { "HARMFUL|RAID_PLAYER_DISPELLABLE", "Anyone in the group" } },
 			hidden = function(c) return not c.dispel end,
 			tooltip = "Me: debuffs you can dispel, like Blizzard's raid frames. Anyone in the group can light up debuffs you cannot remove yourself." },
-		{ key = "dispelGlow", type = "group", label = "Dispellable glow", schema = CELL_GLOW_SCHEMA,
+		{ key = "dispelGlow", type = "group", label = "Dispellable glow", schema = CELL_DISPEL_SCHEMA,
 			hidden = function(c) return not c.dispel end },
 		{ key = "phase", type = "toggle", label = "Different phase", default = true },
 		{ key = "size", type = "range", label = "Other status icon size", min = 8, max = 32, step = 1, default = 14 },

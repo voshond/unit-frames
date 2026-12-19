@@ -52,9 +52,10 @@ end
 
 AuraIcon.GLOW_STYLES = { { "halo", "Soft halo" }, { "proc", "Proc flash" } }
 
--- The proc flash follows the icon size; only the halo has geometry.
-local function IsProc(cfg) return cfg.style == "proc" end
-local glowSchema = ns.Schema.Override(Glow.schema, "size", { hidden = IsProc })
+-- The proc flash follows the icon size, and the halo is FramesUI compact
+-- glow art whose reach is the art's: no style takes a glow size.
+local function Hidden() return true end
+local glowSchema = ns.Schema.Override(Glow.schema, "size", { hidden = Hidden })
 
 -- Edited globally as the theme's "auras" group; every aura icon option
 -- inherits from there unless a frame sets its own value.
@@ -523,21 +524,26 @@ function AuraIcon.ApplyDispelGlow(button, cfg, width, height, dispelColors)
 	elseif active then
 		-- From the artwork's edge: border art draws its line anywhere within
 		-- the edge, so the halo starts under the border to leave no gap.
+		-- The halo is FramesUI compact glow art in the legacy styles too.
 		local pad = ArtPadding(cfg, width, height)
 		active:ClearAllPoints()
 		active:SetPoint("TOPLEFT", button.ufIconFrame, "TOPLEFT", pad, -pad)
 		active:SetPoint("BOTTOMRIGHT", button.ufIconFrame, "BOTTOMRIGHT", -pad, pad)
-		Glow.Apply(active, glow)
+		local cell = Glow.Metrics(button.ufMetricsRegion or button.ufIconFrame)
+		Glow.Compact(active, width - 2 * pad, height - 2 * pad, cell, glow.opacity)
 	end
 	local state = dispelGlows[button]
 	if not (state or active) then return end
-	if state and state.active == active and state.colors == dispelColors then return end
-	dispelGlows[button] = { active = active, colors = dispelColors }
-	if button.ufPreview then return end
-	if state and state.active then
-		for _, texture in ipairs(state.active.textures) do button:RemoveDispelTypeTexture(texture) end
+	local textures = active and active.textures or nil
+	if state and state.active == active and state.colors == dispelColors and state.textures == textures then return end
+	dispelGlows[button] = { active = active, colors = dispelColors, textures = textures }
+	-- Pieces a new halo size replaced leave the engine before they hide.
+	local replaced = state and state.active == active and state.textures ~= textures and state.textures or nil
+	if not button.ufPreview and state and state.textures then
+		for _, texture in ipairs(state.textures) do button:RemoveDispelTypeTexture(texture) end
 	end
-	if not active then return end
+	for _, texture in ipairs(replaced or {}) do texture:Hide() end
+	if button.ufPreview or not active then return end
 	for _, texture in ipairs(active.textures) do
 		button:AddDispelTypeTexture(texture, {
 			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
