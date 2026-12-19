@@ -120,7 +120,7 @@ function Border.ApplyTo(frame, cfg, opts)
 	local inset = Border.FillInset(cfg, texel)
 	local background = HasBackground(cfg)
 	if state then
-		state.cfg, state.opts = cfg, opts
+		state.cfg, state.opts, state.size, state.texel = cfg, opts, size, texel
 		if not Changed(state, cfg, opts, size, texel, inset, background) then return nil, state.box end
 		Backdrop.Clear(frame)
 		state.box.opts.fillInset, state.box.opts.thin = inset, Thin(opts, size)
@@ -129,7 +129,7 @@ function Border.ApplyTo(frame, cfg, opts)
 	else
 		Backdrop.Clear(frame)
 		state = NewState(frame, opts, size, texel, inset)
-		state.cfg, state.opts = cfg, opts
+		state.cfg, state.opts, state.size, state.texel = cfg, opts, size, texel
 		Changed(state, cfg, opts, size, texel, inset, background)
 	end
 	state.color.n = nil
@@ -140,6 +140,13 @@ function Border.ApplyTo(frame, cfg, opts)
 		state.box:SetFillColorRGBA(0, 0, 0, 0)
 	end
 	return nil, state.box
+end
+
+-- The drawn size and texel of the frame's box from its last ApplyTo, read
+-- without a FramesUI call (nil when it has no box).
+function Border.MetricsOf(frame)
+	local state = State(frame)
+	if state then return state.size, state.texel end
 end
 
 -- Whether the frame draws its FramesUI box now.

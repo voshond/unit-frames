@@ -432,7 +432,8 @@ function UnitFrame.BuildSchema(spec)
 end
 
 local function Apply(self, cfg)
-	Border.ApplyTo(self.border, cfg.border)
+	-- The Box in the FramesUI style (nil otherwise): it also draws the threat glow.
+	self.box = select(2, Border.ApplyTo(self.border, cfg.border))
 	for _, row in ipairs(self.rows) do
 		self:ApplyChild(row.component, row.def.key, cfg)
 	end
@@ -443,11 +444,17 @@ local function Apply(self, cfg)
 	self:Layout()
 	self:ApplyRangeOpacity()
 	self:ApplyUnitState()
-	-- Prepare the rail even when disabled. Threat events only change its tint.
+	-- Prepare the glow even when disabled. Threat events only change its tint.
 	if self.threatGlow then
-		ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
-		self:ApplyThreatGlow()
-		self.threatGlow:SetShown(self:HasThreatGlow())
+		local placed
+		if self.box then
+			self.threatGlow:Hide()
+			placed = self:ApplyBoxGlow()
+		else
+			ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
+			self.threatGlow:SetShown(self:HasThreatGlow())
+		end
+		self:ApplyThreatGlow(self.box ~= nil and not placed)
 	end
 	self:ApplyHover()
 	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
@@ -579,17 +586,56 @@ end
 -- The glow stays shown while enabled: the stage curve makes it transparent
 -- before the chosen stage, so secret threat values are never tested. Off
 -- the threat list (nil, a plain type check) it is transparent.
-function UnitFrame:ApplyThreatGlow()
+-- unchanged (Apply on the Box): skip the colour when the glow and the stage
+-- curve are as last coloured; the threat value only changes through SetThreat.
+local NO_THREAT = {}
+
+function UnitFrame:ApplyThreatGlow(unchanged)
 	local glow = self.threatGlow
 	if not self:HasThreatGlow() then return end
 	local cfg = self.resolved.threat
 	local value = self.threatPercent
 	if cfg.colorBy == "status" then value = self.threatStatus end
+	local box = self.box
+	if box then
+		local curve = type(value) == "nil" and NO_THREAT or ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom)
+		if unchanged and self.glowCurve == curve then return end
+		self.glowCurve = curve
+	end
 	if type(value) == "nil" then
-		ns.Glow.SetColor(glow, 0, 0, 0, 0)
+		if box then box:SetGlowColor(0, 0, 0, 0) else ns.Glow.SetColor(glow, 0, 0, 0, 0) end
+	elseif box then
+		box:SetGlowColor(self.glowCurve:Evaluate(value):GetRGBA())
 	else
 		ns.Glow.SetColor(glow, ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom):Evaluate(value):GetRGBA())
 	end
+end
+
+-- Threat corner shapes on the FramesUI Box: its glow follows the box's own
+-- corners, so a soft or round glow draws the chamfer.
+local BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
+
+--[[
+The threat glow in the FramesUI style is the frame Box's outer glow: placed
+here, out of events, and only when its settings change (true when it did:
+the glow then needs its colour again). The glow size picks
+a reach step (capped by the frame's shorter side), the opacity is the glow
+pieces' alpha, and the corners set the box's corners while the glow is on.
+]]
+function UnitFrame:ApplyBoxGlow()
+	local box, cfg, layout = self.box, self.resolved.threat, self.layout
+	local enabled = self:HasThreatGlow() and true or false
+	local corners = enabled and BOX_CORNERS[cfg.corners] or "chamfer"
+	local _, texel = Border.MetricsOf(self.border)
+	local short = math.min(layout.width, layout.height)
+	self.boxGlow = self.boxGlow or {}
+	if not ns.UI.lib.Pieces.Changed(self.boxGlow, enabled, cfg.size, cfg.opacity, corners, texel, short) then
+		return false
+	end
+	box:SetShape({ corners = corners })
+	box:SetGlowReach(ns.UI.context:GlowReach(cfg.size, texel, short))
+	box:SetGlow(enabled, "accent", "outer", cfg.opacity)
+	return true
 end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;

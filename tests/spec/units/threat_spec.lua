@@ -306,3 +306,106 @@ describe("Threat Workbench preview #threat", function()
 		assert.is_nil(wb.handle.parts.uf.threatGlow)
 	end)
 end)
+
+describe("Threat glow in the FramesUI style #threat #framesui", function()
+	local ns, frame, uf, element, box
+	before_each(function()
+		ns = Helpers.LoadAddon(true, true)
+		Mock.InstallUI()
+		ns.Config:SetUnitValue("target", "border.border", "FramesUI")
+		frame = ns.Units.frames.target
+		uf = frame.uf
+		element = ns.oUF.elements.UF_Threat
+		box = ns.Components.Border.BoxOf(uf.border)
+	end)
+
+	local function BoxGlowColor() return box.glows["corner.tl"].__state.vertexColor end
+
+	local function Count(tbl)
+		local n = 0
+		for _ in pairs(tbl) do n = n + 1 end
+		return n
+	end
+
+	it("draws the threat glow as the Box glow, not the legacy halo", function()
+		assert.equals(8, Count(box.glows))
+		assert.is_true(box.glowShown)
+		assert.is_false(uf.threatGlow:IsShown())
+		UnitDetailedThreatSituation = Threat(3, 100)
+		element.update(frame)
+		assert.same(Stage(ns, "threatAggro"), BoxGlowColor())
+		UnitDetailedThreatSituation = function() end
+		element.update(frame)
+		assert.same({ 0, 0, 0, 0 }, BoxGlowColor())
+	end)
+
+	it("colours with 8 calls per threat event and no layout writes", function()
+		ns.Config:SetUnitValue("target", "threat.showFrom", "low")
+		local calls = 0
+		for _, glow in pairs(box.glows) do
+			local set = glow.SetVertexColor
+			glow.SetVertexColor = function(...) calls = calls + 1; return set(...) end
+		end
+		for _, method in ipairs({ "SetShape", "SetGlowReach", "SetGlow", "SetMetrics" }) do
+			box[method] = function() error("threat event changed the glow layout: " .. method) end
+		end
+		ns.Perf.counters = {}
+		Mock.inCombat = true
+		UnitDetailedThreatSituation = Threat(1, 60)
+		element.update(frame)
+		assert.equals(8, calls)
+		UnitDetailedThreatSituation = function()
+			return Mock.Secret(false), Mock.Secret(2), Mock.Secret(90)
+		end
+		element.update(frame)
+		assert.equals(16, calls)
+		for _, channel in ipairs(BoxGlowColor()) do assert.is_true(Mock.IsSecret(channel)) end
+		Mock.inCombat = false
+		assert.is_nil(ns.Perf.counters.glowLayoutWrite)
+		ns.Perf.counters = nil
+	end)
+
+	it("maps glow size, opacity and corners onto the Box", function()
+		ns.Config:SetUnitValue("target", "threat.opacity", 0.5)
+		assert.equals(0.5, box.glows["edge.top"]:GetAlpha())
+		ns.Config:SetUnitValue("target", "threat.size", 4)
+		assert.equals(1, box.glowReach)
+		ns.Config:SetUnitValue("target", "threat.size", 32)
+		local _, texel = ns.Components.Border.MetricsOf(uf.border)
+		local layout = uf.layout
+		assert.equals(ns.UI.context:GlowReach(32, texel, math.min(layout.width, layout.height)), box.glowReach)
+		for corners, shape in pairs({ sharp = "sharp", soft = "chamfer", round = "chamfer" }) do
+			ns.Config:SetUnitValue("target", "threat.corners", corners)
+			assert.equals(shape, box.opts.corners, corners)
+		end
+		ns.Config:SetUnitValue("target", "threat.enabled", false)
+		assert.is_false(box.glowShown)
+		assert.equals("chamfer", box.opts.corners)
+	end)
+
+	it("stays within 18 textures with the glow and hover", function()
+		local fresh = Helpers.LoadAddon(true)
+		fresh.Config:SetUnitValue("target", "border.border", "FramesUI")
+		fresh.oUF:RunFactories()
+		local target = fresh.Units.frames.target.uf
+		target:SetHovered(true)
+		local function Shown(f, n)
+			n = n or 0
+			for _, region in ipairs({ f:GetRegions() }) do
+				if region:GetObjectType() == "Texture" and region:IsVisible() then n = n + 1 end
+			end
+			for _, child in ipairs({ f:GetChildren() }) do n = Shown(child, n) end
+			return n
+		end
+		local textures = Shown(target.border) + Shown(target.hoverHost) + Shown(target.threatGlow)
+		assert.is_true(textures > 10 and textures <= 18, "textures: " .. textures)
+	end)
+
+	it("keeps the legacy halo on legacy styles", function()
+		ns.Config:SetUnitValue("target", "border.border", "Blizzard Tooltip")
+		assert.is_true(uf.threatGlow:IsShown())
+		UnitDetailedThreatSituation = Threat(3, 100)
+		element.update(frame)
+		assert.same(Stage(ns, "threatAggro"), GlowColor(uf))
+	end)
+end)
