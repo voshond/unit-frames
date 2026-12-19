@@ -264,21 +264,25 @@ end
 -- Registration is expensive in the engine (options are copied and the
 -- button redrawn per texture): callers register only when the texture set,
 -- its geometry or the colours change.
+-- Unregisters the border pieces (ufDispelTextures) and the FramesUI
+-- halo's glow pieces (ufGlowTextures).
 local function UnregisterDispel(button)
 	if not button.ufPreview then
 		for _, texture in ipairs(button.ufDispelTextures) do button:RemoveDispelTypeTexture(texture) end
+		for _, texture in ipairs(button.ufGlowTextures or {}) do button:RemoveDispelTypeTexture(texture) end
 	end
-	button.ufDispelTextures = {}
+	button.ufDispelTextures, button.ufGlowTextures = {}, nil
 end
 
-local function RegisterDispel(button, textures, dispelColors)
+-- typedOnly: debuffs without a dispel type leave the pieces unlit (glow).
+local function RegisterDispel(button, textures, dispelColors, list, typedOnly)
 	if not button.ufPreview then ns.Perf:Begin("dispel registration") end
 	for _, texture in ipairs(textures) do
-		button.ufDispelTextures[#button.ufDispelTextures + 1] = texture
+		list[#list + 1] = texture
 		if not button.ufPreview then
 			button:AddDispelTypeTexture(texture, {
 				style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
-				showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = true,
+				showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = not typedOnly,
 				customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
 			})
 			ns.Perf:Count("auraDispelRegister")
@@ -287,12 +291,13 @@ local function RegisterDispel(button, textures, dispelColors)
 	if not button.ufPreview then ns.Perf:End("dispel registration") end
 end
 
--- The button's compact border for this size, made on first use. Its
--- pieces sit on ufCover, above the cooldown swipe, under the texts. They are
--- handed to us (tint = false): we colour and show them while unregistered.
-local function CompactBorderFor(button, cfg, width, height)
+-- The button's compact border for this size, made on first use; with glow
+-- pieces when it shows the halo. Its pieces sit on ufCover, above the
+-- cooldown swipe, under the texts. They are handed to us (tint = false): we
+-- colour and show them while unregistered.
+local function CompactBorderFor(button, cfg, width, height, halo)
 	local cell = ns.Components.Border.Metrics(button.ufMetricsRegion or button.ufIconFrame, cfg)
-	local key = width .. "x" .. height .. "@" .. cell
+	local key = width .. "x" .. height .. "@" .. cell .. (halo and "+glow" or "")
 	local borders = compactBorders[button]
 	if not borders then
 		borders = {}
@@ -302,10 +307,18 @@ local function CompactBorderFor(button, cfg, width, height)
 		ns.Perf:Count("auraCompactBorder")
 		borders[key] = ns.UI.context:CompactBorder(button.ufCover, {
 			anchor = button.ufIconFrame, width = width, height = height, borderSize = cell,
-			tint = false, layer = "ARTWORK",
+			tint = false, layer = "ARTWORK", glow = halo or nil,
 		})
 	end
 	return borders[key]
+end
+
+local function SetPiecesAlpha(textures, alpha)
+	for _, texture in ipairs(textures) do texture:SetAlpha(alpha) end
+end
+
+local function SetPiecesShown(textures, shown)
+	for _, texture in ipairs(textures or {}) do texture:SetShown(shown) end
 end
 
 -- Hides every compact border of the button but `keep`. Call it only after
@@ -313,9 +326,19 @@ end
 local function HideCompactBorders(button, keep)
 	for _, border in pairs(compactBorders[button] or {}) do
 		if border ~= keep then
-			for _, line in ipairs((border:GetTextures())) do line:Hide() end
+			local lines, glows = border:GetTextures()
+			SetPiecesShown(lines, false)
+			SetPiecesShown(glows, false)
 		end
 	end
+end
+
+-- Whether the button shows its dispel glow as the FramesUI halo: the compact
+-- border's glow pieces, with no holder frame (FUM-41).
+local function CompactHalo(button, cfg)
+	local glow = cfg.dispelGlow
+	return button.ufHarmful and glow and glow.enabled and glow.style ~= "proc"
+		and ns.Components.Border.IsFramesUI(cfg.border) or false
 end
 
 -- The legacy style's dispel border: a second backdrop over the icon frame,
@@ -332,24 +355,33 @@ end
 
 -- The FramesUI style: one compact border of 4 corners (8 pieces above two
 -- cells) is the whole edge. On a harmful icon with type colouring the
--- engine tints its pieces; otherwise they take the border colour.
+-- engine tints its pieces; otherwise they take the border colour. The halo
+-- is the same border's glow pieces, tinted for typed debuffs only; its
+-- opacity changes keep the registration.
 local function ApplyCompactBorder(button, cfg, width, height, dispelColors, state)
-	local border = cfg.border.enabled and CompactBorderFor(button, cfg.border, width, height) or nil
-	local tinted = border ~= nil and cfg.dispelBorder and button.ufHarmful or false
+	local halo = CompactHalo(button, cfg)
+	local border = CompactBorderFor(button, cfg.border, width, height, halo)
+	local tinted = cfg.dispelBorder and button.ufHarmful or false
+	local lines, glows = border:GetTextures()
 	if not (state.style == FRAMESUI and state.compact == border and state.tinted == tinted
 		and state.colors == dispelColors) then
 		state.style, state.compact, state.tinted, state.colors = FRAMESUI, border, tinted, dispelColors
 		UnregisterDispel(button)
 		HideCompactBorders(button, border)
 		if button.ufBorder then button.ufBorder:Hide() end
-		if not border then return end
-		local lines = border:GetTextures()
-		for _, line in ipairs(lines) do line:Show() end
-		if tinted then RegisterDispel(button, lines, dispelColors) end
+		SetPiecesShown(lines, true)
+		SetPiecesShown(glows, true)
+		if tinted then RegisterDispel(button, lines, dispelColors, button.ufDispelTextures) end
+		if glows then
+			button.ufGlowTextures = {}
+			RegisterDispel(button, glows, dispelColors, button.ufGlowTextures, true)
+		end
 	end
-	if border and not tinted then
+	state.halo = glows and border or nil
+	if glows then SetPiecesAlpha(glows, cfg.dispelGlow.opacity) end
+	if not tinted then
 		local r, g, b, a = ns.Util.UnpackColor(cfg.border.color)
-		for _, line in ipairs((border:GetTextures())) do line:SetVertexColor(r, g, b, a) end
+		for _, line in ipairs(lines) do line:SetVertexColor(r, g, b, a) end
 	end
 end
 
@@ -362,6 +394,7 @@ function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 		UnregisterDispel(button)
 		HideCompactBorders(button)
 	end
+	state.halo = nil
 	local enabled = cfg.border.enabled and cfg.dispelBorder and button.ufHarmful or false
 	-- FUM-27 spike: FramesUI rail pieces take the engine's tint instead.
 	if enabled and not button.ufPreview and ns.DispelSpike:Enabled() then
@@ -399,7 +432,7 @@ function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 	if backdrop and (backdrop.edgeFile or backdrop.raidBorder) then
 		state.registered = true
 		Backdrop.SetBorderColor(button.ufIconFrame, 0, 0, 0, 0)
-		RegisterDispel(button, Backdrop.BorderTextures(frame), dispelColors)
+		RegisterDispel(button, Backdrop.BorderTextures(frame), dispelColors, button.ufDispelTextures)
 	end
 end
 
@@ -407,7 +440,8 @@ end
 -- border's; only types with a dispel colour light up. Geometry and opacity
 -- changes keep the registration; colours, style and toggles renew it.
 -- Holders are created on first use, below the cover, so the border and texts
--- stay on top of the glow.
+-- stay on top of the glow. The FramesUI style's halo has no holder: it is
+-- the compact border's glow pieces, and its reach is the art's, not size.
 local dispelGlows = setmetatable({}, { __mode = "k" })
 local glowHolders = setmetatable({}, { __mode = "k" })
 
@@ -426,16 +460,24 @@ local function GlowHolder(button, style)
 	return holders[style]
 end
 
--- The shown glow holder of a button, if any.
+-- The shown glow of a button, if any: its holder, or in the FramesUI style
+-- its compact border's glow pieces ({ textures = pieces }).
+local compactGlows = setmetatable({}, { __mode = "k" })
 function AuraIcon.GetGlow(button)
 	local state = dispelGlows[button]
-	return state and state.active
+	if state and state.active then return state.active end
+	local border = dispelBorders[button] and dispelBorders[button].halo
+	if not border then return nil end
+	if not compactGlows[border] then compactGlows[border] = { textures = select(2, border:GetTextures()) } end
+	return compactGlows[border]
 end
 
 function AuraIcon.ApplyDispelGlow(button, cfg, width, height, dispelColors)
 	local glow = cfg.dispelGlow
 	local enabled = glow and glow.enabled and button.ufHarmful or false
 	local style = enabled and (glow.style == "proc" and "proc" or "halo") or nil
+	-- The FramesUI halo is part of the compact border (ApplyDispelBorder).
+	if CompactHalo(button, cfg) then style = nil end
 	local active = style and GlowHolder(button, style) or nil
 	for _, holder in pairs(glowHolders[button] or {}) do holder:SetShown(holder == active) end
 	if style == "proc" then

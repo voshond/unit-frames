@@ -247,4 +247,74 @@ describe("Native debuff glow #glow", function()
 		end
 		for _, texture in ipairs(Proc(untyped).textures) do assert.is_false(texture:IsShown()) end
 	end)
+
+	-- FUM-41: in the FramesUI style the halo is the compact border's glow pieces.
+	describe("in the FramesUI style", function()
+		local function Glows(button) return ns.AuraIcon.GetGlow(button).textures end
+
+		local function Options(button, textures)
+			local list = {}
+			for _, texture in ipairs(textures) do list[#list + 1] = button.__state.dispelTextures[texture] end
+			return list
+		end
+
+		before_each(function()
+			ns.Config:SetUnitValue("player", "auras.border.border", "FramesUI")
+			ns.Config:SetUnitValue("player", "auras.dispelGlow", { enabled = true, style = "halo", opacity = 0.6 })
+		end)
+
+		it("registers the compact glow pieces for typed debuffs only, with no holder frame", function()
+			local button = Button()
+			assert.is_nil(Halo(button))
+			local glows = Glows(button)
+			assert.equals(#button.ufDispelTextures, #glows)
+			assert.same(glows, button.ufGlowTextures)
+			for _, options in ipairs(Options(button, glows)) do
+				assert.equals(Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, options.style)
+				assert.is_false(options.showWithoutDispelType)
+			end
+			for _, options in ipairs(Options(button, button.ufDispelTextures)) do assert.is_true(options.showWithoutDispelType) end
+			for _, texture in ipairs(glows) do
+				assert.equals(button.ufCover, texture:GetParent())
+				assert.equals("ADD", texture:GetBlendMode())
+				assert.equals(0.6, texture:GetAlpha())
+			end
+		end)
+
+		it("keeps the registration through opacity changes and drops it when turned off", function()
+			local button = Button()
+			local glows, calls = Glows(button), AddCalls(button)
+			ns.Config:SetUnitValue("player", "auras.dispelGlow.opacity", 0.9)
+			assert.equals(0, calls())
+			for _, texture in ipairs(glows) do assert.equals(0.9, texture:GetAlpha()) end
+			ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", false)
+			assert.is_nil(ns.AuraIcon.GetGlow(button))
+			assert.is_nil(button.ufGlowTextures)
+			for _, texture in ipairs(glows) do
+				assert.is_nil(button.__state.dispelTextures[texture])
+				assert.is_false(texture:IsShown())
+			end
+		end)
+
+		it("leaves untyped samples unlit", function()
+			auras:ShowSample({ debuffs = { { icon = "sample", dispelName = "Magic" }, { icon = "sample" } } })
+			local typed, untyped = auras.previewContainers.debuffs.ufElements[1], auras.previewContainers.debuffs.ufElements[2]
+			assert.is_nil(Halo(typed))
+			for _, texture in ipairs(Glows(typed)) do
+				assert.is_true(texture:IsShown())
+				assert.same(MAGIC, texture.__state.vertexColor)
+			end
+			for _, texture in ipairs(Glows(untyped)) do assert.is_false(texture:IsShown()) end
+		end)
+
+		it("keeps the proc style on its holder", function()
+			ns.Config:SetUnitValue("player", "auras.dispelGlow.style", "proc")
+			local button = Button()
+			local proc = Proc(button)
+			assert.is_true(proc:IsShown())
+			assert.equals(2, #Registered(button, proc))
+			assert.is_nil(button.ufGlowTextures)
+			assert.equals(proc, ns.AuraIcon.GetGlow(button))
+		end)
+	end)
 end)
