@@ -1,6 +1,6 @@
 local _, ns = ...
 local Media, Util = ns.Media, ns.Util
-local Backdrop = ns.Components.Backdrop
+local Backdrop, Border = ns.Components.Backdrop, ns.Components.Border
 
 --[[
 A row of equal points side by side (combo points), filled up to a value.
@@ -58,7 +58,7 @@ function PointBar:OnApply(cfg)
 	local r, g, b, a = Util.UnpackColor(cfg.color)
 	local bgCfg = cfg.background
 	for _, point in ipairs(self.points) do
-		Backdrop.ApplyTo(point.holder, cfg.border)
+		Border.ApplyTo(point.holder, cfg.border)
 		Backdrop.Inset(point.bar, point.holder, cfg.border)
 		point.bar:SetStatusBarTexture(texture)
 		point.bar:SetStatusBarColor(r, g, b, a)
@@ -124,6 +124,7 @@ function PointBar:Preview(value, max)
 end
 
 function PointBar:OnRelease()
+	for _, point in ipairs(self.points) do Border.Release(point.holder) end
 	self:SetMax(0)
 	self:SetValue(0)
 end

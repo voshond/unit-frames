@@ -30,6 +30,28 @@ local function FramesUIBorder(unit)
 	end
 end
 
+-- Borders on every part that has one: portrait, health bar, castbar and
+-- combo points, in one border style.
+local function PartBorders(border)
+	return function(ns)
+		for _, key in ipairs({ "border", "portrait.border", "health.bar.border", "castbar.border" }) do
+			ns.Config:SetUnitValue("target", key .. ".enabled", true)
+			ns.Config:SetUnitValue("target", key .. ".border", border)
+		end
+		ns.Config:SetUnitValue("target", "comboPoints.border.enabled", true)
+		ns.Config:SetUnitValue("target", "comboPoints.border.border", border)
+		ns.Config:SetUnitValue("target", "comboPoints.border.size", border == "FramesUI" and 12 or 1)
+	end
+end
+
+local function CastbarBorder(border)
+	return function(ns)
+		ns.Config:SetUnitValue("player", "castbar.enabled", true)
+		ns.Config:SetUnitValue("player", "castbar.border.enabled", true)
+		ns.Config:SetUnitValue("player", "castbar.border.border", border)
+	end
+end
+
 local function NoBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", false)
 end
@@ -133,6 +155,10 @@ return {
 	{ name = "player-tooltip-border", build = UnitFrame("player", { showCast = false }, TooltipBorder) },
 	{ name = "player-framesui-border", build = UnitFrame("player", { showCast = false }, FramesUIBorder("player")) },
 	{ name = "target-framesui-border", build = UnitFrame("target", { showCast = false }, FramesUIBorder("target")) },
+	{ name = "target-parts-framesui", build = UnitFrame("target", { comboPoints = 3 }, PartBorders("FramesUI")) },
+	{ name = "target-parts-legacy", build = UnitFrame("target", { comboPoints = 3 }, PartBorders("Blizzard Tooltip")) },
+	{ name = "player-castbar-framesui", build = UnitFrame("player", nil, CastbarBorder("FramesUI")) },
+	{ name = "player-castbar-legacy", build = UnitFrame("player", nil, CastbarBorder("Blizzard Tooltip")) },
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },

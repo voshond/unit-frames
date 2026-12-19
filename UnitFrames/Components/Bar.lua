@@ -1,6 +1,6 @@
 local _, ns = ...
 local Media, Util = ns.Media, ns.Util
-local Backdrop = ns.Components.Backdrop
+local Backdrop, Border = ns.Components.Backdrop, ns.Components.Border
 
 --[[
 A status bar: health, power, experience, cast progress, ...
@@ -236,11 +236,7 @@ function Bar:OnCreate(parent, spec)
 end
 
 function Bar:OnApply(cfg)
-	if self.spec.nativeLayout then
-		Backdrop.ApplyToFixedSize(self.frame, cfg.border, self:GetKnownSize())
-	else
-		Backdrop.ApplyTo(self.frame, cfg.border)
-	end
+	Border.ApplyTo(self.frame, cfg.border, self.spec.nativeLayout and self:KnownBorderSize() or nil)
 	Backdrop.Inset(self.bar, self.frame, cfg.border)
 
 	local texture = Media:Fetch("statusbar", cfg.texture)
@@ -322,9 +318,18 @@ end
 function Bar:SetKnownSize(width, height)
 	self.knownWidth, self.knownHeight = width, height
 	if self.resolved then
-		Backdrop.ApplyToFixedSize(self.frame, self.resolved.border, width, height)
+		Border.ApplyTo(self.frame, self.resolved.border, self:KnownBorderSize())
 		self:SizeParts(self:GetKnownInnerSize())
 	end
+end
+
+-- Border options with the known size: a native-layout bar's own size may be
+-- secret, so its border never reads it. One table per bar, reused.
+function Bar:KnownBorderSize()
+	local size = self.knownBorderSize or {}
+	self.knownBorderSize = size
+	size.width, size.height = self:GetKnownSize()
+	return size
 end
 
 function Bar:GetKnownSize()
@@ -422,6 +427,7 @@ function Bar:GetOverheal()
 end
 
 function Bar:OnRelease()
+	Border.Release(self.frame)
 	if self.pendingDamage then self.pendingDamage:Release() end
 end
 

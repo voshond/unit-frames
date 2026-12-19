@@ -64,12 +64,18 @@ local function OwnOverlay(frame)
 	return overlay
 end
 
+-- A known height under two border cells (a castbar): the corners overlap,
+-- so the box draws no side edges (FramesUI's thin box).
+local function Thin(opts, size)
+	return opts.height ~= nil and opts.height < 2 * size or nil
+end
+
 local function NewState(frame, opts, size, texel, inset)
 	local overlay = opts.overlay
 	if overlay == nil then overlay = opts.raiseBorder ~= false and OwnOverlay(frame) or false end
 	local state = { signature = {}, color = {}, overlay = overlay, owned = opts.overlay == nil and overlay or nil }
 	state.box = ns.UI.context:Box(frame, {
-		instant = true, shadow = false, fillInset = inset, overlay = overlay,
+		instant = true, shadow = false, fillInset = inset, overlay = overlay, thin = Thin(opts, size),
 		metrics = { size = size, texel = texel, width = opts.width, height = opts.height },
 	})
 	boxes[frame] = state
@@ -117,7 +123,7 @@ function Border.ApplyTo(frame, cfg, opts)
 		state.cfg, state.opts = cfg, opts
 		if not Changed(state, cfg, opts, size, texel, inset, background) then return nil, state.box end
 		Backdrop.Clear(frame)
-		state.box.opts.fillInset = inset
+		state.box.opts.fillInset, state.box.opts.thin = inset, Thin(opts, size)
 		state.box:SetMetrics(size, texel, opts.width, opts.height)
 		state.box:SetShown(true)
 	else
