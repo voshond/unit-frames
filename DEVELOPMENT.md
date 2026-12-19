@@ -759,6 +759,45 @@ report box. `/uf check reset` starts again. Read the results with:
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' check
 ```
 
+#### Final 40-raid check (UNIT-68, 2026-12-20)
+
+`/uf check` on build 5b305d3, client 1.60.1 71542, test character Thalaron
+Neverwinter (solo, 40-member static ClickGrid preview). The baseline is
+`perf/baseline/UnitFrames.lua` (FUM-12: client 1.60.1 71427, Aethala
+Wintersong). The two runs set the theme's aura icon border to Blizzard
+Tooltip and to FramesUI.
+
+Suite medians (`/uf perf suite`):
+
+| Operation | FUM-12 baseline | Run, Blizzard Tooltip | Run, FramesUI |
+|---|---|---|---|
+| schema | 12.010 ms, 621.8 KB | 8.282 ms, 621.8 KB | 8.079 ms, 621.8 KB |
+| units | 42.026 ms, 1767.5 KB | 28.715 ms, 1756.2 KB | 28.597 ms, 1756.2 KB |
+| clickgrid | 718.322 ms, 20845.2 KB | 491.806 ms, 21230.2 KB | 496.493 ms, 21152.6 KB |
+
+Detailed reports (one run each):
+
+| Report | FUM-12 baseline | Run, Blizzard Tooltip | Run, FramesUI |
+|---|---|---|---|
+| measure units | 42.866 ms, 1790.9 KB | 29.211 ms, 1784.9 KB | 39.493 ms, 1780.7 KB |
+| measure clickgrid | 718.187 ms, 20866.7 KB | 504.227 ms, 21666.9 KB | 513.569 ms, 21543.8 KB |
+| measure preview | 65.270 ms, 1688.5 KB | 46.365 ms, 1796.3 KB | 44.495 ms, 1697.4 KB |
+| measure auras | 28.374 ms, 1782.9 KB | 19.072 ms, 1761.4 KB | 19.782 ms, 1761.4 KB |
+| measure create | 557.334 ms, 34822.2 KB | 393.660 ms, 34604.5 KB | 388.725 ms, 34604.4 KB |
+
+Every median is faster than the baseline. ClickGrid allocations are 1.5 to 4
+percent higher. `measure clickgrid` now counts 60 `auraButtonStyle` calls
+(none before); `unitLayout`, `rowLayoutWrite` and `decorationReflow` did not
+rise. `measure auras` builds a bare Auras component that does not follow the
+theme's aura border, so both runs measured the same aura style
+(`auraDispelRegister` 80 in both). The per-style aura comparison is still open.
+
+Startup (`/uf perf startup`, then /reload): startup units 215.9 ms, 23.4 MB
+allocated; startup clickgrid 2886.0 ms, 275.7 MB allocated, 7200
+`auraDispelRegister`; cold preview create 478.1 ms. Snapshot after it:
+UnitFrames Lua 65005.2 KB, UnitFrames_ClickGrid Lua 8810.6 KB. FUM-12 has no
+startup numbers to compare with.
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
