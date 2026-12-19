@@ -692,7 +692,7 @@ describe("Getting started window #onboarding", function()
 			assert.is_true(Is(button, "Button"))
 			assert.equals(ob.UI, button.context)
 		end
-		assert.is_true(Is(shell.panel, "Panel"))
+		assert.is_true(Is(shell.panel, "Modal"))
 		for _, switch in ipairs({ steps.Look.switch, steps.Look.cardSize, steps.Tweaks.switch, steps.Extras.switch }) do
 			assert.is_true(Is(switch, "SegmentButton"))
 		end
@@ -700,6 +700,25 @@ describe("Getting started window #onboarding", function()
 		for key, toggle in pairs(steps.Extras.toggles) do assert.is_true(Is(toggle, "Toggle"), key) end
 		assert.is_true(Is(steps.Extras.newProfile, "Toggle"))
 		for _, card in ipairs(steps.Ready.cards) do assert.is_true(Is(card, "Button")) end
+	end)
+
+	it("dims the screen with the Modal scrim, which closes with the window", function()
+		local _, onboarding = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local shell = onboarding.shell
+		assert.is_true(shell.panel.scrim:IsShown())
+		assert.equals("FULLSCREEN_DIALOG", shell.panel.scrim:GetFrameStrata())
+		assert.equals("FULLSCREEN_DIALOG", shell.window:GetFrameStrata())
+		assert.is_true(shell.window:GetFrameLevel() > shell.panel.scrim:GetFrameLevel())
+		-- Combat hides the window at once; the scrim goes with it.
+		shell.frame:Hide()
+		assert.is_false(shell.panel.scrim:IsShown())
+		assert.is_false(onboarding:IsShown())
+		onboarding:Open()
+		assert.is_true(shell.panel.scrim:IsShown())
+		shell.panel:Close()
+		assert.is_false(shell.panel.scrim:IsShown())
+		assert.is_false(shell.window:IsShown())
 	end)
 
 	it("fits every choice's longest label in its segment", function()

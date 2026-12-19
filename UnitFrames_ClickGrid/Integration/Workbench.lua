@@ -178,14 +178,13 @@ function CG:RegisterBindingEntry(wb)
 		return selected
 	end
 	local REACTIONS = {
-		{ key = "friendly", tag = "F", color = { 0.31, 0.88, 0.48 }, label = "Friendly" },
-		{ key = "hostile", tag = "H", color = { 1, 0.35, 0.3 }, label = "Hostile" },
+		{ key = "friendly", tag = "F", color = "success", label = "Friendly" },
+		{ key = "hostile", tag = "H", color = "danger", label = "Hostile" },
 	}
 	-- The grid fills the stage: column widths and row heights follow it, between
 	-- these bounds; the stage scale only zooms the content.
-	local FONT_SIZE, NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP = 10, 66, 16, 84, 3
+	local NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP, ICON_SIZE = 66, 16, 84, 3, 12
 	local MIN_WIDTH, MIN_HEIGHT, MAX_HEIGHT = 64, 30, 52
-	local function Font() return UF.Media:GetFontObject(UF.Config:GetTheme().font, FONT_SIZE) end
 	wb:Register({ id = "clickgrid.bindings", name = "Click spells", category = "Party & raid (ClickGrid)", fillStage = true,
 		scope = "Current ClickGrid specialization; friendly and hostile clicks",
 		settingsTargets = function() return { { id = "style", schema = schema } } end,
@@ -193,35 +192,31 @@ function CG:RegisterBindingEntry(wb)
 			pageId = "@bindings", hint = "Select a grid cell to edit its friendly or hostile action for the current specialization. Clique may own live clicks." } },
 		size = { 700, 460 }, refreshOn = { "ClickGridConfigChanged", "ClickGridBindingsCompiled" },
 		create = function(stage)
+			local UI = wb.UI -- the Workbench window's FramesUI context
 			local handle = { frame = CreateFrame("Frame", nil, stage), cells = {}, columns = {}, rows = {} }
 			local frame = handle.frame
 			frame:SetSize(700, 460)
-			local note = frame:CreateFontString(nil, "OVERLAY")
+			local note = UI:Text(frame, { style = "small", wrap = true, justifyV = "TOP" })
 			handle.note = note
 			note:SetPoint("TOPLEFT")
 			note:SetPoint("TOPRIGHT")
 			note:SetHeight(NOTE_HEIGHT)
-			note:SetJustifyH("LEFT")
-			note:SetJustifyV("TOP")
 
 			-- Spells dropped onto a line, or a click while carrying one, bind that
-			-- line's cell and reaction at once; the cursor is cleared only after saving.
-			function handle:Receive(line)
-				if self.released then return end
-				local value, reason = B:DecodeCursor()
-				if value == nil and reason == nil then return self:Select(line) end
+			-- line's cell and reaction at once; the line's slot clears the cursor only
+			-- after saving. A rejected cursor (value nil) only says why.
+			function handle:Receive(line, value, reason)
+				if self.released then return false end
 				-- Set before saving: a saved change redraws the grid through its config event.
 				editor.button, editor.modifier, self.message = line.button, line.modifier, nil
 				local ok = false
-				if value then
-					ok, reason = CG.Config:SetAction(line.button, line.modifier, line.reaction, value)
-					if ok then ClearCursor() end
-				end
+				if value then ok, reason = CG.Config:SetAction(line.button, line.modifier, line.reaction, value) end
 				wb:SelectSection(line.reaction)
 				if not ok then
 					self.message = reason or "The action could not be saved."
 					self:Apply()
 				end
+				return ok, reason
 			end
 			-- A click with an empty cursor opens the line's settings page instead.
 			function handle:Select(line)
@@ -231,50 +226,42 @@ function CG:RegisterBindingEntry(wb)
 				wb:RefreshInspector()
 				self:Apply()
 			end
-			local function ShowTooltip(line)
+			local function ShowTooltip(tooltip, line)
 				local info = line.info
-				GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
-				GameTooltip:SetText(B.buttons[line.button] .. " / " .. line.title, 1, 1, 1)
-				GameTooltip:AddLine(info.name, 1, 1, 1)
-				GameTooltip:AddLine(info.status, unpack(info.inactive and UF.Skin.colors.warning or UF.Skin.colors.textDim))
-				GameTooltip:AddLine("Drop a spell or macro here, or click with one on the cursor. Click to edit this binding.",
+				tooltip:SetText(B.buttons[line.button] .. " / " .. line.title, 1, 1, 1)
+				tooltip:AddLine(info.name, 1, 1, 1)
+				local r, g, b = UI:ColorRGBA(info.inactive and "danger" or "textMuted")
+				tooltip:AddLine(info.status, r, g, b)
+				tooltip:AddLine("Drop a spell or macro here, or click with one on the cursor. Click to edit this binding.",
 					nil, nil, nil, true)
-				GameTooltip:Show()
 			end
+			-- One reaction of a cell: its tag, then a compact drop slot whose whole
+			-- row takes drops and clicks.
 			local function CreateLine(cell, button, modifier, reaction)
-				local line = CreateFrame("Button", nil, cell)
-				line.button, line.modifier, line.reaction = button, modifier[1], reaction.key
-				line.title = modifier[2] .. " / " .. reaction.label
-				local highlight = line:CreateTexture(nil, "HIGHLIGHT")
-				highlight:SetAllPoints()
-				highlight:SetColorTexture(unpack(UF.Skin.colors.hover))
-				line.tag = line:CreateFontString(nil, "OVERLAY")
-				line.tag:SetFontObject(Font())
-				line.tag:SetPoint("LEFT", 4, 0)
-				line.tag:SetTextColor(unpack(reaction.color))
-				line.icon = line:CreateTexture(nil, "ARTWORK")
-				line.icon:SetPoint("LEFT", 14, 0)
-				line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-				line.name = line:CreateFontString(nil, "OVERLAY")
-				line.name:SetFontObject(Font())
-				line.name:SetPoint("LEFT", line.icon, "RIGHT", 3, 0)
-				line.name:SetPoint("RIGHT", -3, 0)
-				line.name:SetJustifyH("LEFT")
-				line.name:SetWordWrap(false)
-				line:SetScript("OnReceiveDrag", function() handle:Receive(line) end)
-				line:SetScript("OnClick", function()
-					if CG.Caps.cursor and GetCursorInfo() ~= nil then handle:Receive(line) else handle:Select(line) end
-				end)
-				line:SetScript("OnEnter", ShowTooltip)
-				line:SetScript("OnLeave", function() GameTooltip:Hide() end)
+				local line = { button = button, modifier = modifier[1], reaction = reaction.key,
+					title = modifier[2] .. " / " .. reaction.label }
+				line.frame = CreateFrame("Frame", nil, cell)
+				line.tag = UI:Text(line.frame, { text = reaction.tag, style = "small", color = reaction.color })
+				line.tag:SetPoint("LEFT", line.frame, "LEFT", 4, 0)
+				line.slot = UI:ActionSlot(line.frame, { compact = true, size = ICON_SIZE,
+					accept = function()
+						-- Without cursor access a click only selects, as with an empty cursor.
+						if not CG.Caps.cursor then return nil end
+						local value, reason = B:DecodeCursor()
+						if value == nil and reason then handle:Receive(line, nil, reason) end
+						return value, reason
+					end,
+					describe = function(choice) return B:Describe(choice) end,
+					onChange = function(value) return handle:Receive(line, value) end,
+					onSelect = function() handle:Select(line) end,
+					tooltip = function(tooltip) ShowTooltip(tooltip, line) end,
+				})
+				line.slot:SetPoint("LEFT", line.frame, "LEFT", 14, 0)
+				line.slot:SetPoint("RIGHT", line.frame, "RIGHT", -3, 0)
 				return line
 			end
 			local function Label(justify)
-				local label = frame:CreateFontString(nil, "OVERLAY")
-				label:SetFontObject(Font())
-				label:SetJustifyH(justify)
-				label:SetWordWrap(false)
-				return label
+				return UI:Text(frame, { style = "small", justify = justify })
 			end
 			for column, name in ipairs(B.buttons) do
 				handle.columns[column] = Label("CENTER")
@@ -284,8 +271,8 @@ function CG:RegisterBindingEntry(wb)
 				handle.rows[row] = Label("RIGHT")
 				handle.rows[row]:SetText((modifier[2]:gsub(" %+ ", "+")))
 				for column in ipairs(B.buttons) do
-					local cell = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-					UF.Skin.ApplyPanel(cell, "button")
+					local cell = CreateFrame("Frame", nil, frame)
+					cell.box = UI:Box(cell, { fill = "surface", border = "border" })
 					cell.lines = {}
 					for _, reaction in ipairs(REACTIONS) do
 						cell.lines[reaction.key] = CreateLine(cell, column, modifier, reaction)
@@ -302,7 +289,6 @@ function CG:RegisterBindingEntry(wb)
 				local cellHeight = math.floor((height - top - GAP * rows) / rows)
 				cellHeight = math.min(MAX_HEIGHT, math.max(MIN_HEIGHT, cellHeight))
 				local lineHeight = math.floor((cellHeight - 2) / 2)
-				local iconSize = math.min(14, lineHeight - 2)
 				for column, label in ipairs(self.columns) do
 					local x = LABEL_WIDTH + GAP + (column - 1) * (cellWidth + GAP)
 					label:ClearAllPoints()
@@ -320,12 +306,11 @@ function CG:RegisterBindingEntry(wb)
 						cell:SetPoint("TOPLEFT", frame, "TOPLEFT", LABEL_WIDTH + GAP + (column - 1) * (cellWidth + GAP), -y)
 						cell:SetSize(cellWidth, cellHeight)
 						for index, reaction in ipairs(REACTIONS) do
-							local line = cell.lines[reaction.key]
+							local line = cell.lines[reaction.key].frame
 							line:ClearAllPoints()
 							line:SetPoint("TOPLEFT", cell, "TOPLEFT", 1, -1 - (index - 1) * lineHeight)
 							line:SetPoint("RIGHT", cell, "RIGHT", -1, 0)
 							line:SetHeight(lineHeight)
-							line.icon:SetSize(iconSize, iconSize)
 						end
 					end
 				end
@@ -333,37 +318,26 @@ function CG:RegisterBindingEntry(wb)
 			frame:SetScript("OnSizeChanged", function() handle:Layout() end)
 
 			function handle:Apply()
-				local font = Font()
 				local owner = B:IsExternal() and "Clique owns live clicks. These saved bindings are inactive while Clique is loaded."
 					or "Drop a spell or macro from your spellbook, action bars or macro window onto a friendly (F) or hostile (H)"
 						.. " line, or click a line to edit it. All bindings are applied on mouse release."
 				local errors = CG.bindingErrors or {}
 				local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
-				note:SetFontObject(font)
 				note:SetText(owner .. "\nSpecialization: " .. CG.Config:SpecKey() .. ((CG.pending or CG.pendingBindings) and " — changes pending until combat ends" or "")
 					.. "\n" .. B:DescribeSmart(B.SMART[1], all.resurrect) .. " · " .. B:DescribeSmart(B.SMART[2], all.summon)
 					.. (#errors > 0 and "\n" .. errors[1] .. (#errors > 1 and " (and " .. (#errors - 1) .. " more inactive bindings)" or "") or "")
 					.. (self.message and "\n|cffff5a4d" .. self.message .. "|r" or ""))
-				for _, label in ipairs(self.columns) do label:SetFontObject(font) end
-				for _, label in ipairs(self.rows) do label:SetFontObject(font) end
 				for row, modifier in ipairs(B.modifiers) do
 					for column in ipairs(B.buttons) do
 						local cell = self.cells[row .. ":" .. column]
 						local selected = editor.button == column and editor.modifier == modifier[1]
-						cell:SetBackdropBorderColor(unpack(UF.Skin.colors[selected and "accent" or "border"]))
+						cell.box:SetColors(false, selected and "accent" or "border")
 						for _, reaction in ipairs(REACTIONS) do
 							local line, choice = cell.lines[reaction.key], all["button" .. column][modifier[1]][reaction.key]
-							local info = B:Describe(choice)
-							line.info = info
-							line.tag:SetFontObject(font)
-							line.tag:SetText(reaction.tag)
-							line.icon:SetTexture(info.icon)
-							line.icon:SetDesaturated(info.inactive == true)
-							line.name:SetFontObject(font)
-							line.name:SetText(info.name)
-							local color = info.inactive and UF.Skin.colors.warning
-								or choice.action == "none" and UF.Skin.colors.textDim or UF.Skin.colors.text
-							line.name:SetTextColor(color[1], color[2], color[3])
+							line.info = B:Describe(choice)
+							line.slot:SetValue(choice)
+							-- The compact slot only greys an inactive icon; its name says so too.
+							line.slot.name:SetColor(line.info.inactive and "danger" or choice.action == "none" and "textMuted" or nil)
 						end
 					end
 				end
@@ -374,9 +348,14 @@ function CG:RegisterBindingEntry(wb)
 				frame:SetScript("OnSizeChanged", nil)
 				for _, cell in pairs(self.cells) do
 					for _, line in pairs(cell.lines) do
-						for _, script in ipairs({ "OnReceiveDrag", "OnClick", "OnEnter", "OnLeave" }) do line:SetScript(script, nil) end
+						line.slot:Release()
+						line.tag:Release()
 					end
+					cell.box:Release()
 				end
+				for _, label in ipairs(self.columns) do label:Release() end
+				for _, label in ipairs(self.rows) do label:Release() end
+				note:Release()
 				frame:Hide()
 			end
 			handle:Apply()

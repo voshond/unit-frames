@@ -190,9 +190,9 @@ describe("ClickGrid preview lifecycle", function()
 		assert.is_nil(next(CG.retiredPreviews))
 	end)
 	it("releases action drop slots without leaving listeners or callbacks", function()
-		local UF = Helpers.LoadClickGrid(true)
+		Helpers.LoadClickGrid(true)
 		local saved = 0
-		local slot = UF.Widgets.ActionSlot:New(UIParent, {
+		local slot = LibStub("FramesUI-1.0"):New("ActionSlotSpec"):ActionSlot(UIParent, {
 			accept = function() return { action = "spell", spell = "2061" } end,
 			describe = function(value) return { name = value.action } end,
 			onChange = function() saved = saved + 1; return true end,
