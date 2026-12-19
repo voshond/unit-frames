@@ -70,7 +70,6 @@ Components\CastbarFrame.lua
 Components\Portrait.lua
 Components\Glow.lua
 Components\AuraIcon.lua
-Components\AuraDispelSpike.lua
 Components\Auras.lua
 Components\AuraBar.lua
 Components\StackIcon.lua
@@ -87,12 +86,6 @@ Components\ReadyCheck.lua
 Components\UnitFrame.lua
 
 Timers\Config.lua
-
-Widgets\Skin.lua
-Widgets\Widget.lua
-Widgets\Button.lua
-Widgets\Checkbox.lua
-Widgets\ActionSlot.lua
 
 Units\Rows.lua
 Units\Definitions.lua

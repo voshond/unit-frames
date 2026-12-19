@@ -189,7 +189,6 @@ in source is needed before tagging.
 |---|---|
 | `UnitFrames/Core/` | Bootstrap, classes, schemas, stores, configuration, profiles and sharing strings, theme, media and text formats |
 | `UnitFrames/Components/` | Reusable visuals, independent of oUF bindings |
-| `UnitFrames/Widgets/` | Shared settings controls and schema-driven inspector |
 | `UnitFrames/Units/` | Unit definitions, oUF bindings, data elements and preview writers |
 | `UnitFrames/Integration/` | Edit Mode and launcher integration |
 | `UnitFrames_Workbench/` | Load-on-demand settings, component gallery and static/animated/live previews |

@@ -4,11 +4,11 @@ local _, ns = ...
 Minimal single-inheritance class helper. A class is a table used as the
 metatable of its instances; subclasses look up missing keys in the parent.
 
-Three kinds of building blocks use it, or deliberately don't:
+Two kinds of building blocks use it, or deliberately don't:
   Component   configurable visuals: schema, config cascade and lifecycle
               (Components/Component.lua)
-  Widget      settings controls with plain opts (Widgets/Widget.lua)
   Object      any other stateful helper: Class:New(...) calls Init(...)
+Settings controls are FramesUI widgets (Core/UI.lua, the Workbench's wb.UI).
 Stateless logic (layout calculations, schema builders) stays a plain module
 table of functions.
 ]]
