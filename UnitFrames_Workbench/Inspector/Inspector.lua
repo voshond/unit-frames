@@ -31,7 +31,7 @@ colour and get a reset button.
 Extra option types understood only here:
   action     { key, type = "action", label } -> target.invoke(path)
   actionslot { key, type = "actionslot", label, accept, describe, empty, extras }
-             -> an ActionSlot drop target (see UnitFrames/Widgets/ActionSlot.lua).
+             -> a FramesUI ActionSlot drop target (see FramesUI's Components/ActionSlot.lua).
              It needs target.set to return true, or false plus a reason.
 ]]
 local Inspector = {}
