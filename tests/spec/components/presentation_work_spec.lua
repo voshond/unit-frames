@@ -110,6 +110,34 @@ describe("Presentation work transactions", function()
 		assert.equals(7, Size())
 	end)
 
+	it("makes no FramesUI calls when a unit frame applies unchanged settings", function()
+		UF.Config:SetUnitValue("target", "border.border", "FramesUI")
+		local uf = UF.Units.frames.target.uf
+		local box = UF.Components.Border.BoxOf(uf.border)
+		local calls, made = {}, 0
+		for name, method in pairs(UF.UI.lib.Widgets.Box) do
+			if type(method) == "function" and name ~= "New" then
+				box[name] = function(...)
+					calls[#calls + 1] = name
+					return method(...)
+				end
+			end
+		end
+		local Box = UF.UI.context.Box
+		UF.UI.context.Box = function(...) made = made + 1; return Box(...) end
+		uf:Apply()
+		UF.Units:Refresh("target")
+		uf:SetClassification(nil)
+		uf:SetUnitState(nil)
+		uf:SetHovered(true)
+		uf:SetHovered(false)
+		UF.UI.context.Box = Box
+		assert.same({}, calls)
+		assert.equals(0, made)
+		UF.Config:SetUnitValue("target", "border.size", 20)
+		assert.is_true(#calls > 0)
+	end)
+
 	it("coalesces live refresh layout without suppressing data updates or combat event layout", function()
 		local frame = UF.Units.frames.player
 		UF.Perf.counters = {}

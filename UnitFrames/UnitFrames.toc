@@ -53,6 +53,7 @@ Tracking\ProcSpells.lua
 
 Components\Component.lua
 Components\Backdrop.lua
+Components\Border.lua
 Components\Overheal.lua
 Components\DecorationStack.lua
 Components\IconPlacement.lua

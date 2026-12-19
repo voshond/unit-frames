@@ -24,10 +24,13 @@ end
 function Media:List(kind)
 	local list = LSM:List(kind)
 	if kind ~= "border" then return list end
-	-- Native multi-piece artwork is an addon option, not an LSM edge file.
-	local borders = {} -- never mutate LSM's cached list
-	for i, key in ipairs(list) do borders[i] = key end
-	borders[#borders + 1] = "Blizzard Raid"
+	-- Native multi-piece artwork and FramesUI's border are addon options, not
+	-- LSM edge files.
+	local borders, listed = {}, {} -- never mutate LSM's cached list
+	for i, key in ipairs(list) do borders[i], listed[key] = key, true end
+	for _, key in ipairs({ "Blizzard Raid", "FramesUI" }) do
+		if not listed[key] then borders[#borders + 1] = key end
+	end
 	table.sort(borders)
 	return borders
 end

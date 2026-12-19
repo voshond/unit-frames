@@ -2,7 +2,7 @@ local _, ns = ...
 local Auras = ns.Components.Auras
 local AuraBar = Auras:Extend("AuraBar")
 local KINDS = { "buffs", "debuffs" }
-local Backdrop = ns.Components.Backdrop
+local Backdrop, Border = ns.Components.Backdrop, ns.Components.Border
 local LAYOUT_TEMPLATE = "DisableUntrustedLayoutScriptsTemplate"
 
 -- A separate structural row, using the same native aura presentation as blocks.
@@ -322,7 +322,10 @@ end
 
 function AuraBar:Layout(width)
 	self.hostWidth = width or self.hostWidth or self.frame:GetParent():GetWidth()
-	Backdrop.ApplyToFixedSize(self.background, self.resolved.rowBackdrop, self.hostWidth, self.resolved.height, false)
+	local size = self.backgroundSize or { raiseBorder = false }
+	self.backgroundSize = size
+	size.width, size.height = self.hostWidth, self.resolved.height
+	Border.ApplyTo(self.background, self.resolved.rowBackdrop, size)
 	self.geometry = AuraBar.Geometry(self.resolved, self.hostWidth)
 	for _, kind in ipairs(KINDS) do
 		local geometry, group = self.geometry[kind], self.resolved[kind]
@@ -362,6 +365,11 @@ function AuraBar:Layout(width)
 	end
 	self:AnchorViewport()
 	if self.previewData and not self.renderingSamples then self:RenderSamples() end
+end
+
+function AuraBar:OnRelease()
+	Border.Release(self.background)
+	Auras.OnRelease(self)
 end
 
 function AuraBar:GetSampleLimit(kind)

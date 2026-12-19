@@ -48,10 +48,56 @@ local function OwnProfile(db)
 	if not exists then db:CopyProfile("Default") end
 end
 
+--[[
+The border every profile drew before "FramesUI" became the default, and
+the stamp that keeps it. AceDB stores only values that differ from the
+defaults, so a profile that never set a border follows the default. Before
+AceDB loads, the stamp writes the old border into every raw profile without
+one. While the default is still the old border AceDB strips the stamp at
+logout, so it runs on every load; the first load with a new default stamps
+for good and sets global.borderStyleVersion. A fresh install only sets it.
+]]
+Config.LEGACY_BORDER = { borderTexture = "Blizzard Tooltip", borderSize = 12 }
+Config.BORDER_STYLE_VERSION = 1
+
+-- Whether the theme's border default differs from the old one.
+local function BorderDefaultChanged()
+	for key, value in pairs(Config.LEGACY_BORDER) do
+		if Schema.Find(ns.Theme.schema, key).default ~= value then return true end
+	end
+	return false
+end
+
+-- Fills the old border into a theme table where it has none.
+function Config.StampLegacyBorder(theme)
+	for key, value in pairs(Config.LEGACY_BORDER) do
+		if theme[key] == nil then theme[key] = value end
+	end
+end
+
+local function StampProfiles(saved)
+	local changed = BorderDefaultChanged()
+	if saved == nil then
+		return changed
+	end
+	if type(saved.global) == "table" and saved.global.borderStyleVersion == Config.BORDER_STYLE_VERSION then
+		return false
+	end
+	for _, profile in pairs(type(saved.profiles) == "table" and saved.profiles or {}) do
+		if type(profile) == "table" then
+			if type(profile.theme) ~= "table" then profile.theme = {} end
+			Config.StampLegacyBorder(profile.theme)
+		end
+	end
+	return changed
+end
+
 function Config:Initialize()
 	-- No saved variables yet: a first install, offered the Getting started guide.
 	self.freshInstall = UnitFramesDB == nil
+	local stamped = StampProfiles(UnitFramesDB)
 	self.db = LibStub("AceDB-3.0"):New("UnitFramesDB", BuildDefaults(), true)
+	if stamped then self.db.global.borderStyleVersion = Config.BORDER_STYLE_VERSION end
 	OwnProfile(self.db)
 	local function OnProfile()
 		self:ProfileChanged()

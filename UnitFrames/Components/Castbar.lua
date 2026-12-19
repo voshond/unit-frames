@@ -1,6 +1,7 @@
 local _, ns = ...
 local Util = ns.Util
-local Bar, Text, Backdrop = ns.Components.Bar, ns.Components.Text, ns.Components.Backdrop
+local Bar, Text, Backdrop, Border = ns.Components.Bar, ns.Components.Text, ns.Components.Backdrop,
+	ns.Components.Border
 local CastExtras = ns.CastExtras
 -- Every cast bar's bar and texts have the same structure: one schema each.
 local BAR_SCHEMA_OWNER, TEXT_SCHEMA_OWNER = {}, {}
@@ -137,11 +138,15 @@ end
 function Castbar:ApplyBorder()
 	local border = self.resolved.border
 	if self.knownWidth then
-		Backdrop.ApplyToFixedSize(self.frame, border, self.knownWidth, self.knownHeight)
+		-- Known sizes: a native-layout castbar's own size may be secret.
+		local size = self.knownBorderSize or {}
+		self.knownBorderSize = size
+		size.width, size.height = self.knownWidth, self.knownHeight
+		Border.ApplyTo(self.frame, border, size)
 		return
 	end
 	if self.spec.nativeLayout then return end
-	Backdrop.ApplyTo(self.frame, border)
+	Border.ApplyTo(self.frame, border)
 end
 
 function Castbar:OnApply(cfg)
@@ -220,6 +225,7 @@ function Castbar:SetPortraitPlacement(enabled)
 end
 
 function Castbar:OnRelease()
+	Border.Release(self.frame)
 	self.fade:Stop()
 	if self.gcd then
 		self.gcd:Release()
