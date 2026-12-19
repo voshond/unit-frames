@@ -81,4 +81,17 @@ describe("Dispel tint spike #spike", function()
 		assert.is_true(joined:find("bench 8 pieces", 1, true) ~= nil, joined)
 		assert.equals(12, #Registered(Button()), "the bench registers the live pieces again")
 	end)
+
+	-- In the client, tainted code may not call methods on aura buttons in combat.
+	it("reports forbidden aura buttons instead of failing", function()
+		Dress(4)
+		for button in pairs(ns.DispelSpike.buttons) do
+			button.IsVisible = function() error("Attempt to access forbidden object from code tainted by an AddOn") end
+		end
+		ns.DispelSpike:SampleCombat()
+		ns.DispelSpike:Command("report")
+		local joined = table.concat(ns.Config.db.global.perfText["dispel tint spike"].lines, "\n")
+		assert.is_true(joined:find("IsVisible outcomes: forbidden=", 1, true) ~= nil, joined)
+		assert.is_true(joined:find("Q6", 1, true) ~= nil, joined)
+	end)
 end)

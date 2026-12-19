@@ -88,18 +88,29 @@ local function Secret(value)
 	return issecretvalue and issecretvalue(value) or false
 end
 
--- Plain values of a getter, or "secret" / the error.
-local function Read(object, method)
-	if not object[method] then return "n/a" end
-	local values = { pcall(object[method], object) }
-	if not values[1] then return "error: " .. tostring(values[2]) end
+-- A pcall's result as plain text, or "secret", "forbidden" (an object
+-- tainted code may not touch, as aura buttons in combat) or the error.
+local function Outcome(ok, ...)
+	if not ok then
+		local err = tostring((...))
+		return err:find("forbidden", 1, true) and "forbidden" or err:find("secret", 1, true) and "secret"
+			or ("error: " .. err)
+	end
 	local parts = {}
-	for index = 2, #values do
-		local value = values[index]
+	for index = 1, select("#", ...) do
+		local value = select(index, ...)
 		if Secret(value) then return "secret" end
 		parts[#parts + 1] = type(value) == "number" and string.format("%.4f", value) or tostring(value)
 	end
 	return table.concat(parts, ",")
+end
+
+-- A getter of a button or its pieces; every such read goes through here.
+local function Read(object, method)
+	local ok, fn = pcall(function() return object[method] end)
+	if not ok then return "forbidden" end
+	if not fn then return "n/a" end
+	return Outcome(pcall(fn, object))
 end
 
 -- What a piece showed right after we set it up.
@@ -219,26 +230,28 @@ function Spike:HideAll()
 end
 
 -- Effective scale, size and FramesUI metrics of aura descendants, read in
--- combat (one second after it starts).
+-- combat (one second after it starts). Every outcome is kept: a read may be
+-- secret or the object forbidden to tainted code.
 function Spike:SampleCombat()
 	local fui = LibStub("FramesUI-1.0", true)
+	local tally = { lockdown = tostring(InCombatLockdown()) }
 	for button, state in pairs(self.buttons) do
-		if button:IsVisible() then
+		local visible = Read(button, "IsVisible")
+		tally[visible] = (tally[visible] or 0) + 1
+		if visible ~= "false" and #self.combat < 8 then
 			local sample = {
+				visible = visible,
 				button = Read(button, "GetEffectiveScale"), icon = Read(button.ufIconFrame, "GetEffectiveScale"),
 				cooldown = Read(button.ufCooldown, "GetEffectiveScale"), piece = Read(state.corners[1], "GetEffectiveScale"),
 				width = Read(button.ufIconFrame, "GetWidth"),
 			}
-			local ok, cell = pcall(function()
-				local value = button.ufIconFrame:GetEffectiveScale() * 2
-				return fui and select(1, fui.Pieces.Metrics(button.ufIconFrame, NOMINAL)) or value
-			end)
-			sample.metrics = ok and string.format("%.4f", cell) or ("error: " .. tostring(cell))
-			sample.lockdown = InCombatLockdown()
+			sample.metrics = Outcome(pcall(function()
+				return (fui.Pieces.Metrics(button.ufIconFrame, NOMINAL))
+			end))
 			self.combat[#self.combat + 1] = sample
-			if #self.combat >= 8 then return end
 		end
 	end
+	self.combatTally = tally
 end
 
 local frame = CreateFrame("Frame")
@@ -270,9 +283,11 @@ function Spike:Report()
 	local dressed, sample = 0, nil
 	for button, state in pairs(self.buttons) do
 		dressed = dressed + 1
-		if not sample or button:IsVisible() then sample = { button = button, state = state } end
+		if not sample or Read(button, "IsVisible") == "true" then sample = { button = button, state = state } end
 	end
 	Line("dressed aura buttons", dressed)
+	local fui = LibStub("FramesUI-1.0", true)
+	Line("FramesUI MINOR", fui and fui.MINOR, "art", fui and fui.mediaPath)
 	if not sample then
 		Line("no dressed buttons: turn the switch on, restart the client and get a debuff")
 		return
@@ -301,17 +316,16 @@ function Spike:Report()
 		self.engine.SetShown or 0, "SetAlpha", self.engine.SetAlpha or 0)
 	local shown = 0
 	for _, texture in ipairs(state.registered) do
-		local value = texture:IsShown()
-		if Secret(value) then shown = "secret"; break end
-		if value then shown = shown + 1 end
+		local value = Read(texture, "IsShown")
+		if value ~= "true" and value ~= "false" then shown = value; break end
+		if value == "true" then shown = shown + 1 end
 	end
 	Line("  sample button pieces shown now:", shown, "of", #state.registered)
 	if self.hidden then
 		local again = 0
 		for _, other in pairs(self.buttons) do
 			for _, texture in ipairs(other.registered) do
-				local value = texture:IsShown()
-				if not Secret(value) and value then again = again + 1 end
+				if Read(texture, "IsShown") == "true" then again = again + 1 end
 			end
 		end
 		Line(string.format("  after /uf perf dispel hide (%d pieces, %.0fs ago): %d shown again", self.hidden.count,
@@ -332,10 +346,16 @@ function Spike:Report()
 	Line("  LOOK: on a debuff with a duration, does the swipe darken the corners?")
 
 	Line("Q5 GetEffectiveScale on aura descendants in combat")
-	if #self.combat == 0 then Line("  no samples yet: enter combat with a debuff shown, then report again") end
+	if not self.combatTally then Line("  no samples yet: enter combat with a debuff shown, then report again") end
+	if self.combatTally then
+		local parts = {}
+		for key, value in pairs(self.combatTally) do parts[#parts + 1] = key .. "=" .. tostring(value) end
+		table.sort(parts)
+		Line("  button IsVisible outcomes:", table.concat(parts, " "))
+	end
 	for index, entry in ipairs(self.combat) do
-		Line(string.format("  #%d lockdown %s: button %s icon %s cooldown %s piece %s width %s metrics %s", index,
-			tostring(entry.lockdown), entry.button, entry.icon, entry.cooldown, entry.piece, entry.width, entry.metrics))
+		Line(string.format("  #%d visible %s: button %s icon %s cooldown %s piece %s width %s metrics %s", index,
+			entry.visible, entry.button, entry.icon, entry.cooldown, entry.piece, entry.width, entry.metrics))
 	end
 
 	Line("Q6 cost of 4 against 8 registrations")
@@ -350,11 +370,11 @@ function Spike:Report()
 		Line("  bench skipped in combat")
 	else
 		local curve = ns.AuraIcon.DispelCurve(state.colors)
-		Unregister(button, state)
 		local corners, all = {}, {}
 		for index = 1, 4 do corners[index] = state.corners[index] end
 		for index = 1, 4 do all[index], all[index + 4] = state.corners[index], state.edges[index] end
 		local ok, err = pcall(function()
+			Unregister(button, state)
 			for _, set in ipairs({ { "4", corners }, { "8", all } }) do
 				local add, remove = Bench(button, set[2], curve, 25)
 				Line(string.format("  bench %s pieces: add %.4f ms, remove %.4f ms per button (25 runs)", set[1], add, remove))
@@ -364,7 +384,8 @@ function Spike:Report()
 		-- Register the live pieces again.
 		local width, height = state.width, state.height
 		state.width = nil
-		self:Dress(button, width, height, state.colors)
+		ok, err = pcall(self.Dress, self, button, width, height, state.colors)
+		if not ok then Line("  re-register error:", err) end
 	end
 end
 
