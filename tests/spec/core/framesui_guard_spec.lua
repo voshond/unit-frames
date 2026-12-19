@@ -46,7 +46,8 @@ describe("Core FramesUI guard #framesui", function()
 		assert.is_true(ns.UI.ready)
 		assert.equals(FUI, ns.UI.lib)
 		assert.equals("UnitFrames", ns.UI.context.name)
-		assert.equals(ns.Media:Fetch("border", "FramesUI"), EdgeFile(ns, "FramesUI"))
+		-- FramesUI draws its own edge: the backdrop never takes LSM's fallback.
+		assert.is_nil(EdgeFile(ns, "FramesUI"))
 		assert.is_nil(Messages():find("FramesUI", 1, true))
 	end)
 

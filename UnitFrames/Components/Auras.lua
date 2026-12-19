@@ -128,6 +128,8 @@ end
 -- The shared artwork options sit between the spacing and the two groups.
 local ownSchema = ns.Schema.Insert({
 	{ key = "enabled", type = "toggle", label = "Enabled", default = true },
+	{ key = "tooltips", type = "toggle", label = "Show tooltips", default = true,
+		tooltip = "Turn off to skip mouse input on this frame's aura icons, which saves work with many icons. Right-click still cancels your own buffs." },
 	{ key = "spacing", type = "range", label = "Icon spacing", min = 0, max = 10, step = 1, default = 2 },
 	{ key = "sharedSide", type = "select", label = "Buffs and debuffs on one side", values = Auras.SHARED_SIDE, default = "combined",
 		hidden = function(cfg) return cfg.buffs.position ~= cfg.debuffs.position end,
@@ -142,12 +144,13 @@ local ownSchema = ns.Schema.Insert({
 -- Without theme inheritance, for displays deriving their own options (AuraBar).
 Auras.ownSchema = ownSchema
 
--- Everything but the on/off switch is also edited globally: the theme's
--- "auras" group (started by AuraIcon) gains the two groups and the layout
--- options, and every frame inherits them unless it sets its own value.
+-- Everything but the on/off switch and tooltips is also edited globally:
+-- the theme's "auras" group (started by AuraIcon) gains the two groups and
+-- the layout options, and every frame inherits them unless it sets its own
+-- value.
 local LAYOUT_KEYS = { spacing = true, sharedSide = true, stackFirst = true }
-local inheriting, themeSchema = ns.Schema.Inheriting(ns.Schema.Without(ownSchema, { enabled = true }), "auras.")
-Auras.schema = ns.Schema.Concat({ ownSchema[1] }, inheriting)
+local inheriting, themeSchema = ns.Schema.Inheriting(ns.Schema.Without(ownSchema, { enabled = true, tooltips = true }), "auras.")
+Auras.schema = ns.Schema.Concat({ ownSchema[1], ownSchema[2] }, inheriting)
 local themeGroup = ns.Schema.Find(ns.Theme.schema, "auras")
 themeGroup.schema = ns.Schema.Concat(ns.Schema.Without(themeSchema, LAYOUT_KEYS),
 	ns.Schema.Without(themeSchema, { buffs = true, debuffs = true }), themeGroup.schema)
@@ -228,7 +231,7 @@ end
 
 function Auras:InitButton(button, kind, preview)
 	AuraIcon.Create(button, kind, preview, { harmful = kind == "debuffs",
-		cancelBuffs = self.spec.cancelBuffs, clickThrough = self.spec.clickThrough })
+		cancelBuffs = self.spec.cancelBuffs, clickThrough = self.spec.clickThrough, metricsRegion = self.frame })
 	if self.resolved then
 		ns.Perf:Begin("aura button style")
 		self:StyleButton(button)
@@ -272,6 +275,7 @@ function Auras:StyleButton(button)
 	local group = self.resolved[button.ufKind]
 	local width, height = Auras.IconSize(group)
 	AuraIcon.Apply(button, self:GetArtworkConfig(), width, height, self.dispelColors, group.swipe, group.showSwipeEdge)
+	AuraIcon.ApplyMouse(button, self.resolved.tooltips ~= false)
 end
 
 -- A group's native candidate filters (nil = none).

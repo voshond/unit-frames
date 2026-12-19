@@ -17,14 +17,17 @@ local function Saved()
 	}
 end
 
--- The core loaded with `saved`; newDefault changes the theme's border
--- default first, as the release that makes FramesUI the default will.
-local function Load(saved, newDefault)
+-- The theme's border defaults before FramesUI became the default, and a
+-- later default with another size (the stamp keeps the old size too).
+local OLD_DEFAULT = { borderTexture = "Blizzard Tooltip", borderSize = 12 }
+local NEW_DEFAULT = { borderTexture = "FramesUI", borderSize = 16 }
+
+-- The core loaded with `saved`. defaults: the theme's border defaults to
+-- set first (true: NEW_DEFAULT); nil keeps the shipped ones.
+local function Load(saved, defaults)
 	local ns = Helpers.LoadAddon(false, false, saved)
-	if newDefault then
-		ns.Schema.Find(ns.Theme.schema, "borderTexture").default = "FramesUI"
-		ns.Schema.Find(ns.Theme.schema, "borderSize").default = 16
-	end
+	if defaults == true then defaults = NEW_DEFAULT end
+	for key, value in pairs(defaults or {}) do ns.Schema.Find(ns.Theme.schema, key).default = value end
 	Mock.FireEvent("ADDON_LOADED", "UnitFrames")
 	return ns
 end
@@ -42,7 +45,7 @@ end
 
 describe("Border style stamp #profiles", function()
 	it("stamps every profile without a border, active or not, and keeps overrides", function()
-		local before = Border(Load(Saved()))
+		local before = Border(Load(Saved(), OLD_DEFAULT))
 		local ns = Load(Saved(), true)
 		local profiles = UnitFramesDB.profiles
 		assert.same({ "Blizzard Tooltip", 12 }, { profiles.Main.theme.borderTexture, profiles.Main.theme.borderSize })
@@ -58,12 +61,27 @@ describe("Border style stamp #profiles", function()
 
 	it("keeps the resolved style identical while the default is still the old border", function()
 		local saved = Saved()
-		local ns = Load(saved)
+		local ns = Load(saved, OLD_DEFAULT)
 		assert.same({ "Blizzard Tooltip", 12 }, Border(ns))
 		assert.equals("Blizzard Tooltip", UnitFramesDB.profiles.Alt.theme.borderTexture)
 		-- AceDB strips the stamp at logout, so it waits for the new default.
 		assert.is_nil(UnitFramesDB.global and UnitFramesDB.global.borderStyleVersion)
 		assert.same({}, ns.Config:GetThemeOverrides())
+	end)
+
+	-- FUM-44: the shipped defaults.
+	it("draws FramesUI on a fresh install", function()
+		local ns = Load(nil)
+		assert.equals("FramesUI", ns.Schema.Find(ns.Theme.schema, "borderTexture").default)
+		assert.same({ "FramesUI", 12 }, Border(ns))
+	end)
+
+	it("keeps an upgraded install's border unchanged", function()
+		local ns = Load(Saved())
+		assert.same({ "Blizzard Tooltip", 12 }, Border(ns))
+		assert.equals(1, UnitFramesDB.global.borderStyleVersion)
+		ns.Profiles:Switch("Raid")
+		assert.same({ "Blizzard Raid", 12 }, Border(ns))
 	end)
 
 	it("stamps once: a gated profile follows the new default", function()

@@ -743,6 +743,34 @@ the client.
 | 40-raid refresh, same settings | 0 FramesUI calls | not measured |
 | `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
 
+#### Aura icon census (FUM-43)
+
+Frames and textures that one aura button makes for its icon frame, border
+and halo, counted from `AuraIcon` and `aura_button_cost_spec`. The icon,
+cooldown and texts are the same in every style.
+
+| Style | Frames | Border textures | Halo textures | Registrations |
+|---|---|---|---|---|
+| Before FUM-40, any legacy edge | 5, plus the edge overlay | 8 + 8 on the second backdrop, plus a background: up to 18 | 1 holder (sliced) | after every border apply |
+| Legacy edge, buff | 4, plus the edge overlay | 8, plus a background | none | none |
+| Legacy edge, debuff | 5, plus the edge overlay | 8 + 8, plus a background | 1 holder (sliced) | when the texture set changes |
+| FramesUI, icon up to two border cells | 3 | 4 | 4 glow pieces, no holder | when the texture set changes |
+| FramesUI, larger icon | 3 | 8 | 8 glow pieces, no holder | when the texture set changes |
+
+A FramesUI icon with only one side above two cells draws 6 pieces. A
+compact border cannot change size: each icon size a button draws keeps its
+own pieces, hidden while unused. `auraGlowRegister` counts the halo's share
+of `auraDispelRegister`; it stays 0 while the debuff glow is off.
+
+The offline probe (default legacy style) counted 16336 mock frames on
+7d41ad5 and 12838 after UNIT-62.
+
+The FUM-43 client check runs `/uf perf raid40` twice on the same character:
+once with the aura icon border on a legacy style, once on FramesUI. The
+`measure auras` and `measure clickgrid` medians must be no worse than
+`perf/baseline/UnitFrames.lua`, and `auraDispelRegister` per restyle must be
+lower than its 80 calls for 20 buttons.
+
 To compare a change, run the probe and diff it with the baseline. Then repeat
 `/uf perf raid40` on the same character, and read both
 reports. Counters such as `glowLayoutWrite`, `auraDispelRegister`,

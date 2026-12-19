@@ -67,6 +67,8 @@ local NO_POWER_TEXT = { left = { enabled = false }, center = { enabled = false }
 local AURA_PIXEL_BORDER = { border = { size = 1, padding = 1 } }
 local AURA_ART_BORDER = { border = { size = 8, padding = 2 } }
 local PIXEL = { borderTexture = "UnitFrames Pixel", borderSize = 1, borderColor = { 0, 0, 0, 1 }, auras = AURA_PIXEL_BORDER }
+-- Every look sets its border: a profile's look never follows the theme default.
+local FRAMESUI = { borderTexture = "FramesUI", borderSize = 12, borderColor = { 0.5, 0.5, 0.5, 1 }, auras = AURA_ART_BORDER }
 local NO_PORTRAIT = { portrait = { enabled = false } }
 -- Compact looks leave the XP bar to the Levelling extra.
 local NO_EXPERIENCE = { player = { experience = { enabled = false } } }
@@ -115,7 +117,7 @@ local FULL_DENSITIES = {
 Presets.list = {
 	{ id = "default", name = "Default", tags = { "Balanced", "3D portraits" },
 		pitch = "The shared UnitFrames style: centred texts, 3D portraits and a standalone castbar.",
-		layout = {}, appearance = {}, gameplay = {},
+		layout = {}, appearance = { theme = Merged(FRAMESUI) }, gameplay = {},
 		density = "balanced", densities = FULL_DENSITIES },
 	{ id = "classic", name = "Classic", tags = { "Gold trim", "Portraits" },
 		pitch = "A nod to the old frames: gold trim, painted portraits and green health bars.",
@@ -135,8 +137,8 @@ Presets.list = {
 			target = { health = { left = { size = 13 }, right = { size = 13 } } },
 		}) },
 		appearance = {
-			theme = { barTexture = "Blizzard Raid Bar", fontSize = 12,
-				colors = { heal = { 0.25, 1, 0.35, 0.75 }, absorb = { 0.35, 0.8, 1, 0.9 } } },
+			theme = Merged(FRAMESUI, { barTexture = "Blizzard Raid Bar", fontSize = 12,
+				colors = { heal = { 0.25, 1, 0.35, 0.75 }, absorb = { 0.35, 0.8, 1, 0.9 } } }),
 			units = EveryUnit(Merged(NO_PORTRAIT, { health = { colorMode = "class" } })),
 		},
 		gameplay = { units = EveryUnit({ health = { bar = { segments = { absorb = { placement = "append" } } } } }) },
@@ -228,12 +230,13 @@ local function AllUnits(path)
 end
 
 local BORDERS = {
+	framesui = FRAMESUI,
 	none = { borderTexture = "None", borderSize = 1, auras = AURA_ART_BORDER },
 	pixel = PIXEL,
 	tooltip = { borderTexture = "Blizzard Tooltip", borderSize = 12, borderColor = { 0.5, 0.5, 0.5, 1 }, auras = AURA_ART_BORDER },
 	gold = { borderTexture = "Blizzard Dialog Gold", borderSize = 16, borderColor = { 1, 1, 1, 1 }, auras = AURA_ART_BORDER },
 }
-local BORDER_OF = { None = "none", ["UnitFrames Pixel"] = "pixel", ["Blizzard Tooltip"] = "tooltip", ["Blizzard Dialog Gold"] = "gold" }
+local BORDER_OF = { FramesUI = "framesui", None = "none", ["UnitFrames Pixel"] = "pixel", ["Blizzard Tooltip"] = "tooltip", ["Blizzard Dialog Gold"] = "gold" }
 
 Presets.SIZES = { compact = 0.85, normal = 1, large = 1.2 }
 Presets.TEXT_SIZES = { small = 0.85, normal = 1, large = 1.25 }
@@ -269,7 +272,7 @@ Presets.tweaks = {
 		write = function(style, value) style.theme.barTexture = value end,
 		read = function(resolved) return resolved.theme.barTexture end },
 	{ key = "border", label = "Border", more = true,
-		choices = { { "none", "None" }, { "pixel", "Pixel" }, { "tooltip", "Tooltip" }, { "gold", "Gold" } },
+		choices = { { "framesui", "FramesUI" }, { "none", "None" }, { "pixel", "Pixel" }, { "tooltip", "Tooltip" }, { "gold", "Gold" } },
 		write = function(style, value) Util.Merge(style.theme, Util.Copy(BORDERS[value])) end,
 		read = function(resolved) return BORDER_OF[resolved.theme.borderTexture] end },
 }

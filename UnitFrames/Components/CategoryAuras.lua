@@ -116,7 +116,7 @@ function CategoryAuras:CreateContainer()
 end
 
 function CategoryAuras:InitButton(button, key, preview)
-	AuraIcon.Create(button, key, preview, { clickThrough = true })
+	AuraIcon.Create(button, key, preview, { clickThrough = true, metricsRegion = self.root })
 	if self.spec.noMouse then
 		button:SetMouseClickEnabled(false)
 		button:SetMouseMotionEnabled(false)
