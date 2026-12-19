@@ -1,5 +1,5 @@
 local _, ns = ...
-local Backdrop, TextBar = ns.Components.Backdrop, ns.Components.TextBar
+local Backdrop, Border, TextBar = ns.Components.Backdrop, ns.Components.Border, ns.Components.TextBar
 local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, ns.Components.Auras
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
@@ -223,7 +223,8 @@ UnitFrame.PARTS = {
 function UnitFrame:OnCreate(parent, spec)
 	self.frame = spec.frame or CreateFrame("Frame", nil, parent)
 	self.rangeInRange, self.rangeChecked = true, false
-	-- The unit button may not be a BackdropTemplate frame; draw the border on a child.
+	-- The unit button may not be a BackdropTemplate frame; draw the border on a
+	-- child (Border: Backdrop, or one FramesUI Box in the FramesUI style).
 	self.border = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
 	self.border:SetAllPoints(self.frame)
 	self.border:SetFrameLevel(self.frame:GetFrameLevel())
@@ -431,7 +432,7 @@ function UnitFrame.BuildSchema(spec)
 end
 
 local function Apply(self, cfg)
-	Backdrop.ApplyTo(self.border, cfg.border)
+	Border.ApplyTo(self.border, cfg.border)
 	for _, row in ipairs(self.rows) do
 		self:ApplyChild(row.component, row.def.key, cfg)
 	end
@@ -539,7 +540,7 @@ end
 function UnitFrame:ColorRestingBorder(amount)
 	local tint = self.resolved.resting.color
 	local r, g, b, a = self:BorderColor()
-	Backdrop.SetBorderColor(self.border,
+	Border.SetColor(self.border,
 		r * (1 - amount) + tint[1] * amount,
 		g * (1 - amount) + tint[2] * amount,
 		b * (1 - amount) + tint[3] * amount,
@@ -559,7 +560,7 @@ function UnitFrame:ApplyRestingBorder()
 		end
 	else
 		self.restingElapsed = 0
-		Backdrop.SetBorderColor(self.border, self:BorderColor())
+		Border.SetColor(self.border, self:BorderColor())
 	end
 end
 
@@ -718,7 +719,7 @@ function UnitFrame:Layout()
 	self.hoverHost:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, -top)
 	self.hoverHost:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -right, bottom)
 	self.hoverHost:SetFrameLevel(self.frame:GetFrameLevel() + Backdrop.LEVELS.hover)
-	Backdrop.SetBorderLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
+	Border.SetLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
 	ns.Perf:End("unit layout")
 end
 
@@ -907,6 +908,7 @@ end
 
 function UnitFrame:OnRelease()
 	self.border:SetScript("OnUpdate", nil)
+	Border.Release(self.border)
 	self.hover:Hide()
 	self.onReadyCheckChanged = nil
 	if self.readyCheck then self.readyCheck:Release() end

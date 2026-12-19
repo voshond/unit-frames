@@ -24,6 +24,12 @@ local function TooltipBorder(ns)
 	ns.Config:SetUnitValue("player", "border.border", "Blizzard Tooltip")
 end
 
+local function FramesUIBorder(unit)
+	return function(ns)
+		ns.Config:SetUnitValue(unit, "border.border", "FramesUI")
+	end
+end
+
 local function NoBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", false)
 end
@@ -125,6 +131,8 @@ return {
 	{ name = "player", build = UnitFrame("player") },
 	{ name = "player-idle", build = UnitFrame("player", { showCast = false }) },
 	{ name = "player-tooltip-border", build = UnitFrame("player", { showCast = false }, TooltipBorder) },
+	{ name = "player-framesui-border", build = UnitFrame("player", { showCast = false }, FramesUIBorder("player")) },
+	{ name = "target-framesui-border", build = UnitFrame("target", { showCast = false }, FramesUIBorder("target")) },
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },

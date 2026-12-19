@@ -39,67 +39,151 @@ function Border.FillInset(cfg, texel)
 	return math.max(0, math.floor(cfg.inset / texel + 0.5))
 end
 
+-- Per frame on the FramesUI style: its box, the overlay frame its lines draw
+-- on, what the last ApplyTo drew from (signature) and its border colour.
+local function State(frame)
+	return boxes[frame]
+end
+
 -- The frame's FramesUI box, or nil when it never drew the FramesUI style.
 function Border.BoxOf(frame)
-	return boxes[frame]
+	local state = boxes[frame]
+	return state and state.box
 end
 
 local function HasBackground(cfg)
 	return Media:Fetch("background", cfg.background) ~= ""
 end
 
+-- Lines above the frame's content, as Backdrop raises its edges: a frame of
+-- the facade's, levelled with Border.SetLevel.
+local function OwnOverlay(frame)
+	local overlay = CreateFrame("Frame", nil, frame)
+	overlay:SetAllPoints(frame)
+	overlay:SetFrameLevel(frame:GetFrameLevel() + Backdrop.LEVELS.border)
+	return overlay
+end
+
+local function NewState(frame, opts, size, texel, inset)
+	local overlay = opts.overlay
+	if overlay == nil then overlay = opts.raiseBorder ~= false and OwnOverlay(frame) or false end
+	local state = { signature = {}, color = {}, overlay = overlay, owned = opts.overlay == nil and overlay or nil }
+	state.box = ns.UI.context:Box(frame, {
+		instant = true, shadow = false, fillInset = inset, overlay = overlay,
+		metrics = { size = size, texel = texel, width = opts.width, height = opts.height },
+	})
+	boxes[frame] = state
+	return state
+end
+
+local NO_OPTIONS = {}
+
+-- Whether anything the box draws from differs from the last ApplyTo.
+local function Changed(state, cfg, opts, size, texel, inset, background)
+	local r, g, b, a = Util.UnpackColor(cfg.backgroundColor)
+	local lr, lg, lb, la = Util.UnpackColor(cfg.color)
+	return ns.UI.lib.Pieces.Changed(state.signature, size, texel, inset, opts.width, opts.height, background,
+		r, g, b, a, lr, lg, lb, la)
+end
+
 --[[
 Draws resolved Backdrop settings on a frame. opts (all optional):
-  raiseBorder  false keeps legacy edges at the frame's level (Backdrop.ApplyTo)
+  raiseBorder  false keeps the edges at the frame's level (Backdrop.ApplyTo)
   width, height  known sizes: legacy styles use Backdrop.ApplyToFixedSize, and
                  the Box gets them as metrics, so a secret size is never read
   scale        the frame's effective scale, when the caller knows it
-  overlay      the Box's overlay option (a frame of the caller's, or false)
+  overlay      the Box's overlay option (a frame of the caller's, or false);
+               by default the facade's own frame (Border.SetLevel)
 Returns the Backdrop info (legacy) or nil, and the Box (FramesUI) or nil.
+Applying unchanged settings again makes no FramesUI call.
 ]]
 function Border.ApplyTo(frame, cfg, opts)
-	opts = opts or {}
-	local box = boxes[frame]
+	opts = opts or NO_OPTIONS
+	local state = State(frame)
 	if not Border.IsFramesUI(cfg) then
-		if box then box:SetShown(false) end
+		if state then
+			state.box:SetShown(false)
+			state.signature.n = nil
+		end
 		if opts.width then
 			return Backdrop.ApplyToFixedSize(frame, cfg, opts.width, opts.height, opts.raiseBorder), nil
 		end
 		return Backdrop.ApplyTo(frame, cfg, opts.raiseBorder), nil
 	end
-	Backdrop.Clear(frame)
 	local size, texel = Border.Metrics(frame, cfg, opts.scale)
 	local inset = Border.FillInset(cfg, texel)
-	if box then
-		box.opts.fillInset = inset
-		box:SetMetrics(size, texel, opts.width, opts.height)
-		box:SetShown(true)
+	local background = HasBackground(cfg)
+	if state then
+		state.cfg, state.opts = cfg, opts
+		if not Changed(state, cfg, opts, size, texel, inset, background) then return nil, state.box end
+		Backdrop.Clear(frame)
+		state.box.opts.fillInset = inset
+		state.box:SetMetrics(size, texel, opts.width, opts.height)
+		state.box:SetShown(true)
 	else
-		box = ns.UI.context:Box(frame, {
-			instant = true, shadow = false, fillInset = inset, overlay = opts.overlay,
-			metrics = { size = size, texel = texel, width = opts.width, height = opts.height },
-		})
-		boxes[frame] = box
+		Backdrop.Clear(frame)
+		state = NewState(frame, opts, size, texel, inset)
+		state.cfg, state.opts = cfg, opts
+		Changed(state, cfg, opts, size, texel, inset, background)
 	end
-	box:SetBorderColorRGBA(Util.UnpackColor(cfg.color))
-	if HasBackground(cfg) then
-		box:SetFillColorRGBA(Util.UnpackColor(cfg.backgroundColor))
+	state.color.n = nil
+	Border.SetColor(frame, Util.UnpackColor(cfg.color))
+	if background then
+		state.box:SetFillColorRGBA(Util.UnpackColor(cfg.backgroundColor))
 	else
-		box:SetFillColorRGBA(0, 0, 0, 0)
+		state.box:SetFillColorRGBA(0, 0, 0, 0)
 	end
-	return nil, box
+	return nil, state.box
 end
 
--- A border colour on whichever art the frame draws: raw on the Box (secret
--- values pass through), Backdrop's edges otherwise.
+-- Whether the frame draws its FramesUI box now.
+local function Drawn(state)
+	return state and state.box.shown ~= false
+end
+
+--[[
+A border colour on whichever art the frame draws: raw on the Box, Backdrop's
+edges otherwise. Plain colours only (settings, the resting pulse, state
+tints): the Box skips a colour it already shows, which allocates nothing.
+]]
 function Border.SetColor(frame, r, g, b, a)
-	local box = boxes[frame]
-	if box and box.shown ~= false then
-		box:SetBorderColorRGBA(r, g, b, a)
+	local state = State(frame)
+	if Drawn(state) then
+		if ns.UI.lib.Pieces.Changed(state.color, r, g, b, a) then state.box:SetBorderColorRGBA(r, g, b, a) end
 	else
 		Backdrop.SetBorderColor(frame, r, g, b, a)
 	end
 end
+
+-- Raises the border lines above the frame's content (Backdrop.SetBorderLevel
+-- for legacy styles; the facade's overlay frame for FramesUI).
+function Border.SetLevel(frame, level)
+	local state = State(frame)
+	if Drawn(state) then
+		if state.owned then state.owned:SetFrameLevel(level or frame:GetFrameLevel() + Backdrop.LEVELS.border) end
+	else
+		Backdrop.SetBorderLevel(frame, level)
+	end
+end
+
+-- Ends the frame's FramesUI box, when it has one (component Release).
+function Border.Release(frame)
+	local state = State(frame)
+	if not state then return end
+	state.box:Release()
+	boxes[frame] = nil
+end
+
+-- A UI scale or screen size change moves the physical pixel: every box
+-- takes new metrics. Its frame is never protected, so this may run in combat.
+local scaleWatcher = CreateFrame("Frame")
+scaleWatcher:RegisterEvent("UI_SCALE_CHANGED")
+scaleWatcher:RegisterEvent("DISPLAY_SIZE_CHANGED")
+scaleWatcher:SetScript("OnEvent", function()
+	for frame, state in pairs(boxes) do
+		if Drawn(state) then Border.ApplyTo(frame, state.cfg, state.opts) end
+	end
+end)
 
 -- The border size label in the inspector: in the FramesUI style it adds the
 -- size drawn on screen (whole pixels per texel, at UIParent's scale), since
