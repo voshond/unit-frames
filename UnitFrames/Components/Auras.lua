@@ -228,7 +228,7 @@ end
 
 function Auras:InitButton(button, kind, preview)
 	AuraIcon.Create(button, kind, preview, { harmful = kind == "debuffs",
-		cancelBuffs = self.spec.cancelBuffs, clickThrough = self.spec.clickThrough })
+		cancelBuffs = self.spec.cancelBuffs, clickThrough = self.spec.clickThrough, metricsRegion = self.frame })
 	if self.resolved then
 		ns.Perf:Begin("aura button style")
 		self:StyleButton(button)

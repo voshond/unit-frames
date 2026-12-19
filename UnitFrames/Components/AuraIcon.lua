@@ -118,7 +118,8 @@ function AuraIcon.DispelCurve(colors)
 end
 
 -- kind: the owner's key for this button's settings ("buffs", "slot1", ...).
--- opts: harmful (debuff art and dispel tint), clickThrough, cancelBuffs.
+-- opts: harmful (debuff art and dispel tint), clickThrough, cancelBuffs,
+-- metricsRegion (a plain owner frame at the icon's scale).
 function AuraIcon.Create(button, kind, preview, opts)
 	ns.Perf:Count(preview and "sampleAuraButtonCreate" or "auraButtonCreate")
 	opts = opts or {}
@@ -139,6 +140,9 @@ function AuraIcon.Create(button, kind, preview, opts)
 	cooldown:SetHideCountdownNumbers(true)
 	button.ufCooldown = cooldown
 	if not preview then button:SetDurationCooldown(cooldown) end
+	-- A plain frame of the owner's, at the icon's scale: FramesUI border
+	-- metrics are measured on it, never on the native button.
+	button.ufMetricsRegion = opts.metricsRegion
 
 	local cover = CreateFrame("Frame", nil, iconFrame)
 	cover:SetAllPoints(iconFrame)
@@ -154,13 +158,6 @@ function AuraIcon.Create(button, kind, preview, opts)
 	button.ufTime = cover:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	if not preview then button:SetDurationText(button.ufTime, { textFormatter = DurationFormatter() }) end
 
-	-- A separate themed border lets the engine own the complete edge's
-	-- colour/shown state. Hide the holder to toggle type colouring, and
-	-- make the base edge transparent so no neutral border shows through.
-	ns.Perf:Begin("aura dispel border frame")
-	button.ufBorder = CreateFrame("Frame", nil, cover, "BackdropTemplate")
-	button.ufBorder:SetAllPoints(iconFrame)
-	ns.Perf:End("aura dispel border frame")
 	button.ufDispelTextures = {}
 	if preview then
 		button:EnableMouse(false)
@@ -246,65 +243,163 @@ function AuraIcon.Apply(button, cfg, width, height, dispelColors, swipe, showSwi
 	AuraIcon.ApplyDispelGlow(button, cfg, width, height, dispelColors)
 end
 
--- Per button: the reused border settings (the icon border without a
--- background) and what the dispel textures were last registered with.
+-- Per button: which style drew the border last (LEGACY or FRAMESUI), what
+-- its dispel textures were registered with, and for the legacy style the
+-- reused border settings (the icon border without a background).
+local LEGACY, FRAMESUI = "legacy", "framesui"
 local dispelBorders = setmetatable({}, { __mode = "k" })
+-- Per button: its FramesUI compact borders by size and border cell. A
+-- border's pieces cannot be resized or released, so each size keeps its own.
+local compactBorders = setmetatable({}, { __mode = "k" })
+
+local function DispelState(button)
+	local state = dispelBorders[button]
+	if not state then
+		state = { border = {} }
+		dispelBorders[button] = state
+	end
+	return state
+end
+
+-- Registration is expensive in the engine (options are copied and the
+-- button redrawn per texture): callers register only when the texture set,
+-- its geometry or the colours change.
+local function UnregisterDispel(button)
+	if not button.ufPreview then
+		for _, texture in ipairs(button.ufDispelTextures) do button:RemoveDispelTypeTexture(texture) end
+	end
+	button.ufDispelTextures = {}
+end
+
+local function RegisterDispel(button, textures, dispelColors)
+	if not button.ufPreview then ns.Perf:Begin("dispel registration") end
+	for _, texture in ipairs(textures) do
+		button.ufDispelTextures[#button.ufDispelTextures + 1] = texture
+		if not button.ufPreview then
+			button:AddDispelTypeTexture(texture, {
+				style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+				showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = true,
+				customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
+			})
+			ns.Perf:Count("auraDispelRegister")
+		end
+	end
+	if not button.ufPreview then ns.Perf:End("dispel registration") end
+end
+
+-- The button's compact border for this size, made on first use. Its
+-- pieces sit on ufCover, above the cooldown swipe, under the texts. They are
+-- handed to us (tint = false): we colour and show them while unregistered.
+local function CompactBorderFor(button, cfg, width, height)
+	local cell = ns.Components.Border.Metrics(button.ufMetricsRegion or button.ufIconFrame, cfg)
+	local key = width .. "x" .. height .. "@" .. cell
+	local borders = compactBorders[button]
+	if not borders then
+		borders = {}
+		compactBorders[button] = borders
+	end
+	if not borders[key] then
+		ns.Perf:Count("auraCompactBorder")
+		borders[key] = ns.UI.context:CompactBorder(button.ufCover, {
+			anchor = button.ufIconFrame, width = width, height = height, borderSize = cell,
+			tint = false, layer = "ARTWORK",
+		})
+	end
+	return borders[key]
+end
+
+-- Hides every compact border of the button but `keep`. Call it only after
+-- UnregisterDispel: the engine owns the shown state of registered pieces.
+local function HideCompactBorders(button, keep)
+	for _, border in pairs(compactBorders[button] or {}) do
+		if border ~= keep then
+			for _, line in ipairs((border:GetTextures())) do line:Hide() end
+		end
+	end
+end
+
+-- The legacy style's dispel border: a second backdrop over the icon frame,
+-- made the first time a legacy harmful icon needs it.
+local function LegacyBorderFrame(button)
+	if not button.ufBorder then
+		ns.Perf:Begin("aura dispel border frame")
+		button.ufBorder = CreateFrame("Frame", nil, button.ufCover, "BackdropTemplate")
+		button.ufBorder:SetAllPoints(button.ufIconFrame)
+		ns.Perf:End("aura dispel border frame")
+	end
+	return button.ufBorder
+end
+
+-- The FramesUI style: one compact border of 4 corners (8 pieces above two
+-- cells) is the whole edge. On a harmful icon with type colouring the
+-- engine tints its pieces; otherwise they take the border colour.
+local function ApplyCompactBorder(button, cfg, width, height, dispelColors, state)
+	local border = cfg.border.enabled and CompactBorderFor(button, cfg.border, width, height) or nil
+	local tinted = border ~= nil and cfg.dispelBorder and button.ufHarmful or false
+	if not (state.style == FRAMESUI and state.compact == border and state.tinted == tinted
+		and state.colors == dispelColors) then
+		state.style, state.compact, state.tinted, state.colors = FRAMESUI, border, tinted, dispelColors
+		UnregisterDispel(button)
+		HideCompactBorders(button, border)
+		if button.ufBorder then button.ufBorder:Hide() end
+		if not border then return end
+		local lines = border:GetTextures()
+		for _, line in ipairs(lines) do line:Show() end
+		if tinted then RegisterDispel(button, lines, dispelColors) end
+	end
+	if border and not tinted then
+		local r, g, b, a = ns.Util.UnpackColor(cfg.border.color)
+		for _, line in ipairs((border:GetTextures())) do line:SetVertexColor(r, g, b, a) end
+	end
+end
+
 function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
+	local state = DispelState(button)
+	if ns.Components.Border.IsFramesUI(cfg.border) then
+		return ApplyCompactBorder(button, cfg, width, height, dispelColors, state)
+	end
+	if state.style == FRAMESUI then
+		UnregisterDispel(button)
+		HideCompactBorders(button)
+	end
 	local enabled = cfg.border.enabled and cfg.dispelBorder and button.ufHarmful or false
 	-- FUM-27 spike: FramesUI rail pieces take the engine's tint instead.
 	if enabled and not button.ufPreview and ns.DispelSpike:Enabled() then
 		enabled = false
 		ns.DispelSpike:Dress(button, width, height, dispelColors)
 	end
-	local state = dispelBorders[button]
-	if not state then
-		state = { border = {} }
-		dispelBorders[button] = state
-	end
 	local border = state.border
 	for key, value in pairs(cfg.border) do border[key] = value end
 	border.background = "None"
 	local info = enabled and Backdrop.Info(border) or nil
-	-- Registration is expensive in the engine (options are copied and the
-	-- button redrawn per texture). Unchanged artwork, size and colours keep
-	-- the engine's tint; only the icon frame's border, which applying the
-	-- icon backdrop recoloured, is hidden again.
-	if state.applied and state.enabled == enabled and state.info == info and state.width == width
+	-- Unchanged artwork, size and colours keep the engine's tint; only the
+	-- icon frame's border, which applying the icon backdrop recoloured, is
+	-- hidden again.
+	if state.style == LEGACY and state.enabled == enabled and state.info == info and state.width == width
 		and state.height == height and state.colors == dispelColors then
 		if state.registered then Backdrop.SetBorderColor(button.ufIconFrame, 0, 0, 0, 0) end
 		return
 	end
-	state.applied, state.enabled, state.info, state.colors = true, enabled, info, dispelColors
-	state.width, state.height = width, height
+	state.style, state.enabled, state.info, state.colors = LEGACY, enabled, info, dispelColors
+	state.width, state.height, state.compact = width, height, nil
 	state.registered = false
 	-- Re-register after applying the backdrop: its setters reset vertex
 	-- colours, and inbound options are copied by the engine, not shared.
-	if not button.ufPreview then
-		for _, texture in ipairs(button.ufDispelTextures) do button:RemoveDispelTypeTexture(texture) end
-	end
-	button.ufDispelTextures = {}
-	button.ufBorder:SetShown(enabled)
+	UnregisterDispel(button)
 	if not enabled then
-		Backdrop.ApplyTo(button.ufBorder, { enabled = false })
+		if button.ufBorder then
+			button.ufBorder:Hide()
+			Backdrop.ApplyTo(button.ufBorder, { enabled = false })
+		end
 		return
 	end
-	local backdrop = Backdrop.ApplyToFixedSize(button.ufBorder, border, width, height, false)
+	local frame = LegacyBorderFrame(button)
+	frame:Show()
+	local backdrop = Backdrop.ApplyToFixedSize(frame, border, width, height, false)
 	if backdrop and (backdrop.edgeFile or backdrop.raidBorder) then
 		state.registered = true
 		Backdrop.SetBorderColor(button.ufIconFrame, 0, 0, 0, 0)
-		if not button.ufPreview then ns.Perf:Begin("dispel registration") end
-		for _, texture in ipairs(Backdrop.BorderTextures(button.ufBorder)) do
-			button.ufDispelTextures[#button.ufDispelTextures + 1] = texture
-			if not button.ufPreview then
-				button:AddDispelTypeTexture(texture, {
-					style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
-					showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = true,
-					customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
-				})
-				ns.Perf:Count("auraDispelRegister")
-			end
-		end
-		if not button.ufPreview then ns.Perf:End("dispel registration") end
+		RegisterDispel(button, Backdrop.BorderTextures(frame), dispelColors)
 	end
 end
 

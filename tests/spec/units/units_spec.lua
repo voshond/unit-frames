@@ -432,7 +432,7 @@ describe("Player buffs and debuffs", function()
 			assert.same({ "TOP", button.ufIconFrame, "BOTTOM", 0, -1 }, button.ufTime:GetAnchor("TOP"))
 			assert.same({ "TOPLEFT", button.ufIconFrame, "TOPLEFT", 2, -2 }, button.ufIcon:GetAnchor("TOPLEFT"))
 		end
-		assert.is_false(Group("buffs").frames[1].ufBorder:IsShown())
+		assert.is_nil(Group("buffs").frames[1].ufBorder, "buffs never make the dispel border frame")
 		assert.is_true(Group("debuffs").frames[1].ufBorder:IsShown())
 	end)
 
@@ -848,7 +848,7 @@ describe("Aura samples", function()
 		auras:Apply({ dispelBorder = false, border = { color = fixed } })
 		for _, kind in ipairs({ "buffs", "debuffs" }) do
 			for _, button in ipairs(Sample(kind).ufElements) do
-				assert.is_false(button.ufBorder:IsShown())
+				assert.is_false(button.ufBorder ~= nil and button.ufBorder:IsShown())
 				assert.same(fixed, { button.ufIconFrame:GetBackdropBorderColor() })
 			end
 		end

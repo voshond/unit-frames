@@ -187,7 +187,9 @@ local function Info(cfg)
 	local border = ns.UI:BorderKey(cfg.border)
 	local raid = border == "Blizzard Raid"
 	local bgFile = Path("background", cfg.background)
-	local edgeFile = not raid and Path("border", border) or nil
+	-- FramesUI draws its own edge (Border, AuraIcon): the backdrop keeps
+	-- only the background, never LSM's fallback edge.
+	local edgeFile = not raid and border ~= ns.UI.BORDER and Path("border", border) or nil
 	if not (bgFile or edgeFile or raid) then
 		return nil
 	end
