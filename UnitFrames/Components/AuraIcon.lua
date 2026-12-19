@@ -148,10 +148,10 @@ function AuraIcon.Create(button, kind, preview, opts)
 	cover:SetAllPoints(iconFrame)
 	button.ufCover = cover
 
-	-- The engine fills registered texts immediately, before OnApply.
-	button.ufCountHolder = CreateFrame("Frame", nil, cover)
-	button.ufCountHolder:SetAllPoints(iconFrame)
-	button.ufCount = button.ufCountHolder:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+	-- The engine fills registered texts immediately, before OnApply. It only
+	-- sets the count's text, never its shown state, so Apply toggles the
+	-- font string itself (no holder frame).
+	button.ufCount = cover:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	button.ufCount:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -2, 2)
 	if not preview then button:SetApplicationCount(button.ufCount, {}) end
 
@@ -159,6 +159,8 @@ function AuraIcon.Create(button, kind, preview, opts)
 	if not preview then button:SetDurationText(button.ufTime, { textFormatter = DurationFormatter() }) end
 
 	button.ufDispelTextures = {}
+	button.ufCancels = opts.cancelBuffs and not button.ufHarmful or false
+	button.ufClickThrough = opts.clickThrough == true
 	if preview then
 		button:EnableMouse(false)
 	else
@@ -168,9 +170,22 @@ function AuraIcon.Create(button, kind, preview, opts)
 		-- The native secure click handler cancels the button's current aura;
 		-- addon code never reads its unit data or secret instance ID.
 		-- Cancel on press before propagated input can start world mouselook.
-		if opts.cancelBuffs and not button.ufHarmful then
+		if button.ufCancels then
 			button:SetCancelAuraButtons("RightButtonDown")
 		end
+	end
+end
+
+-- Mouse input on a live button. Without tooltips no hit tests run, except
+-- the clicks that cancel a player buff. Out of combat only, as every restyle.
+function AuraIcon.ApplyMouse(button, tooltips)
+	if button.ufPreview or button.ufTooltips == tooltips then return end
+	button.ufTooltips = tooltips
+	local mouse = tooltips or button.ufCancels
+	button:EnableMouse(mouse)
+	if mouse then
+		button:SetMouseMotionEnabled(tooltips)
+		button:SetMouseClickEnabled(not button.ufClickThrough)
 	end
 end
 
@@ -237,7 +252,7 @@ function AuraIcon.Apply(button, cfg, width, height, dispelColors, swipe, showSwi
 	else
 		AuraIcon.PlaceText(button.ufTime, button.ufIconFrame, cfg.durationPosition)
 	end
-	button.ufCountHolder:SetShown(cfg.showCount)
+	button.ufCount:SetShown(cfg.showCount)
 	button.ufTime:SetShown(cfg.showDuration)
 	AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 	AuraIcon.ApplyDispelGlow(button, cfg, width, height, dispelColors)
@@ -286,6 +301,7 @@ local function RegisterDispel(button, textures, dispelColors, list, typedOnly)
 				customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
 			})
 			ns.Perf:Count("auraDispelRegister")
+			if typedOnly then ns.Perf:Count("auraGlowRegister") end
 		end
 	end
 	if not button.ufPreview then ns.Perf:End("dispel registration") end
@@ -507,6 +523,7 @@ function AuraIcon.ApplyDispelGlow(button, cfg, width, height, dispelColors)
 			customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
 		})
 		ns.Perf:Count("auraDispelRegister")
+		ns.Perf:Count("auraGlowRegister")
 	end
 end
 

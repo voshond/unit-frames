@@ -539,13 +539,14 @@ describe("Player buffs and debuffs", function()
 		assert.same({ "LEFT", button.ufIconFrame, "LEFT", 2, 0 }, button.ufCount:GetAnchor("LEFT"))
 	end)
 
-	it("keeps stack text hidden when the engine updates its shown state", function()
+	it("keeps stack text hidden when the engine updates its text", function()
 		ns.Config:SetUnitValue("player", "auras.showCount", false)
 		local button = Group("buffs").frames[1]
-		button.ufCount:Show() -- The engine can do this on any aura update.
-		assert.is_false(button.ufCountHolder:IsShown())
+		-- Blizzard_CustomAuraButton ApplyApplicationCount only sets the text.
+		button.ufCount:SetText("3")
+		assert.is_false(button.ufCount:IsShown())
 		ns.Config:SetUnitValue("player", "auras.showCount", true)
-		assert.is_true(button.ufCountHolder:IsShown())
+		assert.is_true(button.ufCount:IsShown())
 	end)
 
 	it("moves timers with the frame enabled when native dimensions are secret", function()
@@ -826,7 +827,7 @@ describe("Aura samples", function()
 		auras:Apply({ showDuration = false, showCount = false, border = { enabled = false } })
 		assert.equals(20, button:GetHeight())
 		assert.is_false(button.ufTime:IsShown())
-		assert.is_false(button.ufCountHolder:IsShown())
+		assert.is_false(button.ufCount:IsShown())
 		assert.is_nil(button.ufIconFrame.backdropInfo)
 	end)
 

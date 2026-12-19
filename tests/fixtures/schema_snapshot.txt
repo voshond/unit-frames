@@ -2089,6 +2089,7 @@ resolved order = 1
 resolved size = 20
 ## auras
 option enabled type="toggle" label="Enabled" default=true
+option tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -2217,6 +2218,7 @@ default showCount = true
 default showDuration = true
 default spacing = 2
 default stackFirst = "buffs"
+default tooltips = true
 resolved border.background = "None"
 resolved border.backgroundColor = {0,0,0,0.75}
 resolved border.border = "Blizzard Tooltip"
@@ -2281,6 +2283,7 @@ resolved showCount = true
 resolved showDuration = true
 resolved spacing = 2
 resolved stackFirst = "buffs"
+resolved tooltips = true
 ## auraBar
 option enabled type="toggle" label="Enabled" default=false
 option position type="select" label="Row position" default="bottom" values=#4dfc7251
@@ -3593,6 +3596,7 @@ option comboPoints.border.background type="background" label="Background" inheri
 option comboPoints.border.backgroundColor type="color" label="Background colour" inherit="backgroundColor"
 option auras type="group" label="Buffs & debuffs" defaults={buffs={gap=0},debuffs={gap=0,position="top"},font="Roboto Condensed",sharedSide="combined"}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -3920,6 +3924,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default blizzardAuras.hideBuffs = false
 default blizzardAuras.hideDebuffs = false
@@ -4929,6 +4934,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved blizzardAuras.hideBuffs = false
 resolved blizzardAuras.hideDebuffs = false
@@ -6697,6 +6703,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={max=6,size=18},countSize=8,debuffs={max=6,size=18},durationSize=9,enabled=false}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -7015,6 +7022,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = false
 default border.inset = 3
@@ -7776,6 +7784,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -9320,6 +9329,7 @@ option comboPoints.border.background type="background" label="Background" inheri
 option comboPoints.border.backgroundColor type="color" label="Background colour" inherit="backgroundColor"
 option auras type="group" label="Buffs & debuffs" defaults={buffs={gap=0,position="bottom"},debuffs={gap=0,position="bottom"},font="Roboto Condensed",sharedSide="combined"}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -9647,6 +9657,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = true
 default border.inset = 3
@@ -10443,6 +10454,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -11999,6 +12011,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={max=8,size=16},countSize=8,debuffs={max=8,size=18},durationSize=9,enabled=false}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -12317,6 +12330,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = true
 default border.inset = 3
@@ -13084,6 +13098,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -14594,6 +14609,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={gap=0},debuffs={gap=0,position="top"},font="Roboto Condensed",sharedSide="combined"}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -14913,6 +14929,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = true
 default border.inset = 3
@@ -15679,6 +15696,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -17190,6 +17208,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={max=8,size=16},countSize=8,debuffs={max=8,size=18},durationSize=9,enabled=false}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -17508,6 +17527,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = true
 default border.inset = 3
@@ -18275,6 +18295,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -21961,6 +21982,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={alignment="end",enabled=true,filter="MY_HEALS",gap=1,max=4,maxDuration=0,position="top",size=14},countSize=8,debuffs={enabled=false,gap=1,max=3,position="bottom",size=16,sort="unitDebuff"},durationSize=8}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -22254,6 +22276,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = false
 default border.inset = 3
@@ -22990,6 +23013,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -24472,6 +24496,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={max=8,size=16},countSize=8,debuffs={max=8,size=18},durationSize=9,enabled=false}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -24781,6 +24806,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "rows"
 default border.enabled = false
 default border.inset = 3
@@ -25524,6 +25550,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "rows"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
@@ -26999,6 +27026,7 @@ option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 m
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
 option auras type="group" label="Buffs & debuffs" defaults={buffs={enabled=false,max=6,size=18},countSize=8,debuffs={enabled=false,max=6,size=18},durationSize=9,enabled=true}
 option auras.enabled type="toggle" label="Enabled" default=true
+option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
 option auras.showDuration type="toggle" label="Show time left" default=true inherit="auras.showDuration"
 option auras.durationPosition type="select" label="Time position" default="CENTER" inherit="auras.durationPosition" values=#e24d164b
@@ -27292,6 +27320,7 @@ default auras.showCount = true
 default auras.showDuration = true
 default auras.spacing = 2
 default auras.stackFirst = "buffs"
+default auras.tooltips = true
 default barLayout = "columns"
 default border.enabled = false
 default border.inset = 3
@@ -28027,6 +28056,7 @@ resolved auras.showCount = true
 resolved auras.showDuration = true
 resolved auras.spacing = 2
 resolved auras.stackFirst = "buffs"
+resolved auras.tooltips = true
 resolved barLayout = "columns"
 resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
