@@ -16,7 +16,7 @@ end
 
 function EmptyTarget:Apply(uf, height, shown)
 	if not self.presenter.componentOwner then uf:Own(self.presenter) end
-	UF.Components.Backdrop.ApplyTo(self.frame, uf.resolved.border)
+	UF.Components.Border.ApplyTo(self.frame, uf.resolved.border)
 	local cfg = CG.Config.styles.target:Resolved().emptyText
 	local presentation = UF.Util.Copy(cfg)
 	local lines = select(2, cfg.label:gsub("\n", "")) + 1
@@ -34,5 +34,6 @@ end
 
 function EmptyTarget:Release()
 	self.presenter:Release()
+	UF.Components.Border.Release(self.frame)
 	self.frame:Hide()
 end

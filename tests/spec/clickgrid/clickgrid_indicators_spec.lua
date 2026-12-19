@@ -398,6 +398,17 @@ describe("ClickGrid status indicators", function()
 		assert.equals(0, select(5, CG.background:GetPoint(2)))
 	end)
 
+	it("draws the panel backdrop through the border facade in both styles", function()
+		local Border, UI = CG.UF.Components.Border, CG.UF.UI
+		CG.Config:Set("border.enabled", true)
+		CG.Config:Set("border.border", UI.BORDER)
+		assert.is_nil(CG.background:GetBackdrop())
+		assert.is_true(Border.BoxOf(CG.background).shown ~= false)
+		CG.Config:Set("border.border", UI.LEGACY_BORDER)
+		assert.is_not_nil(CG.background:GetBackdrop())
+		assert.is_false(Border.BoxOf(CG.background).shown)
+	end)
+
 	it("raises role and status art above bars and reserves space before the name", function()
 		local frame = CG.headers.party:GetAttribute("child1").Member
 		local role = frame.GroupRoleIndicator

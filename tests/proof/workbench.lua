@@ -27,6 +27,8 @@ local function BuffShowcase(index)
 	return function()
 		local _, _, workbench = Helpers.LoadClickGrid(true)
 		UnitClass = function() return "Druid", "DRUID", 11 end
+		-- FramesUI tweens the active card's line; the proof has no frames to tick it.
+		LibStub("FramesUI-1.0").motion = false
 		workbench:Open("clickgrid.buffs")
 		return workbench.handle.cards[index].frame
 	end

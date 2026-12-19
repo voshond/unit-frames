@@ -16,14 +16,9 @@ local CARDS = {
 local ACTIVE = " |cff4fa3ff(on your frames)|r"
 local EMPTY_NOTE = "Your class has no heals or shields to show."
 
-local function Label(parent, size)
-	local label = parent:CreateFontString(nil, "OVERLAY")
-	label:SetFontObject(UF.Media:GetFontObject(UF.Config:GetTheme().font, size))
-	label:SetJustifyH("LEFT")
-	return label
-end
-
-function Showcase:Init(parent)
+-- UI: the Workbench window's FramesUI context, which draws the cards.
+function Showcase:Init(parent, UI)
+	self.UI = UI
 	self.frame = CreateFrame("Frame", nil, parent)
 	self.frame:SetSize(#CARDS * CARD_WIDTH + (#CARDS - 1) * GAP, CARD_HEIGHT)
 	self.selection = UF.Util.Copy(Presets.DEFAULT)
@@ -33,16 +28,16 @@ function Showcase:Init(parent)
 end
 
 function Showcase:CreateCard(spec, index)
-	local frame = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
+	local UI = self.UI
+	local frame = CreateFrame("Frame", nil, self.frame)
 	frame:SetSize(CARD_WIDTH, CARD_HEIGHT)
 	frame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", (index - 1) * (CARD_WIDTH + GAP), 0)
-	UF.Skin.ApplyPanel(frame, "button")
-	local card = { spec = spec, frame = frame, title = Label(frame, 12), note = Label(frame, 10) }
+	local card = { spec = spec, frame = frame, box = UI:Box(frame, { fill = "surface", border = "border", shadow = false }),
+		title = UI:Text(frame, { style = "label" }), note = UI:Text(frame, { style = "small" }) }
 	card.title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -PADDING)
-	card.note:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -2)
+	card.note:SetPoint("TOPLEFT", card.title:GetFrame(), "BOTTOMLEFT", 0, -2)
 	for _, label in ipairs({ card.title, card.note }) do
 		label:SetWidth(CARD_WIDTH - 2 * PADDING)
-		label:SetWordWrap(false)
 	end
 	card.host = CreateFrame("Frame", nil, frame)
 	card.host:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -HEADER_HEIGHT)
@@ -81,7 +76,7 @@ function Showcase:ApplyCard(card, values, resolved, class, active)
 	end
 	local isActive = active ~= nil and active.preset == preset and active.placement == placement
 	card.active = isActive
-	card.frame:SetBackdropBorderColor(unpack(UF.Skin.colors[isActive and "accent" or "border"]))
+	card.box:SetColors(false, isActive and "accent" or "border")
 	card.title:SetText(card.spec.title .. (isActive and ACTIVE or ""))
 	card.note:SetText(#values.buffs == 0 and EMPTY_NOTE or card.spec.note)
 end
@@ -98,6 +93,9 @@ end
 function Showcase:Release()
 	if self.released then return end
 	self.released = true
-	for _, card in ipairs(self.cards) do card.member:Release() end
+	for _, card in ipairs(self.cards) do
+		card.member:Release()
+		for _, widget in ipairs({ card.box, card.title, card.note }) do widget:Release() end
+	end
 	self.frame:Hide()
 end

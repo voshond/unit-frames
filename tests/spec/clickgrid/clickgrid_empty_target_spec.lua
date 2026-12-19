@@ -20,9 +20,18 @@ describe("ClickGrid empty target state #targets", function()
 	it("follows the target bar's border and fits the text to the row height", function()
 		CG.Config:SetStyle("target", "shown", true)
 		local empty = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Target).empty
+		local Border, UI = CG.UF.Components.Border, CG.UF.UI
 		assert.is_nil(empty.frame:GetBackdrop())
+		assert.is_nil(Border.BoxOf(empty.frame))
+		-- The FramesUI style draws a box and no backdrop.
+		CG.Config:SetStyle("target", "border.border", UI.BORDER)
 		CG.Config:SetStyle("target", "border.enabled", true)
+		assert.is_nil(empty.frame:GetBackdrop())
+		assert.is_true(Border.BoxOf(empty.frame).shown ~= false)
+		-- A LibSharedMedia style draws the backdrop and hides the box.
+		CG.Config:SetStyle("target", "border.border", UI.LEGACY_BORDER)
 		assert.is_not_nil(empty.frame:GetBackdrop())
+		assert.is_false(Border.BoxOf(empty.frame).shown)
 		CG.Config:SetStyle("target", "border.enabled", false)
 		assert.is_nil(empty.frame:GetBackdrop())
 		CG.Config:SetStyle("member", "health.height", 14)

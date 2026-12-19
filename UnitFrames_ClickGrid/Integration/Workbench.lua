@@ -98,7 +98,7 @@ function CG:RegisterBuffPresetEntry(wb)
 		settingsTargets = function() return { { id = "style", schema = schema } } end,
 		create = function(stage)
 			selection = nil
-			local handle = CG.BuffShowcase:New(stage)
+			local handle = CG.BuffShowcase:New(stage, wb.UI)
 			handle.selection = Current()
 			return handle
 		end,

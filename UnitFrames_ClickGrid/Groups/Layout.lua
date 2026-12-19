@@ -140,14 +140,16 @@ end
 
 -- Keep one enclosing backdrop, but exclude the title band from its artwork.
 -- Use configured geometry only, never native aura/header size arithmetic.
+-- The art follows the frame's anchors, so the secure panel's state driver
+-- resizes it in combat without a call here.
 function Layout.Backdrop(frame, parent, titles, border)
 	local height = Layout.TitleHeight(titles)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, titles.position == "below" and 0 or -height)
 	frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, titles.position == "below" and height or 0)
-	CG.UF.Components.Backdrop.ApplyTo(frame, border)
-	local Backdrop = CG.UF.Components.Backdrop
-	Backdrop.SetBorderLevel(frame, parent:GetFrameLevel() + Backdrop.LEVELS.panel)
+	local Components = CG.UF.Components
+	Components.Border.ApplyTo(frame, border)
+	Components.Border.SetLevel(frame, parent:GetFrameLevel() + Components.Backdrop.LEVELS.panel)
 end
 
 function Layout.Attributes(grid, cfg)
