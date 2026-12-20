@@ -7,20 +7,21 @@ across reloads.
 
 - reload: arms the startup measurement; the owner's Reload click measures it.
 - auto: the /uf perf snapshot.
-- raid40: /uf perf raid40 with the aura icon border on a LibSharedMedia style,
-  then on FramesUI. The theme's aura border goes back afterwards.
+- raid40: /uf perf raid40 with the theme's border style (borderTexture, which
+  frames and aura icons inherit) on Blizzard Tooltip, then on FramesUI. The
+  profile's own border style goes back afterwards.
 - eye: what to look at in the game; the owner answers OK, Problem (with a
   note) or Skip, also in combat.
 
-After every measured step the perf reports written since it started, and the
-suite report, are copied into the run: the next raid40 writes the same titles.
+After every measured step the perf reports (text and counters) written since
+it started, and the suite report, are copied into the run: the next raid40 writes the same titles.
 At the end the answers go to perfText["in-game check"] and the report box
 (Copy, Reload). /uf check reset starts again.
 ]]
 local Check = {}
 ns.InGameCheck = Check
 
-local AURA_BORDER = "auras.border.border"
+local BORDER_STYLE = "borderTexture"
 
 Check.STEPS = {
 	{ id = "startup", kind = "reload", task = "FUM-31", title = "Startup cost",
@@ -28,11 +29,11 @@ Check.STEPS = {
 	{ id = "snapshot", kind = "auto", task = "FUM-31", title = "Memory snapshot",
 		text = "Click Start, out of combat. This is /uf perf: addon memory and CPU now." },
 	{ id = "raid40-legacy", kind = "raid40", border = "legacy", task = "criterion 3, FUM-42, FUM-43, FUM-45",
-		title = "40-raid suite, aura border Blizzard Tooltip",
-		text = "Click Start, out of combat and solo. This is /uf perf raid40 with the aura icon border on Blizzard Tooltip. Keep still until it finishes (about a minute)." },
+		title = "40-raid suite, border style Blizzard Tooltip",
+		text = "Click Start, out of combat and solo. This is /uf perf raid40 with frames and aura icons on the Blizzard Tooltip border. Keep still until it finishes (about a minute)." },
 	{ id = "raid40-framesui", kind = "raid40", border = "framesui", task = "criterion 3, FUM-43, FUM-45",
-		title = "40-raid suite, aura border FramesUI",
-		text = "Click Start again, out of combat. The same suite with the aura icon border on FramesUI. Your aura border comes back afterwards." },
+		title = "40-raid suite, border style FramesUI",
+		text = "Click Start again, out of combat. The same suite on the FramesUI border. Your border style comes back afterwards." },
 	{ id = "profiles", kind = "eye", task = "FUM-44", title = "Profile border",
 		text = "Your current profile still shows its old border. In /uf wb, make a new profile: its frames and aura icons show the FramesUI border. Switch back to your profile." },
 	{ id = "threat", kind = "eye", task = "FUM-39", title = "Threat glow",
@@ -70,9 +71,12 @@ end
 -- the run: the next raid40 writes the same titles.
 local function Keep(step, since)
 	local global = ns.Config.db.global
-	local kept = { text = {} }
+	local kept = { text = {}, measurements = {} }
 	for title, text in pairs(global.perfText or {}) do
 		if (text.time or 0) >= since then kept.text[title] = ns.Util.Copy(text) end
+	end
+	for title, report in pairs(global.perfMeasurements or {}) do
+		if (report.timestamp or 0) >= since then kept.measurements[title] = ns.Util.Copy(report) end
 	end
 	if step.kind == "raid40" and global.perfSuiteReport then kept.suite = ns.Util.Copy(global.perfSuiteReport) end
 	State().runs[step.id] = kept
@@ -123,11 +127,11 @@ function Check:Resume()
 	self:Show()
 end
 
-local function SetAuraBorder(key)
-	ns.Config:SetThemeValue(AURA_BORDER, key)
+local function SetBorderStyle(key)
+	ns.Config:SetThemeValue(BORDER_STYLE, key)
 end
 
--- The suite's end: keep its reports, put the aura border back after the
+-- The suite's end: keep its reports, put the border style back after the
 -- last run, and go on.
 function Check:SuiteFinished(report)
 	local state, step = State(), self:Step()
@@ -136,8 +140,8 @@ function Check:SuiteFinished(report)
 	Keep(step, state.stepStarted)
 	Add(("%s: %s%s"):format(Label(step), report.status, report.reason and (" (" .. report.reason .. ")") or ""))
 	if step.border == "framesui" then
-		SetAuraBorder(state.auraBorder)
-		state.auraBorder = nil
+		SetBorderStyle(state.borderStyle)
+		state.borderStyle = nil
 	end
 	state.running = nil
 	self:Advance()
@@ -158,10 +162,10 @@ function Check:Start()
 		self:Advance()
 	elseif step.kind == "raid40" then
 		if step.border == "legacy" then
-			state.auraBorder = ns.Util.Copy(ns.Util.GetPath(ns.Config:GetTheme(), AURA_BORDER))
-			SetAuraBorder(ns.UI.LEGACY_BORDER)
+			state.borderStyle = ns.Util.Copy(ns.Util.GetPath(ns.Config:GetTheme(), BORDER_STYLE))
+			SetBorderStyle(ns.UI.LEGACY_BORDER)
 		else
-			SetAuraBorder(ns.UI.BORDER)
+			SetBorderStyle(ns.UI.BORDER)
 		end
 		ns.Perf.onSuiteFinished = function(report) self:SuiteFinished(report) end
 		ns.Perf:Raid40()
@@ -238,6 +242,13 @@ function Check:Show()
 		ns:Print("the in-game check needs FramesUI; see /uf logs")
 		return
 	end
+	-- A perf report box would cover the card's buttons; its text is saved.
+	-- Reports open their box on the next frame, so hide it then too.
+	local function HideReport()
+		if ns.Perf.textFrame and self.window and self.window:IsShown() then ns.Perf.textFrame:Hide() end
+	end
+	if ns.Perf.textFrame then ns.Perf.textFrame:Hide() end
+	C_Timer.After(0, HideReport)
 	self.window = self.window or Window()
 	local window = self.window
 	window.progress:SetText(("In-game check: step %d of %d · %s"):format(state.step, #Check.STEPS, step.task))
@@ -255,8 +266,8 @@ end
 function Check:Command(argument)
 	local global = ns.Config.db.global
 	if argument == "reset" or not global.inGameCheck then
-		local auraBorder = global.inGameCheck and global.inGameCheck.auraBorder
-		if auraBorder ~= nil then SetAuraBorder(auraBorder) end
+		local borderStyle = global.inGameCheck and global.inGameCheck.borderStyle
+		if borderStyle ~= nil then SetBorderStyle(borderStyle) end
 		local version, build = GetBuildInfo()
 		global.inGameCheck = { step = 1, lines = {}, runs = {}, started = GetServerTime(),
 			build = version .. " " .. build, addon = ns.version }

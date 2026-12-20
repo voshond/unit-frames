@@ -52,10 +52,10 @@ describe("In-game check #check", function()
 		assert.equals(3, state.step)
 		assert.is_not_nil(state.runs.snapshot.text.snapshot)
 
-		-- Two raid40 runs: the aura border is set for each and comes back.
-		UF.Config:SetThemeValue("auras.border.border", "UnitFrames Pixel")
+		-- Two raid40 runs: the border style is set for each and comes back.
+		UF.Config:SetThemeValue("borderTexture", "UnitFrames Pixel")
 		Click("start")
-		assert.equals(UF.UI.LEGACY_BORDER, UF.Config:GetTheme().auras.border.border)
+		assert.equals(UF.UI.LEGACY_BORDER, UF.Config:GetTheme().borderTexture)
 		assert.is_true(state.running)
 		assert.is_false(check.window.start:GetFrame():IsShown(), "no second start while it runs")
 		Tick(60)
@@ -64,13 +64,22 @@ describe("In-game check #check", function()
 		assert.equals("completed", first.suite.status)
 		assert.is_not_nil(first.text["measure auras"])
 		Click("start")
-		assert.equals(UF.UI.BORDER, UF.Config:GetTheme().auras.border.border)
+		assert.equals(UF.UI.BORDER, UF.Config:GetTheme().borderTexture)
 		Tick(60)
 		assert.equals(5, state.step)
-		assert.equals("UnitFrames Pixel", UF.Config:GetTheme().auras.border.border)
+		assert.equals("UnitFrames Pixel", UF.Config:GetTheme().borderTexture)
 		local second = state.runs["raid40-framesui"]
 		assert.is_true(second.suite.timestamp >= first.suite.timestamp)
 		assert.is_true(first.text["measure auras"] ~= second.text["measure auras"], "each run keeps its own copy")
+		-- The aura measure follows the style: only the FramesUI run builds compact borders.
+		local function Count(run, name)
+			return run.measurements["measure auras"].counters[name] or 0
+		end
+		assert.equals(0, Count(first, "auraCompactBorder"))
+		assert.is_true(Count(second, "auraCompactBorder") > 0)
+		-- The card hides the report box that each step opens.
+		Mock.RunTimers()
+		assert.is_true(UF.Perf.textFrame == nil or not UF.Perf.textFrame:IsShown())
 
 		-- By-eye steps: OK, Problem with its note, Skip; also in combat.
 		assert.is_true(check.window.ok:GetFrame():IsShown())
@@ -89,8 +98,7 @@ describe("In-game check #check", function()
 		assert.is_false(check.window:IsShown())
 	end)
 
-	it("leaves an aura border it never had unset again after the runs", function()
-		assert.is_nil(UF.Config:GetTheme().auras.border.border)
+	it("puts an unset border style back to the default after the runs", function()
 		SlashCmdList.UNITFRAMES("check")
 		global.inGameCheck.step = 3
 		Click("start")
@@ -98,7 +106,8 @@ describe("In-game check #check", function()
 		Click("start")
 		Tick(60)
 		assert.equals(5, global.inGameCheck.step)
-		assert.is_nil(UF.Config:GetTheme().auras.border.border, "it inherits the theme border again")
+		-- AceDB drops a value equal to its default when it saves.
+		assert.equals(UF.Config:GetThemeDefaults().borderTexture, UF.Config:GetTheme().borderTexture)
 	end)
 
 	it("resumes where it stopped and starts over on reset", function()
