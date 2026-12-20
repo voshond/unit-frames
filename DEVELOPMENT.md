@@ -747,10 +747,10 @@ the client.
 `/uf check` walks the plan's client checks in one window and keeps its place
 across reloads (`UnitFramesDB.global.inGameCheck`). It arms the startup
 measurement (the Reload click measures it), takes the `/uf perf` snapshot,
-and runs `/uf perf raid40` twice. The first run uses the aura icon border on
-Blizzard Tooltip and the second on FramesUI; the theme's aura border then goes
-back. After each measured step it copies the new perf reports and the suite
-report into `inGameCheck.runs[step]`, since the second raid40 writes the same
+and runs `/uf perf raid40` twice. The first run sets the theme's border style
+(`borderTexture`, which frames and aura icons inherit) to Blizzard Tooltip and
+the second to FramesUI; the profile's own border style then goes back. After each measured step it copies the new perf reports and the suite
+report (text and counters) into `inGameCheck.runs[step]`, since the second raid40 writes the same
 titles. The by-eye checks take OK, Problem (with a note) or Skip, also in
 combat. At the end the answers go to `perfText["in-game check"]` and the
 report box. `/uf check reset` starts again. Read the results with:
@@ -759,38 +759,41 @@ report box. `/uf check reset` starts again. Read the results with:
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' check
 ```
 
-#### Final 40-raid check (UNIT-68, 2026-12-20)
+#### Final 40-raid check (UNIT-68, UNIT-69, 2026-12-20)
 
-`/uf check` on build 5b305d3, client 1.60.1 71542, test character Thalaron
-Neverwinter (solo, 40-member static ClickGrid preview). The baseline is
-`perf/baseline/UnitFrames.lua` (FUM-12: client 1.60.1 71427, Aethala
-Wintersong). The two runs set the theme's aura icon border to Blizzard
-Tooltip and to FramesUI.
+`/uf check` on build f4606ef, client 1.60.1 71542, test character Thalaron
+Neverwinter (solo, the virtual raid: a 40-member static ClickGrid preview).
+The baseline is `perf/baseline/UnitFrames.lua` (FUM-12: client 1.60.1
+71427, Aethala Wintersong, same preview). The two runs set the theme's
+border style (`borderTexture`, which frames and aura icons inherit) to
+Blizzard Tooltip and to FramesUI. An earlier pair on 5b305d3 set
+`auras.border.border`, which nothing reads, so both of its runs drew
+Blizzard Tooltip; its medians matched these.
 
 Suite medians (`/uf perf suite`):
 
-| Operation | FUM-12 baseline | Run, Blizzard Tooltip | Run, FramesUI |
+| Operation | FUM-12 baseline | Blizzard Tooltip | FramesUI |
 |---|---|---|---|
-| schema | 12.010 ms, 621.8 KB | 8.282 ms, 621.8 KB | 8.079 ms, 621.8 KB |
-| units | 42.026 ms, 1767.5 KB | 28.715 ms, 1756.2 KB | 28.597 ms, 1756.2 KB |
-| clickgrid | 718.322 ms, 20845.2 KB | 491.806 ms, 21230.2 KB | 496.493 ms, 21152.6 KB |
+| schema | 12.010 ms, 621.8 KB | 7.877 ms, 621.8 KB | 7.943 ms, 621.8 KB |
+| units | 42.026 ms, 1767.5 KB | 27.068 ms, 1756.2 KB | 27.674 ms, 1756.2 KB |
+| clickgrid | 718.322 ms, 20845.2 KB | 475.207 ms, 21170.8 KB | 468.283 ms, 21181.7 KB |
 
-Detailed reports (one run each):
+Detailed reports (one run each) and their dispel registrations:
 
-| Report | FUM-12 baseline | Run, Blizzard Tooltip | Run, FramesUI |
+| Report | FUM-12 baseline | Blizzard Tooltip | FramesUI |
 |---|---|---|---|
-| measure units | 42.866 ms, 1790.9 KB | 29.211 ms, 1784.9 KB | 39.493 ms, 1780.7 KB |
-| measure clickgrid | 718.187 ms, 20866.7 KB | 504.227 ms, 21666.9 KB | 513.569 ms, 21543.8 KB |
-| measure preview | 65.270 ms, 1688.5 KB | 46.365 ms, 1796.3 KB | 44.495 ms, 1697.4 KB |
-| measure auras | 28.374 ms, 1782.9 KB | 19.072 ms, 1761.4 KB | 19.782 ms, 1761.4 KB |
-| measure create | 557.334 ms, 34822.2 KB | 393.660 ms, 34604.5 KB | 388.725 ms, 34604.4 KB |
+| measure units | 42.866 ms, 1790.9 KB | 27.511 ms, 1894.9 KB | 41.418 ms, 1784.2 KB |
+| measure clickgrid | 718.187 ms, 20866.7 KB | 501.485 ms, 21619.7 KB | 501.178 ms, 21371.3 KB |
+| measure preview | 65.270 ms, 1688.5 KB | 45.351 ms, 1824.7 KB | 42.502 ms, 1697.4 KB |
+| measure auras | 28.374 ms, 1782.9 KB, 80 reg. | 19.423 ms, 1761.4 KB, 80 reg. | 12.784 ms, 1504.1 KB, 40 reg. |
+| measure create | 557.334 ms, 34822.2 KB, 800 reg. | 375.885 ms, 34604.4 KB, 800 reg. | 317.161 ms, 31820.9 KB, 400 reg. |
 
-Every median is faster than the baseline. ClickGrid allocations are 1.5 to 4
-percent higher. `measure clickgrid` now counts 60 `auraButtonStyle` calls
-(none before); `unitLayout`, `rowLayoutWrite` and `decorationReflow` did not
-rise. `measure auras` builds a bare Auras component that does not follow the
-theme's aura border, so both runs measured the same aura style
-(`auraDispelRegister` 80 in both). The per-style aura comparison is still open.
+Every median is faster than the baseline in both styles. The FramesUI style
+halves `auraDispelRegister` (4 compact pieces per debuff) and allocates less
+for auras and the cold preview. ClickGrid suite allocations are 1.6 percent
+above the baseline in both styles; `measure clickgrid` now counts 60
+`auraButtonStyle` calls (none before). `unitLayout`, `rowLayoutWrite` and
+`decorationReflow` did not rise.
 
 Startup (`/uf perf startup`, then /reload): startup units 215.9 ms, 23.4 MB
 allocated; startup clickgrid 2886.0 ms, 275.7 MB allocated, 7200
