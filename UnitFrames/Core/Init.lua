@@ -9,7 +9,6 @@ ns.isDevelopment = C_AddOns.GetAddOnMetadata(addonName, "X-Build-Channel") ~= "r
 ns.commit = C_AddOns.GetAddOnMetadata(addonName, "X-Build-Commit")
 
 ns.Components = {} -- component classes by name, filled by Component:Extend
-ns.Widgets = {}    -- widget classes by name, filled by Widget:Extend
 
 -- Client capabilities, probed once at load. Code branches on these instead of
 -- wrapping calls in pcall (docs/02 §4.4).
@@ -42,6 +41,7 @@ end
 
 function ns:Print(...)
 	print("|cff4fa3ffUnitFrames|r:", ...)
+	if self.Perf and self.Perf.text then self.Perf:AddLine(...) end
 end
 
 local loader = CreateFrame("Frame")

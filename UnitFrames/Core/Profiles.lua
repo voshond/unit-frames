@@ -16,6 +16,8 @@ encoded (C_EncodingUtil, ns.Caps.encoding). They carry one kind of data:
     prepare = function(data) return apply, dropped end,  -- or nil, reason
     perProfile = false,       -- optional: not stored in the profile, so no
                               -- "import as a new profile"
+    upgrade = function(data) end,  -- optional: brings a string's data from an
+                              -- older version up to date before prepare
   })
 
 prepare validates everything before anything is written and returns an
@@ -229,6 +231,8 @@ nothing is written when it fails.
 function Profiles:Import(text, profileName)
 	local payload, kind = self:Inspect(text)
 	if not payload then return false, kind end
+	-- Strings from older versions: kind data brought up to the current format.
+	if kind.upgrade then kind.upgrade(payload.data) end
 	local apply, dropped = kind.prepare(payload.data)
 	if not apply then return false, dropped end
 	dropped = dropped or {}
@@ -245,8 +249,26 @@ end
 
 -- The style kind ------------------------------------------------------------------
 
+--[[
+Style data carries borderStyle (Config.BORDER_STYLE_VERSION) and the theme's
+border keys even where they equal the default, so a string keeps its border
+when the default changes. A string without the marker was exported while
+the old border was the default: importing it fills that border in where the
+string sets none. Built-in presets (Profiles:Prepare) are not strings and
+follow the current default.
+]]
+local BORDER_KEYS = { "borderTexture", "borderSize" }
+
+local function UpgradeStyle(data)
+	if type(data) ~= "table" or data.borderStyle ~= nil then return end
+	if data.theme == nil then data.theme = {} end
+	if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
+end
+
 local function ExportStyle()
-	local data = { theme = ns.Config:GetThemeOverrides(), units = {} }
+	local data = { theme = ns.Config:GetThemeOverrides(), units = {}, borderStyle = ns.Config.BORDER_STYLE_VERSION }
+	local theme = ns.Config:GetTheme()
+	for _, key in ipairs(BORDER_KEYS) do data.theme[key] = theme[key] end
 	for _, unit in ipairs(ns.Units.order) do
 		local overrides = ns.Config:GetUnitConfig(unit)
 		if next(overrides) then data.units[unit] = Util.Copy(overrides) end
@@ -285,7 +307,9 @@ local function PrepareStyle(data)
 	end
 	-- Data of companions that aren't loaded here (or unknown keys).
 	for key in pairs(data) do
-		if key ~= "theme" and key ~= "units" and not Profiles.sections[key] then dropped[#dropped + 1] = tostring(key) end
+		if key ~= "theme" and key ~= "units" and key ~= "borderStyle" and not Profiles.sections[key] then
+			dropped[#dropped + 1] = tostring(key)
+		end
 	end
 	return function()
 		for _, unit in ipairs(ns.Units.order) do
@@ -297,7 +321,7 @@ local function PrepareStyle(data)
 	end, dropped
 end
 
-Profiles:RegisterKind("style", { label = "style", export = ExportStyle, prepare = PrepareStyle })
+Profiles:RegisterKind("style", { label = "style", export = ExportStyle, prepare = PrepareStyle, upgrade = UpgradeStyle })
 
 -- Every kind ------------------------------------------------------------------------
 
@@ -337,7 +361,8 @@ local function PrepareAll(data)
 	end, dropped
 end
 
-Profiles:RegisterKind(ALL, { label = "all settings", export = ExportAll, prepare = PrepareAll })
+Profiles:RegisterKind(ALL, { label = "all settings", export = ExportAll, prepare = PrepareAll,
+	upgrade = function(data) if type(data) == "table" then UpgradeStyle(data.style) end end })
 
 -- Public API on the UnitFrames handle (setup tools such as Wago) --------------------
 

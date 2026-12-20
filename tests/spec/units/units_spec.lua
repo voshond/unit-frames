@@ -1,4 +1,8 @@
 local Helpers = require("helpers")
+
+-- These specs read the legacy Backdrop art: FramesUI is the default since FUM-44.
+before_each(function() Helpers.UseLegacyBorder(true) end)
+after_each(function() Helpers.UseLegacyBorder(false) end)
 local Mock = Helpers.Mock
 
 describe("Text alignment", function()
@@ -432,7 +436,7 @@ describe("Player buffs and debuffs", function()
 			assert.same({ "TOP", button.ufIconFrame, "BOTTOM", 0, -1 }, button.ufTime:GetAnchor("TOP"))
 			assert.same({ "TOPLEFT", button.ufIconFrame, "TOPLEFT", 2, -2 }, button.ufIcon:GetAnchor("TOPLEFT"))
 		end
-		assert.is_false(Group("buffs").frames[1].ufBorder:IsShown())
+		assert.is_nil(Group("buffs").frames[1].ufBorder, "buffs never make the dispel border frame")
 		assert.is_true(Group("debuffs").frames[1].ufBorder:IsShown())
 	end)
 
@@ -539,13 +543,14 @@ describe("Player buffs and debuffs", function()
 		assert.same({ "LEFT", button.ufIconFrame, "LEFT", 2, 0 }, button.ufCount:GetAnchor("LEFT"))
 	end)
 
-	it("keeps stack text hidden when the engine updates its shown state", function()
+	it("keeps stack text hidden when the engine updates its text", function()
 		ns.Config:SetUnitValue("player", "auras.showCount", false)
 		local button = Group("buffs").frames[1]
-		button.ufCount:Show() -- The engine can do this on any aura update.
-		assert.is_false(button.ufCountHolder:IsShown())
+		-- Blizzard_CustomAuraButton ApplyApplicationCount only sets the text.
+		button.ufCount:SetText("3")
+		assert.is_false(button.ufCount:IsShown())
 		ns.Config:SetUnitValue("player", "auras.showCount", true)
-		assert.is_true(button.ufCountHolder:IsShown())
+		assert.is_true(button.ufCount:IsShown())
 	end)
 
 	it("moves timers with the frame enabled when native dimensions are secret", function()
@@ -826,7 +831,7 @@ describe("Aura samples", function()
 		auras:Apply({ showDuration = false, showCount = false, border = { enabled = false } })
 		assert.equals(20, button:GetHeight())
 		assert.is_false(button.ufTime:IsShown())
-		assert.is_false(button.ufCountHolder:IsShown())
+		assert.is_false(button.ufCount:IsShown())
 		assert.is_nil(button.ufIconFrame.backdropInfo)
 	end)
 
@@ -848,7 +853,7 @@ describe("Aura samples", function()
 		auras:Apply({ dispelBorder = false, border = { color = fixed } })
 		for _, kind in ipairs({ "buffs", "debuffs" }) do
 			for _, button in ipairs(Sample(kind).ufElements) do
-				assert.is_false(button.ufBorder:IsShown())
+				assert.is_false(button.ufBorder ~= nil and button.ufBorder:IsShown())
 				assert.same(fixed, { button.ufIconFrame:GetBackdropBorderColor() })
 			end
 		end

@@ -76,11 +76,12 @@ local KINDS = {
 		end,
 	},
 	actionslot = {
-		-- ClickGrid's drop target for spells and macros; no FramesUI equivalent.
-		create = function(_, parent, opts, opt, Set)
+		-- ClickGrid's drop target for spells and macros. Its tooltip is a GameTooltip spec.
+		create = function(UI, parent, opts, opt, Set)
 			opts.accept, opts.describe, opts.empty, opts.extras = opt.accept, opt.describe, opt.empty, opt.extras
+			opts.tooltip = opts.tooltipText and { title = opts.tooltip, text = opts.tooltipText }
 			opts.onChange = Set
-			return UF.Widgets.ActionSlot:New(parent, opts)
+			return UI:ActionSlot(parent, opts)
 		end,
 		show = function(control, value) control:SetValue(value) end,
 	},
@@ -135,19 +136,18 @@ function Inspector:UpdateControl(row, target, resolved)
 	local value = Util.GetPath(resolved, row.path)
 	if value == nil then value = opt.default end
 	if value ~= nil then kind.show(control, value) end
-	local overridden = target.get(row.path) ~= nil
-	if control.SetLabelColor then
-		-- The ActionSlot is a UnitFrames widget with its own label.
-		local color = overridden and UF.Skin.colors.accent or UF.Skin.colors.text
-		control:SetLabelColor(color[1], color[2], color[3])
-	elseif control.label then
-		control.label:SetColor(overridden and "accent" or nil)
+	-- A label that follows the settings beside it (the FramesUI border size).
+	if opt.liveLabel and control.label and not control.SetLabelColor then
+		local parent = row.path:match("^(.*)%.[^%.]+$")
+		control.label:SetText(opt.liveLabel(value, parent and Util.GetPath(resolved, parent) or resolved)
+			or opt.label or opt.key)
 	end
+	local overridden = target.get(row.path) ~= nil
+	if control.label then control.label:SetColor(overridden and "accent" or nil) end
 	if row.reset then
 		row.reset:ClearAllPoints()
-		-- Right after the label's text. The ActionSlot's label is a bare FontString.
-		local label = control.label
-		if label and not control.SetLabelColor then label = label:GetFrame() end
+		-- Right after the label's text.
+		local label = control.label and control.label:GetFrame()
 		if label then
 			row.reset:SetPoint("LEFT", label, "LEFT", FUI.Widget.TextWidth(label) + RESET_GAP, 0)
 		else

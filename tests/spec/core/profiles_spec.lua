@@ -23,7 +23,9 @@ describe("Profiles #profiles", function()
 		local text = assert(Profiles:Export())
 		assert.is_not_nil(text:match("^!UF1![%w%+/=]+$"))
 		local payload = Profiles:Decode(text)
-		assert.same({ colors = { absorb = { 1, 0, 0 } } }, payload.data.theme)
+		-- The border keys always travel, so a string keeps its border (border_stamp_spec).
+		assert.same({ colors = { absorb = { 1, 0, 0 } }, borderTexture = "FramesUI", borderSize = 12 },
+			payload.data.theme)
 		assert.is_nil(payload.data.positions)
 		assert.same({ width = 280 }, payload.data.units.player)
 

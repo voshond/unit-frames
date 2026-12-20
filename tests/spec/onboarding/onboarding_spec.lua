@@ -20,6 +20,17 @@ describe("Getting started looks #onboarding", function()
 		assert.same({ "default", "classic", "healer", "minimal", "square", "micro" }, ids)
 	end)
 
+	-- FUM-44: a look never follows the theme's border default.
+	it("sets the border style of every look explicitly, FramesUI for Default and Healer", function()
+		local _, _, ob = Helpers.LoadOnboarding()
+		local borders = {}
+		for _, preset in ipairs(ob.Presets.list) do
+			borders[preset.id] = ob.Presets.Compose(preset, preset.density).theme.borderTexture
+		end
+		assert.same({ default = "FramesUI", classic = "Blizzard Dialog Gold", healer = "FramesUI",
+			minimal = "UnitFrames Pixel", square = "UnitFrames Pixel", micro = "UnitFrames Pixel" }, borders)
+	end)
+
 	it("composes every look, density, tweak, size and extra into a style that imports without dropping anything", function()
 		local ns, _, ob = Helpers.LoadOnboarding()
 		local pending = ob.Pending
@@ -284,7 +295,7 @@ describe("Getting started applying #onboarding", function()
 		assert.is_true(ns.Config:UnitStore("target"):Resolved().castbar.enabled)
 		assert.is_true(ns.FirstRun:IsDone())
 		ns.Profiles:Switch(before)
-		assert.equals("Blizzard Tooltip", ns.Config:GetTheme().borderTexture)
+		assert.equals("FramesUI", ns.Config:GetTheme().borderTexture)
 	end)
 
 	it("numbers further profiles of the same look", function()
@@ -406,7 +417,7 @@ describe("Getting started previews #onboarding", function()
 		ns.Config:WithTheme(preview, function() seen = ns.Config:GetTheme() end)
 		assert.equals(preview, seen)
 		assert.has_error(function() ns.Config:WithTheme(preview, function() error("boom") end) end)
-		assert.equals("Blizzard Tooltip", ns.Config:GetTheme().borderTexture)
+		assert.equals("FramesUI", ns.Config:GetTheme().borderTexture)
 		assert.is_nil(ns.Config.previewTheme)
 	end)
 
@@ -692,7 +703,7 @@ describe("Getting started window #onboarding", function()
 			assert.is_true(Is(button, "Button"))
 			assert.equals(ob.UI, button.context)
 		end
-		assert.is_true(Is(shell.panel, "Panel"))
+		assert.is_true(Is(shell.panel, "Modal"))
 		for _, switch in ipairs({ steps.Look.switch, steps.Look.cardSize, steps.Tweaks.switch, steps.Extras.switch }) do
 			assert.is_true(Is(switch, "SegmentButton"))
 		end
@@ -700,6 +711,25 @@ describe("Getting started window #onboarding", function()
 		for key, toggle in pairs(steps.Extras.toggles) do assert.is_true(Is(toggle, "Toggle"), key) end
 		assert.is_true(Is(steps.Extras.newProfile, "Toggle"))
 		for _, card in ipairs(steps.Ready.cards) do assert.is_true(Is(card, "Button")) end
+	end)
+
+	it("dims the screen with the Modal scrim, which closes with the window", function()
+		local _, onboarding = Helpers.LoadOnboarding()
+		onboarding:Open()
+		local shell = onboarding.shell
+		assert.is_true(shell.panel.scrim:IsShown())
+		assert.equals("FULLSCREEN_DIALOG", shell.panel.scrim:GetFrameStrata())
+		assert.equals("FULLSCREEN_DIALOG", shell.window:GetFrameStrata())
+		assert.is_true(shell.window:GetFrameLevel() > shell.panel.scrim:GetFrameLevel())
+		-- Combat hides the window at once; the scrim goes with it.
+		shell.frame:Hide()
+		assert.is_false(shell.panel.scrim:IsShown())
+		assert.is_false(onboarding:IsShown())
+		onboarding:Open()
+		assert.is_true(shell.panel.scrim:IsShown())
+		shell.panel:Close()
+		assert.is_false(shell.panel.scrim:IsShown())
+		assert.is_false(shell.window:IsShown())
 	end)
 
 	it("fits every choice's longest label in its segment", function()
@@ -790,11 +820,11 @@ describe("Getting started first run #onboarding", function()
 		assert.is_not_nil(Messages():find("turned off", 1, true))
 	end)
 
-	it("loads FramesUI of its own, without the Workbench or ClickGrid", function()
+	it("opens on the core's FramesUI, without the Workbench or ClickGrid", function()
 		local _, onboarding = Helpers.LoadOnboarding()
 		assert.is_nil(UnitFrames.Workbench)
 		assert.is_nil(UnitFrames.ClickGrid)
-		local file = assert(io.open("UnitFrames_Onboarding/Libs/FramesUI/Core/Init.lua"))
+		local file = assert(io.open("UnitFrames/Libs/FramesUI/Core/Init.lua"))
 		local pinned = tonumber(file:read("*a"):match('"FramesUI%-1%.0", (%d+)'))
 		file:close()
 		assert.equals(pinned, LibStub("FramesUI-1.0").MINOR)

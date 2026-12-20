@@ -2,7 +2,7 @@ local _, ns = ...
 local Auras = ns.Components.Auras
 local AuraBar = Auras:Extend("AuraBar")
 local KINDS = { "buffs", "debuffs" }
-local Backdrop = ns.Components.Backdrop
+local Backdrop, Border = ns.Components.Backdrop, ns.Components.Border
 local LAYOUT_TEMPLATE = "DisableUntrustedLayoutScriptsTemplate"
 
 -- A separate structural row, using the same native aura presentation as blocks.
@@ -14,7 +14,8 @@ local LAYOUT_TEMPLATE = "DisableUntrustedLayoutScriptsTemplate"
 -- never read in Lua: a hidden native "presence" container sizes a clipping
 -- viewport through anchors, and the neighbour anchors to that viewport.
 -- Everything depending on it opts into the forbidden layout aspect.
-local schema = ns.Schema.Without(ns.Util.Copy(Auras.ownSchema), { buffs = true, debuffs = true, sharedSide = true, stackFirst = true })
+local schema = ns.Schema.Without(ns.Util.Copy(Auras.ownSchema), { buffs = true, debuffs = true, sharedSide = true, stackFirst = true,
+	tooltips = true })
 schema = ns.Schema.Override(schema, "enabled", { default = false })
 schema = ns.Schema.Override(schema, "durationPosition", { default = "BOTTOM", inherit = false,
 	tooltip = "Below the icon resolves to inside-bottom for this row. Text remains inside the visible strip.",
@@ -322,7 +323,10 @@ end
 
 function AuraBar:Layout(width)
 	self.hostWidth = width or self.hostWidth or self.frame:GetParent():GetWidth()
-	Backdrop.ApplyToFixedSize(self.background, self.resolved.rowBackdrop, self.hostWidth, self.resolved.height, false)
+	local size = self.backgroundSize or { raiseBorder = false }
+	self.backgroundSize = size
+	size.width, size.height = self.hostWidth, self.resolved.height
+	Border.ApplyTo(self.background, self.resolved.rowBackdrop, size)
 	self.geometry = AuraBar.Geometry(self.resolved, self.hostWidth)
 	for _, kind in ipairs(KINDS) do
 		local geometry, group = self.geometry[kind], self.resolved[kind]
@@ -362,6 +366,11 @@ function AuraBar:Layout(width)
 	end
 	self:AnchorViewport()
 	if self.previewData and not self.renderingSamples then self:RenderSamples() end
+end
+
+function AuraBar:OnRelease()
+	Border.Release(self.background)
+	Auras.OnRelease(self)
 end
 
 function AuraBar:GetSampleLimit(kind)

@@ -3,8 +3,8 @@ local UF = UnitFrames
 local UI = ob.UI
 
 --[[
-The guide's frame: a dimmed full-screen backdrop (Escape closes it) and a
-FramesUI window split by a rail. Left of it, the numbered steps: the current
+The guide's frame: a FramesUI modal over its scrim (Escape closes it),
+split by a rail. Left of it, the numbered steps: the current
 one lit in the accent, finished ones ticked in gold, and Skip for now. Right
 of it, the step's title, its page, and under a rail of their own Back, what
 the primary action does, a step's second action and the primary action.
@@ -65,9 +65,7 @@ function Shell:BuildRail(window, steps, owner)
 	side:SetPoint("TOPLEFT", inset, -inset)
 	side:SetPoint("BOTTOMLEFT", inset, inset)
 	side:SetWidth(Shell.RAIL + 3 * texel - inset)
-	local fill = side:CreateTexture(nil, "BACKGROUND")
-	fill:SetAllPoints()
-	fill:SetColorTexture(UI:ColorRGBA("background"))
+	UI:Box(side, { fill = "background", border = "transparent", corners = false, shadow = false, fillInset = 0 })
 	-- Faint amber light falling from the top, behind the crest.
 	local light = side:CreateTexture(nil, "BORDER")
 	ob.Pieces.SetBloom(light, "top")
@@ -125,30 +123,16 @@ function Shell:BuildFooter(window, owner)
 end
 
 function Shell:Init(owner, steps)
-	local backdrop = CreateFrame("Frame", "UnitFramesOnboarding", UIParent)
-	backdrop:SetAllPoints(UIParent)
-	backdrop:SetFrameStrata("FULLSCREEN_DIALOG")
-	backdrop:EnableMouse(true)
-	backdrop:Hide()
-	tinsert(UISpecialFrames, "UnitFramesOnboarding")
-	self.frame = backdrop
-	local dim = backdrop:CreateTexture(nil, "BACKGROUND")
-	dim:SetAllPoints()
-	dim:SetColorTexture(0, 0, 0, 0.6)
-	local fade = backdrop:CreateAnimationGroup()
-	local alpha = fade:CreateAnimation("Alpha")
-	alpha:SetFromAlpha(0)
-	alpha:SetToAlpha(1)
-	alpha:SetDuration(0.25)
-	alpha:SetSmoothing("OUT")
-	self.fade = fade
-
-	self.panel = UI:Panel(backdrop, { width = Shell.WIDTH, height = Shell.HEIGHT, closable = true,
+	-- The modal fades in over its scrim and closes on Escape and its close button.
+	self.panel = UI:Modal(UIParent, { width = Shell.WIDTH, height = Shell.HEIGHT, scrim = true,
 		onClose = function() owner:Close() end })
 	local window = self.panel:GetFrame()
-	self.window = window
-	window:SetPoint("CENTER")
-	window:EnableMouse(true)
+	self.window, self.frame = window, window
+	-- Over other windows, as before the modal.
+	window:SetFrameStrata("FULLSCREEN_DIALOG")
+	self.panel.scrim:SetFrameStrata("FULLSCREEN_DIALOG")
+	-- However the window hides (combat hides it at once), its scrim closes with it.
+	window:HookScript("OnHide", function() self.panel:Close() end)
 	self:BuildRail(window, steps, owner)
 
 	local left = Shell.RAIL + MARGIN
@@ -245,6 +229,14 @@ function Shell:Tick(elapsed)
 end
 
 function Shell:Show()
-	self.frame:Show()
-	self.fade:Play()
+	self.panel:Open()
+end
+
+function Shell:Hide()
+	self.panel:Close()
+end
+
+-- False from the moment it starts to close.
+function Shell:IsOpen()
+	return self.panel:IsOpen()
 end

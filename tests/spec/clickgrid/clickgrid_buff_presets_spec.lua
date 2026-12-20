@@ -150,6 +150,8 @@ describe("ClickGrid buff presets #buffs", function()
 			assert.equals(UF.Components.Auras.MY_HEALS, member.auraBar.buffs.filter)
 			assert.is_true(wb.handle.cards[3].active)
 			assert.is_false(wb.handle.cards[1].active)
+			assert.equals("accent", wb.handle.cards[3].box.borderToken)
+			assert.equals("border", wb.handle.cards[1].box.borderToken)
 			target.set("preset", "raid")
 			assert.equals(UF.Components.Auras.RAID_BUFFS, CG.Config.styles.member:Resolved().auraBar.buffs.filter)
 			assert.same({ "Spell_Nature_Thorns", "Spell_Nature_Regeneration" },

@@ -1,7 +1,12 @@
 local Helpers = require("helpers")
+
+-- These specs read the legacy Backdrop art: FramesUI is the default since FUM-44.
+before_each(function() Helpers.UseLegacyBorder(true) end)
+after_each(function() Helpers.UseLegacyBorder(false) end)
 local Mock = Helpers.Mock
 
-local function GlowColor(uf) return uf.threatGlow.textures[1].__state.vertexColor end
+-- Legacy styles glow on the holder's line-less FramesUI Box under the frame.
+local function GlowColor(uf) return uf.threatGlow.box.glows["corner.tl"].__state.vertexColor end
 
 -- The theme's colour of a threat stage, opaque or transparent.
 local function Stage(ns, key, alpha)
@@ -90,9 +95,9 @@ describe("Threat glow #threat", function()
 
 	it("passes secret threat values to the curve without testing them", function()
 		ns.Config:SetUnitValue("target", "threat.showFrom", "low")
-		local halo = uf.threatGlow.Halo
+		local box = uf.threatGlow.box
 		local function UnexpectedLayout() error("threat update changed geometry") end
-		halo.ClearAllPoints, halo.SetPoint, halo.SetTexture = UnexpectedLayout, UnexpectedLayout, UnexpectedLayout
+		box.SetShape, box.SetGlowReach, box.SetGlow, box.SetMetrics = UnexpectedLayout, UnexpectedLayout, UnexpectedLayout, UnexpectedLayout
 		for _, by in ipairs({ "percent", "status" }) do
 			ns.Config:SetUnitValue("target", "threat.colorBy", by)
 			Mock.inCombat = true
@@ -145,20 +150,26 @@ describe("Threat glow #threat", function()
 	it("applies size, opacity and corners and follows toggles in any order", function()
 		ns.Config:SetUnitValue("target", "threat.opacity", 0.6)
 		ns.Config:SetUnitValue("target", "threat.size", 20)
-		assert.equals(0.6, uf.threatGlow:GetAlpha())
-		local halo = uf.threatGlow.Halo
-		assert.equals("Interface\\AddOns\\UnitFrames\\Media\\ThreatSoft", halo:GetTexture())
+		local box = uf.threatGlow.box
+		for _, glow in pairs(box.glows) do
+			assert.equals(0.6, glow:GetAlpha())
+			assert.is_not_nil(tostring(glow:GetTexture()):find("FramesUI", 1, true), "FramesUI glow art")
+		end
+		assert.is_nil(box.fill)
+		for _, line in pairs(box.corners) do assert.is_false(line:IsShown(), "only the glow pieces draw") end
+		for _, line in pairs(box.edges) do assert.is_false(line:IsShown()) end
 		-- One level under the frame, so its backdrop and bars cover the inner edge.
 		assert.equals(uf.frame:GetFrameLevel() - 1, uf.threatGlow:GetFrameLevel())
 		assert.equals(uf.frame, uf.threatGlow:GetParent())
 		uf.frame:SetFrameLevel(uf.frame:GetFrameLevel() + 5)
 		assert.is_true(uf.threatGlow:GetFrameLevel() < uf.frame:GetFrameLevel(), "re-levelling the frame leaves the glow under it")
-		-- The reach outside the frame follows the size whatever the corners.
-		for corners, file in pairs({ sharp = "ThreatSharp", soft = "ThreatSoft", round = "ThreatRound" }) do
+		-- The size picks the reach step and the corners the box's corners.
+		local _, texel = ns.Glow.Metrics(uf.frame)
+		local layout = uf.layout
+		for corners, shape in pairs({ sharp = "sharp", soft = "chamfer", round = "chamfer" }) do
 			ns.Config:SetUnitValue("target", "threat.corners", corners)
-			assert.equals("Interface\\AddOns\\UnitFrames\\Media\\" .. file, halo:GetTexture(), corners)
-			assert.equals(ns.Glow.THREAT_SHAPES[corners].margin, halo:GetTextureSliceMargins(), corners)
-			assert.equals(20, math.floor(halo:GetScale() * 12 + 0.5), corners)
+			assert.equals(shape, box.opts.corners, corners)
+			assert.equals(ns.UI.context:GlowReach(20, texel, math.min(layout.width, layout.height)), box.glowReach, corners)
 		end
 		uf:SetThreat(3, 100)
 		ns.Config:SetUnitValue("target", "threat.enabled", false)
@@ -304,5 +315,127 @@ describe("Threat Workbench preview #threat", function()
 		assert.is_true(seen >= 3, "animated climbs through the stages")
 		wb:Select("unit.player")
 		assert.is_nil(wb.handle.parts.uf.threatGlow)
+	end)
+end)
+
+describe("Threat glow in the FramesUI style #threat #framesui", function()
+	local ns, frame, uf, element, box
+	before_each(function()
+		ns = Helpers.LoadAddon(true, true)
+		Mock.InstallUI()
+		ns.Config:SetUnitValue("target", "border.border", "FramesUI")
+		frame = ns.Units.frames.target
+		uf = frame.uf
+		element = ns.oUF.elements.UF_Threat
+		box = ns.Components.Border.BoxOf(uf.border)
+	end)
+
+	local function BoxGlowColor() return box.glows["corner.tl"].__state.vertexColor end
+
+	local function Count(tbl)
+		local n = 0
+		for _ in pairs(tbl) do n = n + 1 end
+		return n
+	end
+
+	it("draws the threat glow as the Box glow, not the legacy halo", function()
+		assert.equals(8, Count(box.glows))
+		assert.is_true(box.glowShown)
+		assert.is_false(uf.threatGlow:IsShown())
+		UnitDetailedThreatSituation = Threat(3, 100)
+		element.update(frame)
+		assert.same(Stage(ns, "threatAggro"), BoxGlowColor())
+		UnitDetailedThreatSituation = function() end
+		element.update(frame)
+		assert.same({ 0, 0, 0, 0 }, BoxGlowColor())
+	end)
+
+	it("colours with 8 calls per threat event and no layout writes", function()
+		ns.Config:SetUnitValue("target", "threat.showFrom", "low")
+		local calls = 0
+		for _, glow in pairs(box.glows) do
+			local set = glow.SetVertexColor
+			glow.SetVertexColor = function(...) calls = calls + 1; return set(...) end
+		end
+		for _, method in ipairs({ "SetShape", "SetGlowReach", "SetGlow", "SetMetrics" }) do
+			box[method] = function() error("threat event changed the glow layout: " .. method) end
+		end
+		ns.Perf.counters = {}
+		Mock.inCombat = true
+		UnitDetailedThreatSituation = Threat(1, 60)
+		element.update(frame)
+		assert.equals(8, calls)
+		UnitDetailedThreatSituation = function()
+			return Mock.Secret(false), Mock.Secret(2), Mock.Secret(90)
+		end
+		element.update(frame)
+		assert.equals(16, calls)
+		for _, channel in ipairs(BoxGlowColor()) do assert.is_true(Mock.IsSecret(channel)) end
+		Mock.inCombat = false
+		assert.is_nil(ns.Perf.counters.glowLayoutWrite)
+		ns.Perf.counters = nil
+	end)
+
+	it("maps glow size, opacity and corners onto the Box", function()
+		ns.Config:SetUnitValue("target", "threat.opacity", 0.5)
+		assert.equals(0.5, box.glows["edge.top"]:GetAlpha())
+		ns.Config:SetUnitValue("target", "threat.size", 4)
+		assert.equals(1, box.glowReach)
+		ns.Config:SetUnitValue("target", "threat.size", 32)
+		local _, texel = ns.Components.Border.MetricsOf(uf.border)
+		local layout = uf.layout
+		assert.equals(ns.UI.context:GlowReach(32, texel, math.min(layout.width, layout.height)), box.glowReach)
+		for corners, shape in pairs({ sharp = "sharp", soft = "chamfer", round = "chamfer" }) do
+			ns.Config:SetUnitValue("target", "threat.corners", corners)
+			assert.equals(shape, box.opts.corners, corners)
+		end
+		ns.Config:SetUnitValue("target", "threat.enabled", false)
+		assert.is_false(box.glowShown)
+		assert.equals("chamfer", box.opts.corners)
+	end)
+
+	it("stays within 18 textures with the glow and hover", function()
+		local fresh = Helpers.LoadAddon(true)
+		fresh.Config:SetUnitValue("target", "border.border", "FramesUI")
+		fresh.oUF:RunFactories()
+		local target = fresh.Units.frames.target.uf
+		target:SetHovered(true)
+		local function Shown(f, n)
+			n = n or 0
+			for _, region in ipairs({ f:GetRegions() }) do
+				if region:GetObjectType() == "Texture" and region:IsVisible() then n = n + 1 end
+			end
+			for _, child in ipairs({ f:GetChildren() }) do n = Shown(child, n) end
+			return n
+		end
+		local textures = Shown(target.border) + Shown(target.hoverHost) + Shown(target.threatGlow)
+		assert.is_true(textures > 10 and textures <= 18, "textures: " .. textures)
+	end)
+
+	it("stays within 18 textures with the glow and hover on a legacy style", function()
+		local fresh = Helpers.LoadAddon(true)
+		fresh.Config:SetUnitValue("target", "border.border", "Blizzard Tooltip")
+		fresh.oUF:RunFactories()
+		local target = fresh.Units.frames.target.uf
+		target:SetHovered(true)
+		assert.is_true(target.threatGlow:IsShown(), "the glow counts")
+		local function Shown(f, n)
+			n = n or 0
+			for _, region in ipairs({ f:GetRegions() }) do
+				if region:GetObjectType() == "Texture" and region:IsVisible() then n = n + 1 end
+			end
+			for _, child in ipairs({ f:GetChildren() }) do n = Shown(child, n) end
+			return n
+		end
+		local textures = Shown(target.border) + Shown(target.hoverHost) + Shown(target.threatGlow)
+		assert.is_true(textures > 10 and textures <= 18, "textures: " .. textures)
+	end)
+
+	it("draws the FramesUI glow under the frame on legacy styles", function()
+		ns.Config:SetUnitValue("target", "border.border", "Blizzard Tooltip")
+		assert.is_true(uf.threatGlow:IsShown())
+		UnitDetailedThreatSituation = Threat(3, 100)
+		element.update(frame)
+		assert.same(Stage(ns, "threatAggro"), GlowColor(uf))
 	end)
 end)

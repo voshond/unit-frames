@@ -1,6 +1,6 @@
 local _, ns = ...
 local Util = ns.Util
-local Backdrop = ns.Components.Backdrop
+local Backdrop, Border = ns.Components.Backdrop, ns.Components.Border
 
 --[[
 Unit portrait: 3D model, 2D portrait or class icon, on an optional
@@ -88,7 +88,7 @@ function Portrait:Prepare(mode)
 end
 
 function Portrait:OnApply(cfg)
-	Backdrop.ApplyTo(self.frame, cfg.border)
+	Border.ApplyTo(self.frame, cfg.border)
 	Backdrop.Inset(self.background, self.frame, cfg.border)
 	self.background:SetColorTexture(Util.UnpackColor(cfg.background))
 	if cfg.enabled then self:Prepare(cfg.mode) end
@@ -222,6 +222,7 @@ function Portrait:SyncAlpha()
 end
 
 function Portrait:OnRelease()
+	Border.Release(self.frame)
 	if self.model then self.model.PostUpdate = nil end
 	if self.texture then self.texture.PostUpdate = nil end
 end

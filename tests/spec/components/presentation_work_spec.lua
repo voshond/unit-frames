@@ -93,21 +93,52 @@ describe("Presentation work transactions", function()
 
 	it("skips unchanged glow geometry but observes mutated settings", function()
 		local glow = UF.Glow.Create(UIParent)
-		local function Size() return math.floor(glow.Halo:GetScale() * glow.Halo:GetTextureSliceMargins() + 0.5) end
-		local cfg = { size = 16, opacity = 1 }
-		UF.Glow.Apply(glow, cfg)
-		local point, writes = glow.Halo.SetPoint, 0
-		glow.Halo.SetPoint = function(self, ...) writes = writes + 1; return point(self, ...) end
+		local cfg = { size = 16, opacity = 1, corners = "sharp" }
+		local size, texel = UF.Glow.Metrics(UIParent)
+		local box = UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
+		local placed, writes = box.SetGlow, 0
+		box.SetGlow = function(self, ...) writes = writes + 1; return placed(self, ...) end
 		UF.Glow.SetColor(glow, 0, 1, 0, 1)
-		UF.Glow.Apply(glow, cfg)
+		UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
 		assert.equals(0, writes)
 		cfg.opacity = 0.5
-		UF.Glow.Apply(glow, cfg)
-		assert.equals(0.5, glow:GetAlpha())
-		assert.equals(2, writes)
-		cfg.size = 7
-		UF.Glow.Apply(glow, cfg)
-		assert.equals(7, Size())
+		UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
+		assert.equals(1, writes)
+		for _, piece in pairs(box.glows) do
+			assert.equals(0.5, piece:GetAlpha())
+			assert.same({ 0, 1, 0, 1 }, piece.__state.vertexColor, "a placed glow keeps its raw colour")
+		end
+		cfg.size = 32
+		UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
+		assert.equals(UF.UI.context:GlowReach(32, texel, 40), box.glowReach)
+	end)
+
+	it("makes no FramesUI calls when a unit frame applies unchanged settings", function()
+		UF.Config:SetUnitValue("target", "border.border", "FramesUI")
+		local uf = UF.Units.frames.target.uf
+		local box = UF.Components.Border.BoxOf(uf.border)
+		local calls, made = {}, 0
+		for name, method in pairs(UF.UI.lib.Widgets.Box) do
+			if type(method) == "function" and name ~= "New" then
+				box[name] = function(...)
+					calls[#calls + 1] = name
+					return method(...)
+				end
+			end
+		end
+		local Box = UF.UI.context.Box
+		UF.UI.context.Box = function(...) made = made + 1; return Box(...) end
+		uf:Apply()
+		UF.Units:Refresh("target")
+		uf:SetClassification(nil)
+		uf:SetUnitState(nil)
+		uf:SetHovered(true)
+		uf:SetHovered(false)
+		UF.UI.context.Box = Box
+		assert.same({}, calls)
+		assert.equals(0, made)
+		UF.Config:SetUnitValue("target", "border.size", 20)
+		assert.is_true(#calls > 0)
 	end)
 
 	it("coalesces live refresh layout without suppressing data updates or combat event layout", function()

@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs read the legacy Backdrop art: FramesUI is the default since FUM-44.
+before_each(function() Helpers.UseLegacyBorder(true) end)
+after_each(function() Helpers.UseLegacyBorder(false) end)
+
 describe("Shared frame and panel spacing previews", function()
 	it("defaults frame and panel content padding to three in live and preview sources", function()
 		local UF, CG, wb = Helpers.LoadClickGrid(true)

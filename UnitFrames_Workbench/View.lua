@@ -1,6 +1,6 @@
 local _, wb = ...
 local UF = UnitFrames
-local Workbench, Skin = wb.Workbench, UF.Skin
+local Workbench = wb.Workbench
 
 local GAP = 8
 
@@ -140,13 +140,8 @@ function Workbench:Build()
 	local stage = CreateFrame("Frame", nil, center)
 	stage:SetClipsChildren(true)
 	self.previewCenter = center
-	-- The chosen background colour under a FramesUI border.
-	local stageBox = UI:Box(stage, { fill = false, shadow = "inner" })
-	self.stageBox = stageBox
-	local stageInset = stageBox:GetInset()
-	stage.background = stage:CreateTexture(nil, "BACKGROUND")
-	stage.background:SetPoint("TOPLEFT", stageInset, -stageInset)
-	stage.background:SetPoint("BOTTOMRIGHT", -stageInset, stageInset)
+	-- The chosen background colour (ApplyStageOptions) as the fill of a FramesUI box.
+	self.stageBox = UI:Box(stage, { fill = "background", shadow = "inner", instant = true })
 	self.stage = stage
 	stage:SetScript("OnSizeChanged", function() self:FitStage() end)
 
@@ -154,10 +149,9 @@ function Workbench:Build()
 	self.holder:SetSize(1, 1)
 	self.holder:SetPoint("CENTER")
 
-	self.bounds = CreateFrame("Frame", nil, self.holder, "BackdropTemplate")
-	self.bounds:SetBackdrop({ edgeFile = Skin.WHITE, edgeSize = 1 })
-	self.bounds:SetBackdropBorderColor(1, 0.2, 0.2, 0.9)
+	self.bounds = CreateFrame("Frame", nil, self.holder)
 	self.bounds:SetFrameLevel(self.holder:GetFrameLevel() + 50) -- above the entry's frames
+	self.boundsBox = UI:Box(self.bounds, { corners = "sharp", fill = false, border = "danger", shadow = false, halo = "outer" })
 
 	self.banner = UI:Text(stage, { style = "h3", color = "danger",
 		text = "FORCED COMBAT RESTRICTIONS: live values are secret" })
@@ -211,7 +205,6 @@ function Workbench:LayoutWorkbench()
 	self.previewToggle:SetShown(not fills)
 	self.toolbar:SetShown(not fills)
 	self.stageBox:SetShown(not fills)
-	self.stage.background:SetShown(not fills)
 	local stage = self.stage
 	stage:ClearAllPoints()
 	if fills then

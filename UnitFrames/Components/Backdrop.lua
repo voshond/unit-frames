@@ -112,7 +112,8 @@ Backdrop.schema = {
 		hidden = function(cfg) return cfg.separatePadding end,
 		tooltip = "Space between the border and the content inside it." },
 	{ key = "border", type = "border", label = "Border", inherit = "borderTexture" },
-	{ key = "size", type = "range", label = "Border size", min = 1, max = 32, step = 1, inherit = "borderSize" },
+	{ key = "size", type = "range", label = "Border size", min = 1, max = 32, step = 1, inherit = "borderSize",
+		liveLabel = function(value, cfg) return ns.Components.Border.SizeLabel(value, cfg) end },
 	{ key = "color", type = "color", label = "Border colour", inherit = "borderColor" },
 	{ key = "background", type = "background", label = "Background", inherit = "backgroundTexture" },
 	{ key = "backgroundColor", type = "color", label = "Background colour", inherit = "backgroundColor" },
@@ -183,9 +184,12 @@ end
 -- one immutable table. Live tables are held by the frames that use them.
 local infos = setmetatable({}, { __mode = "v" })
 local function Info(cfg)
-	local raid = cfg.border == "Blizzard Raid"
+	local border = ns.UI:BorderKey(cfg.border)
+	local raid = border == "Blizzard Raid"
 	local bgFile = Path("background", cfg.background)
-	local edgeFile = not raid and Path("border", cfg.border) or nil
+	-- FramesUI draws its own edge (Border, AuraIcon): the backdrop keeps
+	-- only the background, never LSM's fallback edge.
+	local edgeFile = not raid and border ~= ns.UI.BORDER and Path("border", border) or nil
 	if not (bgFile or edgeFile or raid) then
 		return nil
 	end
@@ -211,6 +215,12 @@ end
 
 -- The shared info for resolved settings, without applying it (nil: nothing drawn).
 Backdrop.Info = Info
+
+-- Removes the legacy art from a frame that now draws another border style.
+function Backdrop.Clear(frame)
+	if raidBorders[frame] then raidBorders[frame]:Hide() end
+	if frame.ClearBackdrop then frame:ClearBackdrop() end
+end
 
 -- Applies resolved backdrop settings to a frame created with "BackdropTemplate".
 -- Returns the applied info (shared; never modify it), or nil when nothing is drawn.

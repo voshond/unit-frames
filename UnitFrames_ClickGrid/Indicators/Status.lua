@@ -91,7 +91,24 @@ end
 
 UF.oUF:AddElement("UFCG_DeathIndicator", UpdateDeath, EnableDeath, DisableDeath)
 
--- The threat holder carries both presentations; the curve colours whichever is shown.
+--[[
+Cell glows draw with FramesUI glow art in every border style (UF.Glow). The
+member style's border picks the FramesUI border's metrics or the theme's,
+also while the cell border is off. Glow art is made in Apply (from
+CG:Refresh, out of combat) and only once a glow is switched on, so cells
+with their border and glows off make no FramesUI texture.
+]]
+local RegisterDispel
+
+-- The cell's known size and the glow art's border size and texel on it.
+local function CellMetrics(status)
+	local uf = status.unitFrame
+	local size, texel = UF.Glow.Metrics(status.button, uf.resolved.border)
+	return uf.layout.width, uf.layout.height, size, texel
+end
+
+-- The threat holder carries both presentations; the curve colours both, and
+-- the glow keeps its colour for a later restyle.
 local function ColorThreat(threat, r, g, b, a)
 	threat.Highlight:SetVertexColor(r, g, b, a)
 	UF.Glow.SetColor(threat.Glow, r, g, b, a)
@@ -238,6 +255,16 @@ function Status:OnCreate(button, spec)
 	self.PrivateAuras = private
 end
 
+-- Native type colours on the slot's pieces; untyped debuffs leave them unlit.
+local DISPEL_TEXTURE = {
+	style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
+	showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
+}
+
+function RegisterDispel(slot, textures)
+	for _, texture in ipairs(textures) do slot:AddDispelTypeTexture(texture, DISPEL_TEXTURE) end
+end
+
 -- Everything the locked slot button needs is set up once, here.
 function Status:InitDispelSlot(slot)
 	slot:EnableMouse(false)
@@ -245,15 +272,10 @@ function Status:InitDispelSlot(slot)
 	slot:SetMouseMotionEnabled(false)
 	slot:SetSize(1, 1)
 	slot:SetPoint("CENTER", self.frame, "CENTER")
+	-- Its art comes with the first restyle that has the glow on.
 	local glow = UF.Glow.Create(slot, self.button)
 	glow:Show()
-	for _, texture in ipairs(glow.textures) do
-		slot:AddDispelTypeTexture(texture, {
-			style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
-			showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = false,
-		})
-	end
-	self.dispelGlow = glow
+	self.dispelSlot, self.dispelGlow = slot, glow
 end
 
 function Status:SetDispelUnit(unit)
@@ -262,8 +284,24 @@ end
 
 -- The live glow descends from a native aura button, which denies addon access
 -- while aura data is secret: restyle it at the next combat end then.
+-- The compact glow's pieces take the engine's tint; a new cell size swaps
+-- the registered pieces, removing the old ones from the engine first.
 local function RestyleDispel(status)
-	UF.Glow.Apply(status.dispelGlow, status.resolved.dispelGlow)
+	local glow, slot = status.dispelGlow, status.dispelSlot
+	if not (status.resolved.dispel or glow.compact) then return end
+	UF.Glow.SyncLevel(glow)
+	local width, height, cell = CellMetrics(status)
+	local compact, previous = UF.Glow.Compact(glow, width, height, cell, status.resolved.dispelGlow.opacity)
+	if previous then
+		for _, piece in ipairs(select(2, previous:GetTextures())) do
+			slot:RemoveDispelTypeTexture(piece)
+			piece:Hide()
+		end
+	end
+	if compact and (previous or not glow.registered) then
+		RegisterDispel(slot, glow.textures)
+		glow.registered = true
+	end
 end
 
 function Status:RestyleDispel()
@@ -337,8 +375,10 @@ local function Apply(self, cfg)
 	local threat, glow = self.ThreatIndicator, cfg.threatStyle == "glow"
 	threat.Highlight:SetShown(not glow)
 	threat.Glow:SetShown(glow)
-	if glow then
-		UF.Glow.Apply(threat.Glow, cfg.threatGlow)
+	if glow and (cfg.threat or threat.Glow.box) then
+		UF.Glow.SyncLevel(threat.Glow)
+		local width, height, size, texel = CellMetrics(self)
+		UF.Glow.Apply(threat.Glow, cfg.threatGlow, width, height, size, texel)
 	end
 	Bind("ThreatIndicator", cfg.threat and UF.Caps.curves and threat or nil)
 	if not cfg.threat then threat:Hide() end
@@ -350,7 +390,7 @@ local function Apply(self, cfg)
 	end
 	Bind("UFCG_DispelGlow", cfg.dispel and self.dispelContainer and self or nil)
 	if self.dispelSample then
-		UF.Glow.Apply(self.dispelSample, cfg.dispelGlow)
+		self:ApplyDispelSample()
 		if not cfg.dispel then self.dispelSample:Hide() end
 	end
 	local private = self.PrivateAuras
@@ -384,6 +424,7 @@ function Status:OnRelease()
 		self.dispelContainer:SetEnabled(false)
 		UF.AfterCombat:Cancel(self, "dispelRestyle")
 	end
+	UF.Glow.Release(self.ThreatIndicator.Glow)
 	local readyCheck = self.unitFrame:GetReadyCheck()
 	if readyCheck then readyCheck:Detach(self.readyCheckIcon) end
 	local stack = self.unitFrame:GetDecorations()
@@ -442,10 +483,23 @@ function Status:ShowSample(index, ready, values)
 	if dispel then
 		if not self.dispelSample then
 			self.dispelSample = UF.Glow.Create(self.frame, self.button)
-			UF.Glow.Apply(self.dispelSample, cfg.dispelGlow)
+			self:ApplyDispelSample()
 		end
 		UF.Glow.SetColor(self.dispelSample, AuraUtil.GetAuraBorderColor(dispel.dispelName):GetRGBA())
 	end
 	if self.dispelSample then self.dispelSample:SetShown(dispel and true or false) end
 	self.unitFrame:GetDecorations():Reflow()
+end
+
+-- The preview's dispel glow: plain samples, coloured by us. New pieces for a
+-- new cell size take the colour the old ones showed.
+function Status:ApplyDispelSample()
+	local sample = self.dispelSample
+	UF.Glow.SyncLevel(sample)
+	local width, height, cell = CellMetrics(self)
+	local _, previous = UF.Glow.Compact(sample, width, height, cell, self.resolved.dispelGlow.opacity)
+	if not previous then return end
+	for _, piece in ipairs(select(2, previous:GetTextures())) do piece:Hide() end
+	local color = sample.color
+	if color then UF.Glow.SetColor(sample, color[1], color[2], color[3], color[4]) end
 end

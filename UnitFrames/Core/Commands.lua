@@ -8,6 +8,7 @@ local HELP = {
 	"/uf logs [clear] - show or clear saved diagnostic entries",
 	"/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes",
 	"/uf perf help - show developer performance commands",
+	"/uf check [reset] - walk through the in-game checks and save the results",
 }
 
 -- Loads the Workbench on demand and shows it, optionally at an entry and the
@@ -94,6 +95,7 @@ SlashCmdList.UNITFRAMES = function(msg)
 		return
 	end
 	if command == "dots" or command:match("^dots%s") then DotsCommand(command:match("^dots%s*(.*)$")); return end
+	if command == "check" or command:match("^check%s") then ns.InGameCheck:Command(command:match("^check%s*(.*)$")); return end
 	local handler = commands[command]
 	if handler then
 		handler()

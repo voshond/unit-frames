@@ -1,5 +1,5 @@
 local _, ns = ...
-local Backdrop, TextBar = ns.Components.Backdrop, ns.Components.TextBar
+local Backdrop, Border, TextBar = ns.Components.Backdrop, ns.Components.Border, ns.Components.TextBar
 local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, ns.Components.Auras
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
@@ -223,7 +223,8 @@ UnitFrame.PARTS = {
 function UnitFrame:OnCreate(parent, spec)
 	self.frame = spec.frame or CreateFrame("Frame", nil, parent)
 	self.rangeInRange, self.rangeChecked = true, false
-	-- The unit button may not be a BackdropTemplate frame; draw the border on a child.
+	-- The unit button may not be a BackdropTemplate frame; draw the border on a
+	-- child (Border: Backdrop, or one FramesUI Box in the FramesUI style).
 	self.border = CreateFrame("Frame", nil, self.frame, "BackdropTemplate")
 	self.border:SetAllPoints(self.frame)
 	self.border:SetFrameLevel(self.frame:GetFrameLevel())
@@ -431,7 +432,8 @@ function UnitFrame.BuildSchema(spec)
 end
 
 local function Apply(self, cfg)
-	Backdrop.ApplyTo(self.border, cfg.border)
+	-- The Box in the FramesUI style (nil otherwise): it also draws the threat glow.
+	self.box = select(2, Border.ApplyTo(self.border, cfg.border))
 	for _, row in ipairs(self.rows) do
 		self:ApplyChild(row.component, row.def.key, cfg)
 	end
@@ -442,11 +444,13 @@ local function Apply(self, cfg)
 	self:Layout()
 	self:ApplyRangeOpacity()
 	self:ApplyUnitState()
-	-- Prepare the rail even when disabled. Threat events only change its tint.
+	-- Prepare the glow even when disabled. Threat events only change its tint.
 	if self.threatGlow then
-		ns.Glow.Apply(self.threatGlow, cfg.threat, ns.Glow.THREAT_SHAPES)
-		self:ApplyThreatGlow()
-		self.threatGlow:SetShown(self:HasThreatGlow())
+		-- The FramesUI style glows on the border's Box, other styles on
+		-- the holder's line-less Box under the frame.
+		self.threatGlow:SetShown(self.box == nil and self:HasThreatGlow())
+		local placed = self:ApplyBoxGlow()
+		self:ApplyThreatGlow(not placed)
 	end
 	self:ApplyHover()
 	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
@@ -539,7 +543,7 @@ end
 function UnitFrame:ColorRestingBorder(amount)
 	local tint = self.resolved.resting.color
 	local r, g, b, a = self:BorderColor()
-	Backdrop.SetBorderColor(self.border,
+	Border.SetColor(self.border,
 		r * (1 - amount) + tint[1] * amount,
 		g * (1 - amount) + tint[2] * amount,
 		b * (1 - amount) + tint[3] * amount,
@@ -559,7 +563,7 @@ function UnitFrame:ApplyRestingBorder()
 		end
 	else
 		self.restingElapsed = 0
-		Backdrop.SetBorderColor(self.border, self:BorderColor())
+		Border.SetColor(self.border, self:BorderColor())
 	end
 end
 
@@ -578,17 +582,55 @@ end
 -- The glow stays shown while enabled: the stage curve makes it transparent
 -- before the chosen stage, so secret threat values are never tested. Off
 -- the threat list (nil, a plain type check) it is transparent.
-function UnitFrame:ApplyThreatGlow()
-	local glow = self.threatGlow
+-- unchanged (Apply on the Box): skip the colour when the glow and the stage
+-- curve are as last coloured; the threat value only changes through SetThreat.
+local NO_THREAT = {}
+
+function UnitFrame:ApplyThreatGlow(unchanged)
 	if not self:HasThreatGlow() then return end
+	local box = self:GlowBox()
+	if not box then return end
 	local cfg = self.resolved.threat
 	local value = self.threatPercent
 	if cfg.colorBy == "status" then value = self.threatStatus end
+	local curve = type(value) == "nil" and NO_THREAT or ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom)
+	if unchanged and self.glowCurve == curve then return end
+	self.glowCurve = curve
 	if type(value) == "nil" then
-		ns.Glow.SetColor(glow, 0, 0, 0, 0)
+		box:SetGlowColor(0, 0, 0, 0)
 	else
-		ns.Glow.SetColor(glow, ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom):Evaluate(value):GetRGBA())
+		box:SetGlowColor(curve:Evaluate(value):GetRGBA())
 	end
+end
+
+-- The Box that draws the threat glow: the border's in the FramesUI style,
+-- the holder's otherwise (nil while FramesUI is refused).
+function UnitFrame:GlowBox()
+	return self.box or self.threatGlow.box
+end
+
+--[[
+The threat glow is a Box's outer glow (Glow.Place): the frame's border Box
+in the FramesUI style, the holder's line-less Box under the frame in other
+styles. Placed here, out of events, and only when its settings change (true
+when it did: the glow then needs its colour again).
+]]
+function UnitFrame:ApplyBoxGlow()
+	local cfg, layout = self.resolved.threat, self.layout
+	local enabled = self:HasThreatGlow() and true or false
+	local width, height = layout.width, layout.height
+	if self.box then
+		local _, texel = Border.MetricsOf(self.border)
+		self.boxGlow = self.boxGlow or {}
+		return ns.Glow.Place(self.box, self.boxGlow, cfg, width, height, texel, enabled)
+	end
+	-- Built once the glow is on; a frame without it draws no glow art.
+	local holder = self.threatGlow
+	if not (enabled or holder.box) then return false end
+	ns.Glow.SyncLevel(holder)
+	local size, texel = ns.Glow.Metrics(self.frame)
+	local box = ns.Glow.Box(holder, size, texel, width, height)
+	return box ~= nil and ns.Glow.PlaceOnHolder(holder, cfg, width, height, texel, enabled)
 end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;
@@ -718,7 +760,7 @@ function UnitFrame:Layout()
 	self.hoverHost:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, -top)
 	self.hoverHost:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -right, bottom)
 	self.hoverHost:SetFrameLevel(self.frame:GetFrameLevel() + Backdrop.LEVELS.hover)
-	Backdrop.SetBorderLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
+	Border.SetLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
 	ns.Perf:End("unit layout")
 end
 
@@ -907,6 +949,7 @@ end
 
 function UnitFrame:OnRelease()
 	self.border:SetScript("OnUpdate", nil)
+	Border.Release(self.border)
 	self.hover:Hide()
 	self.onReadyCheckChanged = nil
 	if self.readyCheck then self.readyCheck:Release() end

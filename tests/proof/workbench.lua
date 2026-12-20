@@ -27,6 +27,8 @@ local function BuffShowcase(index)
 	return function()
 		local _, _, workbench = Helpers.LoadClickGrid(true)
 		UnitClass = function() return "Druid", "DRUID", 11 end
+		-- FramesUI tweens the active card's line; the proof has no frames to tick it.
+		LibStub("FramesUI-1.0").motion = false
 		workbench:Open("clickgrid.buffs")
 		return workbench.handle.cards[index].frame
 	end
@@ -56,6 +58,31 @@ local function GroupTools(leader, open)
 		if not open then return tools.tab end
 		tools.root:SetSize(tools.drawer:GetWidth() + tools.tab:GetWidth(), tools.drawer:GetHeight())
 		return tools.root
+	end
+end
+
+-- The click-spell grid with a bound, an inactive and the default actions,
+-- and the inspector's drop slot for the selected cell.
+local function ClickSpells(part)
+	return function()
+		local _, cg, workbench = Helpers.LoadClickGrid(true)
+		LibStub("FramesUI-1.0").motion = false
+		Helpers.Mock.unknownSpells[139] = true
+		cg.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "2061" })
+		cg.Config:SetAction(2, "shift", "friendly", { action = "spell", spell = "139" })
+		workbench:Open("clickgrid.bindings")
+		if part == "grid" then
+			workbench.handle.frame:SetSize(700, 460)
+			return workbench.handle.frame
+		end
+		workbench:SelectSection("friendly")
+		local content = workbench.inspector.scroll:GetContent()
+		content:SetParent(UIParent)
+		content:ClearAllPoints()
+		content:SetPoint("TOPLEFT")
+		content:SetSize(320, 200)
+		workbench.inspector:Refresh()
+		return content
 	end
 end
 
@@ -137,6 +164,8 @@ return {
 	{ name = "workbench-target", build = UnitPreview("unit.target") },
 	{ name = "clickgrid-panel", build = ClickGridPreview("clickgrid.panel") },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
+	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
+	{ name = "clickgrid-binding-slot", build = ClickSpells("slot") },
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },
 	{ name = "clickgrid-buffs-inside", build = BuffShowcase(2) },
 	{ name = "clickgrid-buffs-bar", build = BuffShowcase(3) },

@@ -102,7 +102,7 @@ end
 
 function Workbench:ApplyStageOptions()
 	local stageDB = self:GetDB().stage
-	self.stage.background:SetColorTexture(unpack(STAGE_COLORS[stageDB.background] or STAGE_COLORS.dark))
+	self.stageBox:SetFillColorRGBA(unpack(STAGE_COLORS[stageDB.background] or STAGE_COLORS.dark))
 	self:FitStage()
 	self.scaleSlider:SetValue(stageDB.scale)
 	self.backgroundDropdown:SetValue(stageDB.background)

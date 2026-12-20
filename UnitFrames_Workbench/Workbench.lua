@@ -52,7 +52,8 @@ create returns a handle:
   SetSizeChangedCallback(fn)     optional, with fitToStage: ordinary sizes only
 Workbench.Composite and Workbench.ComponentHandle build the common ones.
 ]]
-local Workbench = {}
+-- UI: the window's FramesUI context, for companion entries that draw on the stage.
+local Workbench = { UI = wb.UI }
 UF.Workbench = Workbench
 wb.Workbench = Workbench
 

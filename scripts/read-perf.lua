@@ -1,4 +1,4 @@
-local usage = "luajit scripts/read-perf.lua [SavedVariables/UnitFrames.lua] [all|suite|saved|edits|measurement title]"
+local usage = "luajit scripts/read-perf.lua [SavedVariables/UnitFrames.lua] [all|suite|saved|edits|check|measurement title]"
 local path, selection = arg[1], arg[2] or "all"
 if path == "--help" then print(usage); return end
 if not path or (not path:find("/", 1, true) and not path:match("%.lua$")) then
@@ -26,6 +26,8 @@ end }
 for _, name in ipairs({ "Perf", "PerfPhases", "PerfSuiteReport" }) do
 	assert(loadfile("UnitFrames/Core/" .. name .. ".lua"))("UnitFrames", ns)
 end
+-- Reading writes no text copy of the report (PerfText.lua).
+function ns.Perf.StartText() end
 
 local function Measurement(title, report)
 	ns.Perf:Divider(title)
@@ -58,6 +60,27 @@ elseif selection == "all" or selection == "edits" then
 	end
 	table.sort(titles)
 	for _, title in ipairs(titles) do Measurement(title, global.perfMeasurements[title]) end
+elseif selection == "check" then
+	-- /uf check: its answers, then each measured run's suite and reports.
+	local state = assert(global.inGameCheck, "No in-game check in " .. path)
+	print(("in-game check, client %s, addon %s, %s"):format(tostring(state.build), tostring(state.addon),
+		state.done and "done" or ("stopped at step " .. state.step)))
+	for _, line in ipairs(state.lines) do print("  " .. line) end
+	local ids = {}
+	for id in pairs(state.runs or {}) do ids[#ids + 1] = id end
+	table.sort(ids)
+	for _, id in ipairs(ids) do
+		local run = state.runs[id]
+		print("== run " .. id)
+		if run.suite then ns.Perf:ReportSuite(run.suite, id) end
+		local titles = {}
+		for title in pairs(run.text) do titles[#titles + 1] = title end
+		table.sort(titles)
+		for _, title in ipairs(titles) do
+			print("-- " .. title)
+			for _, line in ipairs(run.text[title].lines) do print("   " .. line) end
+		end
+	end
 elseif selection ~= "suite" then
 	local report = global.perfMeasurements and global.perfMeasurements[selection]
 	assert(report, "No saved measurement: " .. selection)

@@ -9,6 +9,7 @@
 ## OptionalDeps: Clique, UnitFrames_Media, Titan
 
 Libs\LibStub\LibStub.lua
+Libs\FramesUI\lib.xml
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\AceDB-3.0\AceDB-3.0.lua
 Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
@@ -33,11 +34,14 @@ Core\TextSources.lua
 Core\TextTemplate.lua
 Core\Formats.lua
 Core\Perf.lua
+Core\PerfText.lua
 Core\PerfPhases.lua
 Core\PerfSuiteReport.lua
 Core\PerfSuite.lua
+Core\InGameCheck.lua
 Core\PerfEdits.lua
 Core\Profiles.lua
+Core\UI.lua
 
 Tracking\BuffCatalog.lua
 Tracking\BuffSpells.lua
@@ -50,6 +54,7 @@ Tracking\ProcSpells.lua
 
 Components\Component.lua
 Components\Backdrop.lua
+Components\Border.lua
 Components\Overheal.lua
 Components\DecorationStack.lua
 Components\IconPlacement.lua
@@ -82,12 +87,6 @@ Components\ReadyCheck.lua
 Components\UnitFrame.lua
 
 Timers\Config.lua
-
-Widgets\Skin.lua
-Widgets\Widget.lua
-Widgets\Button.lua
-Widgets\Checkbox.lua
-Widgets\ActionSlot.lua
 
 Units\Rows.lua
 Units\Definitions.lua

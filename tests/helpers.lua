@@ -18,7 +18,22 @@ Loader.Skip({
 
 -- Loads every file listed in a TOC, in order, passing (addonName, ns) as the
 -- chunk varargs exactly like the client does.
-Helpers.LoadToc = Loader.LoadToc
+--
+-- Helpers.UseLegacyBorder(true) makes every later core load default to the
+-- border profiles drew before FramesUI became the default, as a stamped
+-- profile does: for specs about the legacy Backdrop art.
+local legacyBorder = false
+function Helpers.UseLegacyBorder(enabled)
+	legacyBorder = enabled == true
+end
+
+function Helpers.LoadToc(toc, name, ns, ...)
+	local result = Loader.LoadToc(toc, name, ns, ...)
+	if legacyBorder and name == "UnitFrames" then
+		for key, value in pairs(ns.Config.LEGACY_BORDER) do ns.Schema.Find(ns.Theme.schema, key).default = value end
+	end
+	return result
+end
 
 -- Fresh mock client + freshly loaded UnitFrames (with the stub oUF as ns.oUF).
 -- initialize = true also runs the ADDON_LOADED setup (AceDB, media);
@@ -118,6 +133,8 @@ function Helpers.LoadOnboarding(saved)
 	Mock.InstallUI()
 	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
 	C_AddOns.LoadAddOn = function(name) return name == "UnitFrames_Onboarding" end
+	-- The guide is a FramesUI modal: open and close it at once, since no frames tick its fades.
+	LibStub("FramesUI-1.0").motion = false
 	return ns, ns.Onboarding, ob
 end
 
@@ -161,6 +178,40 @@ function Helpers.Snapshot(name, region, options)
 	if os.getenv("UF_PROOF") ~= "1" then return nil end
 	proof = proof or dofile("tests/proof/setup.lua").Proof()
 	return proof:Snapshot(region, "spec-" .. name, options)
+end
+
+--[[
+The client keeps one alpha per texture: SetVertexColor's alpha and SetAlpha
+write the same value and the last call wins (FramesUI lab, 1.60.1.71542).
+The mock keeps them apart. Helpers.OneAlpha(textures) records the last
+written alpha; Helpers.DrawnAlpha(texture) is that alpha times every
+parent frame's alpha (frame alpha multiplies its children).
+]]
+function Helpers.OneAlpha(textures)
+	for _, texture in pairs(textures) do
+		if not texture.__oneAlpha then
+			local setColor, setAlpha = texture.SetVertexColor, texture.SetAlpha
+			texture.__oneAlpha = texture:GetAlpha()
+			texture.SetVertexColor = function(self, r, g, b, a)
+				self.__oneAlpha = a or 1
+				return setColor(self, r, g, b, a)
+			end
+			texture.SetAlpha = function(self, alpha)
+				self.__oneAlpha = alpha
+				return setAlpha(self, alpha)
+			end
+		end
+	end
+end
+
+function Helpers.DrawnAlpha(texture)
+	local alpha = texture.__oneAlpha or texture:GetAlpha()
+	local parent = texture:GetParent()
+	while parent do
+		alpha = alpha * parent:GetAlpha()
+		parent = parent:GetParent()
+	end
+	return alpha
 end
 
 return Helpers

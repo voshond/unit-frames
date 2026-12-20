@@ -1,6 +1,8 @@
 local _, ns = ...
 local Perf = ns.Perf
 local WARMUPS, RUNS, INTERVAL = 2, 10, 0.1
+-- Detailed reports after a raid 40 baseline.
+local RAID40_DETAILS = { "units", "clickgrid", "preview", "auras", "create" }
 
 function Perf:FinishSuite(status, reason)
 	local suite = self.suite
@@ -18,9 +20,15 @@ function Perf:FinishSuite(status, reason)
 		global.perfSuiteBaselineReport = ns.Util.Copy(global.perfSuiteReport)
 	end
 	global.perfSuiteReport = report
+	if report.raid40 and status == "completed" then global.perfSuiteBaselineReport = ns.Util.Copy(report) end
 	if status == "failed" then ns.Logs:Error("baseline suite", reason)
 	else ns.Logs:Info("baseline suite", status .. (reason and ": " .. reason or "")) end
 	self:ReportSuite(report)
+	if report.raid40 and status == "completed" then
+		ns:Print("saved as the comparison baseline; click Reload in the report box to write SavedVariables")
+	end
+	-- The in-game check (/uf check) goes on from here.
+	if self.onSuiteFinished then self.onSuiteFinished(report) end
 end
 
 function Perf:TickSuite(elapsed)
@@ -35,17 +43,18 @@ function Perf:TickSuite(elapsed)
 	suite.elapsed = 0
 	if suite.edit then self:TickSuiteEdit(suite); return end
 	local operation = suite.report.operations[suite.index]
-	local ok, result, counters = self:CaptureOperation(operation.name)
+	local name = suite.details and suite.details[suite.index] or operation.name
+	local ok, result, counters = self:CaptureOperation(name)
 	if self.suite ~= suite then return end
 	if not ok then self:FinishSuite("failed", tostring(result)); return end
 	if suite.details then
-		local title = "measure " .. operation.name
+		local title = "measure " .. name
 		self:Divider(title)
 		local reported, err = pcall(self.ReportMeasurement, self, title, result, counters)
 		if not reported then self:FinishSuite("failed", tostring(err)); return end
 		if self.suite ~= suite then return end
 		suite.index = suite.index + 1
-		if suite.index <= #suite.report.operations then return end
+		if suite.index <= #suite.details then return end
 		if suite.report.edits then suite.edit = 1
 		else self:FinishSuite("completed") end
 		return
@@ -60,14 +69,18 @@ function Perf:TickSuite(elapsed)
 	if suite.iteration < WARMUPS + RUNS then return end
 	suite.index, suite.iteration = suite.index + 1, 0
 	if suite.index <= #suite.report.operations then return end
-	if suite.report.capture then
-		suite.index, suite.details = 1, true
+	if suite.report.capture or suite.report.raid40 then
+		local details = suite.report.raid40 and RAID40_DETAILS or {}
+		if suite.report.capture then
+			for index, done in ipairs(suite.report.operations) do details[index] = done.name end
+		end
+		suite.index, suite.details = 1, details
 		return
 	end
 	self:FinishSuite("completed")
 end
 
-function Perf:StartSuite(capture)
+function Perf:StartSuite(capture, raid40)
 	if capture then
 		for _ = 1, 5 do print(" ") end
 		self:Divider("performance capture start")
@@ -80,7 +93,7 @@ function Perf:StartSuite(capture)
 		ns:Print("cancel the current observation or suite first"); return
 	end
 	local report = { format = 2, suite = "baseline", status = "running", timestamp = GetServerTime(),
-		capture = capture or nil,
+		capture = capture or nil, raid40 = raid40 or nil,
 		warmups = WARMUPS, runs = RUNS, interval = INTERVAL, context = self:SuiteContext(),
 		before = self:Snapshot(), operations = {}, skipped = {} }
 	local names = { "schema", "units" }
@@ -106,8 +119,26 @@ function Perf:StartSuite(capture)
 	self.driver:Show()
 	ns:Print("baseline suite started: 2 warmups + 10 runs per operation, one call per 0.1 seconds")
 	ns:Print("keep settings, units and preview state stable; /uf perf cancel stops the suite")
+	if raid40 then ns:Print("detailed units, clickgrid, preview, auras and create reports follow; the suite is saved as the comparison baseline") end
 	if capture then ns:Print("detailed schema, unit and prepared ClickGrid reports follow the baseline runs") end
 	if report.edits then ns:Print("ClickGrid settings edit probes follow the detailed reports, restoring overrides after each") end
+end
+
+-- The FramesUI migration baseline in one command (DEVELOPMENT.md): the
+-- Workbench's ClickGrid preview with 40 static members, the baseline suite
+-- saved as the comparison baseline, then one detailed report per operation.
+function Perf:Raid40()
+	self:Divider("raid 40 baseline")
+	if not (ns.ClickGrid and ns.ClickGrid.started) then ns:Print("turn ClickGrid on first: /ufcg on"); return end
+	ns:OpenWorkbench("clickgrid.panel")
+	local wb = ns.Workbench
+	if not (wb and wb.entry and wb.entry.id == "clickgrid.panel" and wb.dataTarget) then
+		ns:Print("could not open the ClickGrid preview")
+		return
+	end
+	wb.dataTarget.set("source", "static")
+	wb.dataTarget.set("count", 40)
+	self:StartSuite(false, true)
 end
 
 function Perf:SuiteCommand(command)
