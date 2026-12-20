@@ -801,6 +801,26 @@ allocated; startup clickgrid 2886.0 ms, 275.7 MB allocated, 7200
 UnitFrames Lua 65005.2 KB, UnitFrames_ClickGrid Lua 8810.6 KB. FUM-12 has no
 startup numbers to compare with.
 
+#### Client checks on the test character (UNIT-72, UNIT-76, 2026-12-20)
+
+Run through Remoter on Thalaron Neverwinter (level 1 priest), client 1.60.1
+71542, FramesUI v1.47.0. BugGrabberDB logged no UnitFrames or FramesUI error
+in sessions 356 to 370 (session 369 has only the lab's intended blocked
+`SetFrameLevel` control probe).
+
+| Check | Result |
+|---|---|
+| FUM-39 threat glow | Aggro-stage red glow in the FramesUI and Blizzard Tooltip styles; the lower stages need another player holding threat |
+| FUM-35 chrome | Hover wash in combat; a size change in combat applied after combat; a UI scale change re-measured the Box at the same pixels |
+| UNIT-65 legacy glows | Threat glow with FramesUI art around a Blizzard Tooltip target frame in combat |
+| FUM-44 profiles | Saved profiles keep their border; a new profile draws the FramesUI Box |
+| FUM-32 click spells | A spell on the cursor bound by click on a grid line and on the Friendly action slot; Clear and the tooltips work (Remoter cannot drag) |
+| FUL-17 swatches | A = B measured (#285a76, #2e6077); C was not twice as strong (#295c77), handed back |
+| FUM-30 companion copies | AccountManager, MagicMap, Goldrush and FramesUI_Gallery loaded with UnitFrames: MINOR 47 from UnitFrames won, no chat line, no error; the second load order (OptionalDeps edit) not tested |
+| FUL-46, UNIT-70 upgrade | Goldrush (MINOR 37) widgets under MINOR 47: MagicMap map and its tab buttons applied with no error; its quest details window not opened (no quest in the log) |
+| FUM-40, FUM-41 debuff tint and halo | Not tested: needs typed debuffs from other players or mobs (owner) |
+| FUM-42 panel resize in combat | Not tested: needs a real group (owner) |
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
