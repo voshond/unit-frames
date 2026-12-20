@@ -220,8 +220,11 @@ describe("ClickGrid status indicators", function()
 		assert.is_true(threat.Glow:IsShown())
 		-- FramesUI glow art on a line-less Box, also in a LibSharedMedia style.
 		local box = threat.Glow.box
+		-- A token colour carries the opacity in its vertex alpha (FramesUI 48):
+		-- the client keeps one alpha per texture.
 		for _, piece in pairs(box.glows) do
-			assert.equals(0.6, piece:GetAlpha())
+			local alpha = piece.__state.vertexColor[4] * piece:GetAlpha()
+			assert.is_true(math.abs(alpha - 0.6) < 1e-6, "glow opacity " .. alpha)
 			assert.is_not_nil(tostring(piece:GetTexture()):find("FramesUI", 1, true))
 		end
 		local _, texel = UF.Glow.Metrics(member)
