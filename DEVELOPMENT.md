@@ -818,6 +818,7 @@ in sessions 356 to 370 (session 369 has only the lab's intended blocked
 | FUL-17 swatches | A = B measured (#285a76, #2e6077); C was not twice as strong (#295c77), followed up by frames-ui-lib plan task p1-9 (milestone fui-glow-opacity) |
 | FUM-30 companion copies | AccountManager, MagicMap, Goldrush and FramesUI_Gallery loaded with UnitFrames: MINOR 47 from UnitFrames won, no chat line, no error. The second load order (OptionalDeps edit) was not tested in the game: the owner accepted it untested (plan decision group-checks-untested) |
 | FUL-46, UNIT-70 upgrade | Goldrush (MINOR 37) widgets under MINOR 47: MagicMap map and its tab buttons applied with no error; its quest details window not opened (no quest in the log) |
+| UNIT-80 threat glow opacity (FramesUI v1.48.0) | Target glow in combat on a Blizzard Tooltip target: opacity 1 (default) halo #3e1f1a, clearly red; opacity 0.4 halo #291e17, near the background, applied in combat. Opacity now takes effect in the client; the default stays at 1, the strongest it can be. Saved as perfText["threat glow opacity"] |
 | FUM-40, FUM-41 debuff tint and halo | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs typed debuffs |
 | FUM-42 panel resize in combat | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs a real group. Milestone criterion 4 now reads: the agent-run combat checks passed and these four are recorded as accepted untested |
 
