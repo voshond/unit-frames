@@ -132,8 +132,10 @@ function Inspector:UpdateControl(row, target, resolved)
 	end
 	local kind = control.kind
 	if kind.options then control:SetOptions(kind.options(opt)) end
-	-- Unit-level options (Show frame) are not in a preview's resolved style.
+	-- Unit-level options (Show frame) are not in a preview's resolved style:
+	-- read the saved value instead.
 	local value = Util.GetPath(resolved, row.path)
+	if value == nil then value = target.get(row.path) end
 	if value == nil then value = opt.default end
 	if value ~= nil then kind.show(control, value) end
 	-- A label that follows the settings beside it (the FramesUI border size).

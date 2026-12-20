@@ -35,6 +35,21 @@ describe("Show frame", function()
 		assert.is_true(Watched(frame))
 	end)
 
+	it("keeps the Workbench toggle off after switching it off", function()
+		local UF, wb = Helpers.LoadWorkbench()
+		wb:Open("unit.pet")
+		wb:SelectSection("@layout")
+		local control
+		for _, row in ipairs(wb.inspector.page.rows) do
+			if row.path == "shown" then control = row.control end
+		end
+		Helpers.Change(control, false)
+		assert.is_false(UF.Config:GetUnitConfig("pet").shown)
+		assert.is_false(control:GetValue())
+		Helpers.Change(control, true)
+		assert.is_true(control:GetValue())
+	end)
+
 	it("waits for combat to end", function()
 		local frame = ns.Units.frames.focus
 		Mock.inCombat = true
