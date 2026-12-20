@@ -342,11 +342,16 @@ describe("ClickGrid status indicators", function()
 
 		-- Restyles wait for combat to end, as the slot button is locked while auras are secret.
 		Mock.inCombat = true
-		CG.Config:Set("indicators.dispelGlow.opacity", 0.4)
-		assert.equals(1, glow.textures[1]:GetAlpha())
+		CG.Config:Set("indicators.dispelGlow.opacity", 0.3)
+		assert.equals(1, Helpers.DrawnAlpha(glow.textures[1]))
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
-		assert.equals(0.4, glow.textures[1]:GetAlpha())
+		-- One alpha per texture: the engine's tint replaces a piece's alpha, so
+		-- the opacity sits on the holder and survives the next tint.
+		Helpers.OneAlpha(glow.textures)
+		slot:MockUpdateDispelTextures("Poison")
+		local _, _, _, a = AuraUtil.GetAuraBorderColor("Poison"):GetRGBA()
+		assert.is_true(math.abs(Helpers.DrawnAlpha(glow.textures[1]) - 0.3 * (a or 1)) < 1e-6)
 
 		CG.Config:Set("indicators.dispel", false)
 		assert.is_false(container:IsEnabled())

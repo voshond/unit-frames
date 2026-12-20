@@ -146,7 +146,9 @@ end
 The holder's compact glow for this size and border cell, made on first use
 (nil while FramesUI is refused). Its pieces are handed to the caller
 (tint = false): its lines stay hidden, and holder.textures lists its glow
-pieces. Returns the glow and the one it replaced: the caller removes the
+pieces. The opacity is the holder's alpha: the client keeps one alpha per
+texture, so the engine's dispel tint (a vertex colour with alpha) would
+replace an alpha set on the pieces, while frame alpha multiplies them. Returns the glow and the one it replaced: the caller removes the
 old pieces from the engine, if it registered them, and hides them (the
 engine owns the shown state of registered pieces).
 ]]
@@ -163,8 +165,10 @@ function Glow.Compact(holder, width, height, cell, opacity)
 		holder.compactKey = key
 		for _, line in ipairs((holder.compact:GetTextures())) do line:Hide() end
 		holder.textures = select(2, holder.compact:GetTextures())
+		-- The border wrote its theme opacity into the pieces; the holder carries ours.
+		for _, piece in ipairs(holder.textures) do piece:SetAlpha(1) end
 	end
-	for _, piece in ipairs(holder.textures) do piece:SetAlpha(opacity) end
+	holder:SetAlpha(opacity)
 	if previous == holder.compact then previous = nil end
 	return holder.compact, previous
 end

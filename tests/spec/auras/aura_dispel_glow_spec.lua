@@ -105,13 +105,24 @@ describe("Native debuff glow #glow", function()
 		Helpers.Mock.inCombat = false
 	end)
 
+	it("keeps the legacy halo at opacity 0.3 through the engine's tint (one alpha per texture)", function()
+		ns.Config:SetUnitValue("player", "auras.dispelGlow", { enabled = true, opacity = 0.3 })
+		local button = Button()
+		local textures = Halo(button).textures
+		Helpers.OneAlpha(textures)
+		button:MockUpdateDispelTextures("Magic")
+		for _, texture in ipairs(textures) do
+			assert.is_true(math.abs(Helpers.DrawnAlpha(texture) - 0.3 * MAGIC[4]) < 1e-6)
+		end
+	end)
+
 	it("keeps registrations through geometry restyles and renews them for colours and toggles", function()
 		ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", true)
 		local button = Button()
 		local adds = AddCalls(button)
 		ns.Config:SetUnitValue("player", "auras.dispelGlow.opacity", 0.5)
 		assert.equals(0, adds())
-		for _, texture in ipairs(Halo(button).textures) do assert.equals(0.5, texture:GetAlpha()) end
+		for _, texture in ipairs(Halo(button).textures) do assert.equals(0.5, Helpers.DrawnAlpha(texture)) end
 		local count = #Halo(button).textures
 
 		ns.Config:SetUnitValue("player", "auras.dispelColors.Magic", { 1, 0, 1, 1 })
@@ -294,16 +305,33 @@ describe("Native debuff glow #glow", function()
 			for _, texture in ipairs(glows) do
 				assert.equals(button.ufCover, texture:GetParent())
 				assert.equals("ADD", texture:GetBlendMode())
-				assert.equals(0.6, texture:GetAlpha())
+				-- No holder: the opacity rides in the registered curve's alpha.
+				assert.equals(1, texture:GetAlpha())
+			end
+			for _, options in ipairs(Options(button, glows)) do
+				assert.equals(ns.AuraIcon.DispelCurve(auras.dispelColors, 0.6), options.customDispelColorCurve)
 			end
 		end)
 
-		it("keeps the registration through opacity changes and drops it when turned off", function()
+		it("keeps opacity 0.3 through the engine's tint (one alpha per texture)", function()
+			ns.Config:SetUnitValue("player", "auras.dispelGlow.opacity", 0.3)
+			local button = Button()
+			local glows = Glows(button)
+			Helpers.OneAlpha(glows)
+			button:MockUpdateDispelTextures("Magic")
+			for _, texture in ipairs(glows) do
+				assert.is_true(math.abs(Helpers.DrawnAlpha(texture) - 0.3 * MAGIC[4]) < 1e-6)
+			end
+		end)
+
+		it("renews the glow registration for an opacity change and drops it when turned off", function()
 			local button = Button()
 			local glows, calls = Glows(button), AddCalls(button)
 			ns.Config:SetUnitValue("player", "auras.dispelGlow.opacity", 0.9)
-			assert.equals(0, calls())
-			for _, texture in ipairs(glows) do assert.equals(0.9, texture:GetAlpha()) end
+			assert.equals(#glows, calls())
+			for _, options in ipairs(Options(button, glows)) do
+				assert.equals(ns.AuraIcon.DispelCurve(auras.dispelColors, 0.9), options.customDispelColorCurve)
+			end
 			ns.Config:SetUnitValue("player", "auras.dispelGlow.enabled", false)
 			assert.is_nil(ns.AuraIcon.GetGlow(button))
 			assert.is_nil(button.ufGlowTextures)
@@ -319,7 +347,10 @@ describe("Native debuff glow #glow", function()
 			assert.is_nil(Halo(typed))
 			for _, texture in ipairs(Glows(typed)) do
 				assert.is_true(texture:IsShown())
-				assert.same(MAGIC, texture.__state.vertexColor)
+				-- The sample carries the halo's opacity (0.6) in its colour, as the curve does.
+				local color = texture.__state.vertexColor
+				assert.same({ MAGIC[1], MAGIC[2], MAGIC[3] }, { color[1], color[2], color[3] })
+				assert.is_true(math.abs(color[4] - MAGIC[4] * 0.6) < 1e-6)
 			end
 			for _, texture in ipairs(Glows(untyped)) do assert.is_false(texture:IsShown()) end
 		end)

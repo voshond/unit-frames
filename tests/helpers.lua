@@ -180,4 +180,38 @@ function Helpers.Snapshot(name, region, options)
 	return proof:Snapshot(region, "spec-" .. name, options)
 end
 
+--[[
+The client keeps one alpha per texture: SetVertexColor's alpha and SetAlpha
+write the same value and the last call wins (FramesUI lab, 1.60.1.71542).
+The mock keeps them apart. Helpers.OneAlpha(textures) records the last
+written alpha; Helpers.DrawnAlpha(texture) is that alpha times every
+parent frame's alpha (frame alpha multiplies its children).
+]]
+function Helpers.OneAlpha(textures)
+	for _, texture in pairs(textures) do
+		if not texture.__oneAlpha then
+			local setColor, setAlpha = texture.SetVertexColor, texture.SetAlpha
+			texture.__oneAlpha = texture:GetAlpha()
+			texture.SetVertexColor = function(self, r, g, b, a)
+				self.__oneAlpha = a or 1
+				return setColor(self, r, g, b, a)
+			end
+			texture.SetAlpha = function(self, alpha)
+				self.__oneAlpha = alpha
+				return setAlpha(self, alpha)
+			end
+		end
+	end
+end
+
+function Helpers.DrawnAlpha(texture)
+	local alpha = texture.__oneAlpha or texture:GetAlpha()
+	local parent = texture:GetParent()
+	while parent do
+		alpha = alpha * parent:GetAlpha()
+		parent = parent:GetParent()
+	end
+	return alpha
+end
+
 return Helpers

@@ -102,19 +102,34 @@ function AuraIcon.DispelColors(cfg, previous)
 	return colors
 end
 
-function AuraIcon.DispelCurve(colors)
-	if dispelCurves[colors] then return dispelCurves[colors] end
+-- alpha (optional, below 1): every colour's alpha times it. The client keeps
+-- one alpha per texture, so a glow registered for the engine's tint takes its
+-- opacity from the curve, not from SetAlpha (the tint would replace it).
+local function Faded(color, alpha)
+	if alpha == 1 then return color end
+	local r, g, b, a = color:GetRGBA()
+	return CreateColor(r, g, b, (a or 1) * alpha)
+end
+
+function AuraIcon.DispelCurve(colors, alpha)
+	alpha = alpha or 1
+	local curves = dispelCurves[colors]
+	if not curves then
+		curves = {}
+		dispelCurves[colors] = curves
+	end
+	if curves[alpha] then return curves[alpha] end
 	local curve = C_CurveUtil.CreateColorCurve()
 	curve:SetType(Enum.LuaCurveType.Step)
-	curve:AddPoint(0, colors.None)
-	curve:AddPoint(1, colors.Magic)
-	curve:AddPoint(2, colors.Curse)
-	curve:AddPoint(3, colors.Disease)
-	curve:AddPoint(4, colors.Poison)
-	curve:AddPoint(5, AuraUtil.GetAuraBorderColor("None"))
-	curve:AddPoint(11, AuraUtil.GetAuraBorderColor("Bleed"))
-	curve:AddPoint(12, AuraUtil.GetAuraBorderColor("None"))
-	dispelCurves[colors] = curve
+	curve:AddPoint(0, Faded(colors.None, alpha))
+	curve:AddPoint(1, Faded(colors.Magic, alpha))
+	curve:AddPoint(2, Faded(colors.Curse, alpha))
+	curve:AddPoint(3, Faded(colors.Disease, alpha))
+	curve:AddPoint(4, Faded(colors.Poison, alpha))
+	curve:AddPoint(5, Faded(AuraUtil.GetAuraBorderColor("None"), alpha))
+	curve:AddPoint(11, Faded(AuraUtil.GetAuraBorderColor("Bleed"), alpha))
+	curve:AddPoint(12, Faded(AuraUtil.GetAuraBorderColor("None"), alpha))
+	curves[alpha] = curve
 	return curve
 end
 
@@ -291,7 +306,8 @@ local function UnregisterDispel(button)
 end
 
 -- typedOnly: debuffs without a dispel type leave the pieces unlit (glow).
-local function RegisterDispel(button, textures, dispelColors, list, typedOnly)
+-- alpha: the glow's opacity, carried by the curve (AuraIcon.DispelCurve).
+local function RegisterDispel(button, textures, dispelColors, list, typedOnly, alpha)
 	if not button.ufPreview then ns.Perf:Begin("dispel registration") end
 	for _, texture in ipairs(textures) do
 		list[#list + 1] = texture
@@ -299,7 +315,7 @@ local function RegisterDispel(button, textures, dispelColors, list, typedOnly)
 			button:AddDispelTypeTexture(texture, {
 				style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset,
 				showWhenHarmful = true, showWhenHelpful = false, showWithoutDispelType = not typedOnly,
-				customDispelColorCurve = AuraIcon.DispelCurve(dispelColors),
+				customDispelColorCurve = AuraIcon.DispelCurve(dispelColors, alpha),
 			})
 			ns.Perf:Count("auraDispelRegister")
 			if typedOnly then ns.Perf:Count("auraGlowRegister") end
@@ -326,12 +342,11 @@ local function CompactBorderFor(button, cfg, width, height, halo)
 			anchor = button.ufIconFrame, width = width, height = height, borderSize = cell,
 			tint = false, layer = "ARTWORK", glow = halo or nil,
 		})
+		-- The halo's opacity rides in its colour (one alpha per texture): drop
+		-- the theme opacity the border wrote into its glow pieces.
+		for _, piece in ipairs(select(2, borders[key]:GetTextures()) or {}) do piece:SetAlpha(1) end
 	end
 	return borders[key]
-end
-
-local function SetPiecesAlpha(textures, alpha)
-	for _, texture in ipairs(textures) do texture:SetAlpha(alpha) end
 end
 
 local function SetPiecesShown(textures, shown)
@@ -382,9 +397,20 @@ local function ApplyCompactBorder(button, cfg, width, height, dispelColors, stat
 	local border = CompactBorderFor(button, cfg.border, width, height, halo)
 	local tinted = cfg.dispelBorder and button.ufHarmful or false
 	local lines, glows = border:GetTextures()
-	if not (state.style == FRAMESUI and state.compact == border and state.tinted == tinted
-		and state.colors == dispelColors) then
+	local opacity = glows and cfg.dispelGlow.opacity or nil
+	button.ufGlowAlpha = opacity
+	local same = state.style == FRAMESUI and state.compact == border and state.tinted == tinted
+		and state.colors == dispelColors
+	-- Only the halo's opacity changed: renew the glow pieces' curve alone.
+	if same and glows and state.glowOpacity ~= opacity and not button.ufPreview then
+		for _, texture in ipairs(button.ufGlowTextures or {}) do button:RemoveDispelTypeTexture(texture) end
+		button.ufGlowTextures = {}
+		RegisterDispel(button, glows, dispelColors, button.ufGlowTextures, true, opacity)
+		state.glowOpacity = opacity
+	end
+	if not (same and state.glowOpacity == opacity) then
 		state.style, state.compact, state.tinted, state.colors = FRAMESUI, border, tinted, dispelColors
+		state.glowOpacity = opacity
 		UnregisterDispel(button)
 		HideCompactBorders(button, border)
 		if button.ufBorder then button.ufBorder:Hide() end
@@ -393,11 +419,10 @@ local function ApplyCompactBorder(button, cfg, width, height, dispelColors, stat
 		if tinted then RegisterDispel(button, lines, dispelColors, button.ufDispelTextures) end
 		if glows then
 			button.ufGlowTextures = {}
-			RegisterDispel(button, glows, dispelColors, button.ufGlowTextures, true)
+			RegisterDispel(button, glows, dispelColors, button.ufGlowTextures, true, opacity)
 		end
 	end
 	state.halo = glows and border or nil
-	if glows then SetPiecesAlpha(glows, cfg.dispelGlow.opacity) end
 	if not tinted then
 		local r, g, b, a = ns.Util.UnpackColor(cfg.border.color)
 		for _, line in ipairs(lines) do line:SetVertexColor(r, g, b, a) end
@@ -413,7 +438,7 @@ function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 		UnregisterDispel(button)
 		HideCompactBorders(button)
 	end
-	state.halo = nil
+	state.halo, button.ufGlowAlpha = nil, nil
 	local enabled = cfg.border.enabled and cfg.dispelBorder and button.ufHarmful or false
 	local border = state.border
 	for key, value in pairs(cfg.border) do border[key] = value end
@@ -573,8 +598,12 @@ function AuraIcon.DrawSample(button, aura, dispelColors)
 		for _, texture in ipairs(button.ufDispelTextures) do texture:SetVertexColor(color:GetRGBA()) end
 		local glow = AuraIcon.GetGlow(button)
 		local typed = aura.dispelName ~= nil and aura.dispelName ~= "None"
+		-- The FramesUI halo's opacity rides in its colour (one alpha per
+		-- texture); a legacy halo's holder carries it.
+		local r, g, b, a = color:GetRGBA()
+		local alpha = (a or 1) * (button.ufGlowAlpha or 1)
 		for _, texture in ipairs(glow and glow.textures or {}) do
-			texture:SetVertexColor(color:GetRGBA())
+			texture:SetVertexColor(r, g, b, alpha)
 			texture:SetShown(typed)
 		end
 	end
