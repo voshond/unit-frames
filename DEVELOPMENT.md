@@ -815,7 +815,7 @@ in sessions 356 to 370 (session 369 has only the lab's intended blocked
 | UNIT-65 legacy glows | Threat glow with FramesUI art around a Blizzard Tooltip target frame in combat |
 | FUM-44 profiles | Saved profiles keep their border; a new profile draws the FramesUI Box |
 | FUM-32 click spells | A spell on the cursor bound by click on a grid line and on the Friendly action slot; Clear and the tooltips work (Remoter cannot drag) |
-| FUL-17 swatches | A = B measured (#285a76, #2e6077); C was not twice as strong (#295c77), handed back |
+| FUL-17 swatches | A = B measured (#285a76, #2e6077); C was not twice as strong (#295c77), followed up by frames-ui-lib plan task p1-9 (milestone fui-glow-opacity) |
 | FUM-30 companion copies | AccountManager, MagicMap, Goldrush and FramesUI_Gallery loaded with UnitFrames: MINOR 47 from UnitFrames won, no chat line, no error; the second load order (OptionalDeps edit) not tested |
 | FUL-46, UNIT-70 upgrade | Goldrush (MINOR 37) widgets under MINOR 47: MagicMap map and its tab buttons applied with no error; its quest details window not opened (no quest in the log) |
 | FUM-40, FUM-41 debuff tint and halo | Not tested: needs typed debuffs from other players or mobs (owner) |
