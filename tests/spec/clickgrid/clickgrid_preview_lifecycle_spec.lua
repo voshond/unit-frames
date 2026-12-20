@@ -56,6 +56,7 @@ describe("ClickGrid preview lifecycle", function()
 
 	it("lights sample cells with a dispellable debuff in its native type colour #glow", function()
 		local UF, CG, wb = Helpers.LoadClickGrid(true)
+		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
 		wb:Open("clickgrid.panel")
 		CG.Config:Set("indicators.dispel", true)
 		local cells = wb.handle.cells
@@ -70,10 +71,32 @@ describe("ClickGrid preview lifecycle", function()
 		cell:SetFrameLevel(cell:GetFrameLevel() + 5)
 		assert.is_true(Glow(1):GetFrameLevel() < cell:GetFrameLevel(), "re-levelling the stage leaves it under the cell")
 		assert.is_true(Glow(4) == nil or not Glow(4):IsShown())
+		-- FramesUI compact glow art in a LibSharedMedia style too.
+		assert.is_not_nil(tostring(Glow(1).textures[1]:GetTexture()):find("FramesUI", 1, true))
 		CG.Config:Set("indicators.dispelGlow.opacity", 0.5)
-		assert.equals(0.5, Glow(1):GetAlpha())
+		assert.equals(0.5, Helpers.DrawnAlpha(Glow(1).textures[1]))
 		CG.Config:Set("indicators.dispel", false)
 		assert.is_false(Glow(1):IsShown())
+		wb.handle:Release()
+	end)
+
+	it("lights sample cells with FramesUI glow pieces at the border's metrics in the FramesUI style #glow", function()
+		local UF, CG, wb = Helpers.LoadClickGrid(true)
+		CG.Config:SetStyle("member", "border.border", UF.UI.BORDER)
+		wb:Open("clickgrid.panel")
+		CG.Config:Set("indicators.dispel", true)
+		local cells = wb.handle.cells
+		local status = cells[1].status
+		local holder = status.dispelSample
+		assert.is_true(holder:IsShown())
+		local cell = cells[1].member:GetFrame()
+		assert.equals(cell:GetFrameLevel() - 1, holder:GetFrameLevel())
+		local glows = select(2, holder.compact:GetTextures())
+		assert.same({ AuraUtil.GetAuraBorderColor("Magic"):GetRGBA() }, glows[1].__state.vertexColor)
+		CG.Config:Set("indicators.dispelGlow.opacity", 0.5)
+		assert.equals(0.5, Helpers.DrawnAlpha(glows[1]))
+		CG.Config:Set("indicators.dispel", false)
+		assert.is_false(holder:IsShown())
 		wb.handle:Release()
 	end)
 

@@ -43,6 +43,7 @@ describe("Slash command help", function()
 			{ "/uf logs [clear] - show or clear saved diagnostic entries" },
 			{ "/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes" },
 			{ "/uf perf help - show developer performance commands" },
+			{ "/uf check [reset] - walk through the in-game checks and save the results" },
 		}, help)
 		for _, command in ipairs({ "  HELP  ", "unknown" }) do
 			messages = {}
@@ -58,7 +59,7 @@ describe("Slash command help", function()
 		ns.Perf.MeasureEdit = function() error("help must not edit settings") end
 		ns.Perf.StartSuite = function() error("help must not start a suite") end
 		SlashCmdList.UNITFRAMES("perf help")
-		assert.equals(14, #messages)
+		assert.equals(13, #messages)
 		assert.is_not_nil(messages[1][1]:find("=|r performance help |c", 1, true))
 		table.remove(messages, 1)
 		assert.equals("/uf perf - performance snapshot", messages[1][1])

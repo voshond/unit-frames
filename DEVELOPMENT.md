@@ -189,7 +189,6 @@ in source is needed before tagging.
 |---|---|
 | `UnitFrames/Core/` | Bootstrap, classes, schemas, stores, configuration, profiles and sharing strings, theme, media and text formats |
 | `UnitFrames/Components/` | Reusable visuals, independent of oUF bindings |
-| `UnitFrames/Widgets/` | Shared settings controls and schema-driven inspector |
 | `UnitFrames/Units/` | Unit definitions, oUF bindings, data elements and preview writers |
 | `UnitFrames/Integration/` | Edit Mode and launcher integration |
 | `UnitFrames_Workbench/` | Load-on-demand settings, component gallery and static/animated/live previews |
@@ -743,6 +742,87 @@ the client.
 | 40-raid refresh, same settings | 0 FramesUI calls | not measured |
 | `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
 
+#### In-game check (`/uf check`)
+
+`/uf check` walks the plan's client checks in one window and keeps its place
+across reloads (`UnitFramesDB.global.inGameCheck`). It arms the startup
+measurement (the Reload click measures it), takes the `/uf perf` snapshot,
+and runs `/uf perf raid40` twice. The first run sets the theme's border style
+(`borderTexture`, which frames and aura icons inherit) to Blizzard Tooltip and
+the second to FramesUI; the profile's own border style then goes back. After each measured step it copies the new perf reports and the suite
+report (text and counters) into `inGameCheck.runs[step]`, since the second raid40 writes the same
+titles. The by-eye checks take OK, Problem (with a note) or Skip, also in
+combat. At the end the answers go to `perfText["in-game check"]` and the
+report box. `/uf check reset` starts again. Read the results with:
+
+```sh
+luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' check
+```
+
+#### Final 40-raid check (UNIT-68, UNIT-69, 2026-12-20)
+
+`/uf check` on build f4606ef, client 1.60.1 71542, test character Thalaron
+Neverwinter (solo, the virtual raid: a 40-member static ClickGrid preview).
+The baseline is `perf/baseline/UnitFrames.lua` (FUM-12: client 1.60.1
+71427, Aethala Wintersong, same preview). The two runs set the theme's
+border style (`borderTexture`, which frames and aura icons inherit) to
+Blizzard Tooltip and to FramesUI. An earlier pair on 5b305d3 set
+`auras.border.border`, which nothing reads, so both of its runs drew
+Blizzard Tooltip; its medians matched these.
+
+Suite medians (`/uf perf suite`):
+
+| Operation | FUM-12 baseline | Blizzard Tooltip | FramesUI |
+|---|---|---|---|
+| schema | 12.010 ms, 621.8 KB | 7.877 ms, 621.8 KB | 7.943 ms, 621.8 KB |
+| units | 42.026 ms, 1767.5 KB | 27.068 ms, 1756.2 KB | 27.674 ms, 1756.2 KB |
+| clickgrid | 718.322 ms, 20845.2 KB | 475.207 ms, 21170.8 KB | 468.283 ms, 21181.7 KB |
+
+Detailed reports (one run each) and their dispel registrations:
+
+| Report | FUM-12 baseline | Blizzard Tooltip | FramesUI |
+|---|---|---|---|
+| measure units | 42.866 ms, 1790.9 KB | 27.511 ms, 1894.9 KB | 41.418 ms, 1784.2 KB |
+| measure clickgrid | 718.187 ms, 20866.7 KB | 501.485 ms, 21619.7 KB | 501.178 ms, 21371.3 KB |
+| measure preview | 65.270 ms, 1688.5 KB | 45.351 ms, 1824.7 KB | 42.502 ms, 1697.4 KB |
+| measure auras | 28.374 ms, 1782.9 KB, 80 reg. | 19.423 ms, 1761.4 KB, 80 reg. | 12.784 ms, 1504.1 KB, 40 reg. |
+| measure create | 557.334 ms, 34822.2 KB, 800 reg. | 375.885 ms, 34604.4 KB, 800 reg. | 317.161 ms, 31820.9 KB, 400 reg. |
+
+Every median is faster than the baseline in both styles. The FramesUI style
+halves `auraDispelRegister` (4 compact pieces per debuff) and allocates less
+for auras and the cold preview. ClickGrid suite allocations are 1.6 percent
+above the baseline in both styles; `measure clickgrid` now counts 60
+`auraButtonStyle` calls (none before). `unitLayout`, `rowLayoutWrite` and
+`decorationReflow` did not rise.
+
+Startup (`/uf perf startup`, then /reload): startup units 215.9 ms, 23.4 MB
+allocated; startup clickgrid 2886.0 ms, 275.7 MB allocated, 7200
+`auraDispelRegister`; cold preview create 478.1 ms. Snapshot after it:
+UnitFrames Lua 65005.2 KB, UnitFrames_ClickGrid Lua 8810.6 KB. FUM-12 has no
+startup numbers to compare with.
+
+#### Client checks on the test character (UNIT-72, UNIT-76, 2026-12-20)
+
+Run through Remoter on Thalaron Neverwinter (level 1 priest), client 1.60.1
+71542, FramesUI v1.47.0. BugGrabberDB logged no UnitFrames or FramesUI error
+in sessions 356 to 370 (session 369 has only the lab's intended blocked
+`SetFrameLevel` control probe).
+
+| Check | Result |
+|---|---|
+| FUM-39 threat glow | Aggro-stage red glow in the FramesUI and Blizzard Tooltip styles; the lower stages need another player holding threat |
+| FUM-35 chrome | Hover wash in combat; a size change in combat applied after combat; a UI scale change re-measured the Box at the same pixels |
+| UNIT-65 legacy glows | Threat glow with FramesUI art around a Blizzard Tooltip target frame in combat |
+| FUM-44 profiles | Saved profiles keep their border; a new profile draws the FramesUI Box |
+| FUM-32 click spells | A spell on the cursor bound by click on a grid line and on the Friendly action slot; Clear and the tooltips work (Remoter cannot drag) |
+| FUL-17 swatches | A = B measured (#285a76, #2e6077); C was not twice as strong (#295c77), followed up by frames-ui-lib plan task p1-9 (milestone fui-glow-opacity) |
+| FUM-30 companion copies | AccountManager, MagicMap, Goldrush and FramesUI_Gallery loaded with UnitFrames: MINOR 47 from UnitFrames won, no chat line, no error. The second load order (OptionalDeps edit) was not tested in the game: the owner accepted it untested (plan decision group-checks-untested) |
+| FUL-46, UNIT-70 upgrade | Goldrush (MINOR 37) widgets under MINOR 47: MagicMap map and its tab buttons applied with no error; its quest details window not opened (no quest in the log) |
+| UNIT-80 threat glow opacity (FramesUI v1.48.0) | Target glow in combat on a Blizzard Tooltip target: opacity 1 (default) halo #3e1f1a, clearly red; opacity 0.4 halo #291e17, near the background, applied in combat. Opacity now takes effect in the client; the default stays at 1, the strongest it can be. Saved as perfText["threat glow opacity"] |
+| UNIT-81 dispel glow opacity 0.3 | Not tested in the game: it needs typed debuffs, accepted untested (plan decision group-checks-untested); specs emulate the one-alpha rule for the ClickGrid dispel glow, the legacy halo and the FramesUI halo |
+| FUM-40, FUM-41 debuff tint and halo | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs typed debuffs |
+| FUM-42 panel resize in combat | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs a real group. Milestone criterion 4 now reads: the agent-run combat checks passed and these four are recorded as accepted untested |
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
@@ -753,9 +833,16 @@ cooldown and texts are the same in every style.
 |---|---|---|---|---|
 | Before FUM-40, any legacy edge | 5, plus the edge overlay | 8 + 8 on the second backdrop, plus a background: up to 18 | 1 holder (sliced) | after every border apply |
 | Legacy edge, buff | 4, plus the edge overlay | 8, plus a background | none | none |
-| Legacy edge, debuff | 5, plus the edge overlay | 8 + 8, plus a background | 1 holder (sliced) | when the texture set changes |
+| Legacy edge, debuff | 5, plus the edge overlay | 8 + 8, plus a background | 4 or 8 FramesUI glow pieces on 1 holder (UNIT-65) | when the texture set changes |
 | FramesUI, icon up to two border cells | 3 | 4 | 4 glow pieces, no holder | when the texture set changes |
 | FramesUI, larger icon | 3 | 8 | 8 glow pieces, no holder | when the texture set changes |
+
+Dispel glow opacity never sits on a piece the engine tints: the client keeps
+one alpha per texture, and the tint (a vertex colour with alpha) would replace
+it (UNIT-81). A legacy halo and the ClickGrid dispel glow put it on their
+holder frame; the FramesUI halo, which has no holder, registers its pieces
+with a dispel curve whose alphas carry it (`AuraIcon.DispelCurve(colors,
+alpha)`), and an opacity change renews only the glow registrations.
 
 A FramesUI icon with only one side above two cells draws 6 pieces. A
 compact border cannot change size: each icon size a button draws keeps its

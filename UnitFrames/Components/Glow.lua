@@ -1,31 +1,22 @@
 local _, ns = ...
 
--- A soft halo just outside a frame: one nine-sliced texture of our own
--- artwork (scripts/generate-glow.lua), drawn additively, brightest at the
--- frame's edge. Scaling the texture sets the drawn slice width, the glow's
--- reach; its anchor offsets are in the scaled texture's units. No dimensions
--- are read.
+--[[
+Soft glows around a frame, drawn with FramesUI glow art in every border
+style. A holder frame carries the glow; toggle the holder, never its pieces.
+
+- Glow.Box: the outer glow of a FramesUI Box with no fill and a transparent
+  line, coloured raw (secret threat colours). Its size picks a reach step
+  and its corners the box's corners, as on the unit frames' FramesUI border.
+- Glow.Compact: the glow pieces of a FramesUI compact border with its lines
+  hidden, handed to the caller (tint = false) for the engine's dispel tint.
+
+Sizes are the owner's known configured sizes; no dimensions are read. The
+art follows the FramesUI border's metrics in its style and the theme's
+nominal border size otherwise. While the core refuses the loaded FramesUI
+copy (ns.UI.ready false) no glow draws.
+]]
 local Glow = {}
 ns.Glow = Glow
-
-local REACH = 31
-local MEDIA = "Interface\\AddOns\\" .. ns.name .. "\\Media\\"
--- Artwork and slice margin in texels: the reach outside the frame, plus for
--- glows under a frame the inset, corner radius and inner fade inside it.
-local OUTSIDE = { texture = MEDIA .. "Glow", margin = REACH }
-Glow.FRAME_SHAPES = {
-	sharp = { texture = MEDIA .. "GlowFrame", margin = REACH + 12 },
-	soft = { texture = MEDIA .. "GlowFrameSoft", margin = REACH + 20 },
-	round = { texture = MEDIA .. "GlowFrameRound", margin = REACH + 32 },
-}
-
--- Nine-slices drawn 12 texels past the frame, from scripts/generate-glow.lua
--- (threat, corner radius 0, 4 and 9).
-Glow.THREAT_SHAPES = {
-	sharp = { texture = MEDIA .. "ThreatSharp", margin = 18, reach = 12 },
-	soft = { texture = MEDIA .. "ThreatSoft", margin = 18, reach = 12 },
-	round = { texture = MEDIA .. "ThreatRound", margin = 24, reach = 12 },
-}
 
 Glow.schema = {
 	{ key = "size", type = "range", label = "Glow size", min = 4, max = 32, step = 1, default = 12,
@@ -36,9 +27,12 @@ Glow.schema = {
 -- Corner shapes of glows drawn under a frame (Create with `under`).
 Glow.CORNERS_OPTION = { key = "corners", type = "select", label = "Glow corners", default = "soft", values = {
 	{ "sharp", "Sharp" }, { "soft", "Slightly rounded" }, { "round", "Rounded" },
-}, tooltip = "Rounded corners soften the glow around the frame's corners. They grow with the glow size." }
+}, tooltip = "Sharp corners follow the frame's corners. Slightly rounded and rounded draw a cut corner." }
 
 Glow.UNDER_SCHEMA = ns.Schema.Concat(Glow.schema, { Glow.CORNERS_OPTION })
+
+-- The Box corner for each corner setting: its glow follows the box's corners.
+Glow.BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
 
 -- Holders drawn under a frame -> that frame.
 local underFrames = setmetatable({}, { __mode = "k" })
@@ -55,46 +49,128 @@ end
 local SyncLevel = Glow.SyncLevel
 
 --[[
-A hidden holder; toggle it rather than its texture. With `under` (the frame
-the glow surrounds) the holder covers that frame one frame level below it,
-so the frame's backdrop and contents sit on top of the glow; it starts
-under the frame's edge (Glow.FRAME_SHAPES) and takes Glow.UNDER_SCHEMA.
-The holder stays `parent`'s child for its visibility either way.
+A hidden holder. With `under` (the frame the glow surrounds) it covers that
+frame one frame level below it, so the frame's backdrop and contents sit on
+top of the glow. It stays `parent`'s child for its visibility either way.
+Its art comes with the first Glow.Box or Glow.Compact.
 ]]
 function Glow.Create(parent, under)
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:SetAllPoints(under or parent)
-	local halo = holder:CreateTexture(nil, under and "BACKGROUND" or "OVERLAY")
-	halo:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
-	halo:SetBlendMode("ADD")
-	holder.Halo, holder.textures = halo, { halo }
+	holder.textures = {}
 	underFrames[holder] = under
 	SyncLevel(holder)
 	holder:Hide()
 	return holder
 end
 
-local applied = setmetatable({}, { __mode = "k" })
+-- The drawn border size and texel the glow art uses on `region`: the
+-- FramesUI border's for resolved `border` settings in the FramesUI style,
+-- the theme's nominal size otherwise.
+function Glow.Metrics(region, border)
+	if border and ns.UI:BorderKey(border.border) == ns.UI.BORDER then
+		return ns.Components.Border.Metrics(region, border)
+	end
+	return ns.UI.context:BorderSize(region)
+end
 
--- The glow reaches the same distance outside the frame for every shape: in
--- the scaled texture's units that is the anchor offset.
-function Glow.Apply(holder, cfg, shapes)
-	SyncLevel(holder)
-	local corners = underFrames[holder] and cfg.corners or nil
-	local shape = corners and (shapes or Glow.FRAME_SHAPES)[corners] or OUTSIDE
-	local previous = applied[holder]
-	if previous and previous.size == cfg.size and previous.opacity == cfg.opacity and previous.shape == shape then return end
-	local halo = holder.Halo
-	local reach = shape.reach or REACH
-	halo:SetTexture(shape.texture)
-	halo:SetTextureSliceMargins(shape.margin, shape.margin, shape.margin, shape.margin)
-	halo:SetScale(cfg.size / reach)
-	halo:ClearAllPoints()
-	halo:SetPoint("TOPLEFT", holder, "TOPLEFT", -reach, reach)
-	halo:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", reach, -reach)
-	holder:SetAlpha(cfg.opacity)
-	applied[holder] = { size = cfg.size, opacity = cfg.opacity, shape = shape }
+-- A holder Box's transparent lines are hidden: only its glow pieces draw.
+-- Its layout shows them again, so this follows every layout call.
+local function HideLines(box)
+	for _, texture in pairs(box.corners) do texture:Hide() end
+	for _, texture in pairs(box.edges) do texture:Hide() end
+end
+
+-- The holder's line-less glow Box for these metrics, made on first use; nil
+-- while FramesUI is refused.
+function Glow.Box(holder, size, texel, width, height)
+	if not ns.UI.ready then return nil end
+	local box = holder.box
+	local thin = height < 2 * size or nil
+	if not box then
+		ns.Perf:Count("glowBox")
+		box = ns.UI.context:Box(holder, {
+			fill = false, border = "transparent", shadow = false, instant = true, overlay = false,
+			corners = "chamfer", thin = thin,
+			metrics = { size = size, texel = texel, width = width, height = height },
+		})
+		holder.box, holder.signature, holder.metrics = box, {}, {}
+		ns.UI.lib.Pieces.Changed(holder.metrics, size, texel, width, height)
+	elseif ns.UI.lib.Pieces.Changed(holder.metrics, size, texel, width, height) then
+		box.opts.thin = thin
+		box:SetMetrics(size, texel, width, height)
+	end
+	HideLines(box)
+	return box
+end
+
+--[[
+Places glow settings (Glow.UNDER_SCHEMA) on a box as its outer glow: the
+size picks a reach step, capped by the shorter side; the opacity is the
+pieces' alpha; the corners set the box's corners while the glow is on.
+signature: the caller's table, so unchanged settings make no FramesUI call.
+Returns true when it placed the glow: its raw colour then needs writing
+again (SetGlow ends a raw colour).
+]]
+function Glow.Place(box, signature, cfg, width, height, texel, enabled)
+	local corners = enabled and Glow.BOX_CORNERS[cfg.corners or "sharp"] or "chamfer"
+	local short = math.min(width, height)
+	if not ns.UI.lib.Pieces.Changed(signature, enabled, cfg.size, cfg.opacity, corners, texel, short) then
+		return false
+	end
+	box:SetShape({ corners = corners })
+	box:SetGlowReach(ns.UI.context:GlowReach(cfg.size, texel, short))
+	box:SetGlow(enabled, "accent", "outer", cfg.opacity)
 	ns.Perf:Count("glowLayoutWrite")
+	return true
+end
+
+-- Glow.Place on the holder's Box, its lines kept hidden.
+function Glow.PlaceOnHolder(holder, cfg, width, height, texel, enabled)
+	local placed = Glow.Place(holder.box, holder.signature, cfg, width, height, texel, enabled)
+	if placed then HideLines(holder.box) end
+	return placed
+end
+
+-- The holder's glow Box with glow settings placed, its raw colour kept.
+function Glow.Apply(holder, cfg, width, height, size, texel)
+	local box = Glow.Box(holder, size, texel, width, height)
+	if box and Glow.PlaceOnHolder(holder, cfg, width, height, texel, true) and holder.color then
+		local color = holder.color
+		box:SetGlowColor(color[1], color[2], color[3], color[4])
+	end
+	return box
+end
+
+--[[
+The holder's compact glow for this size and border cell, made on first use
+(nil while FramesUI is refused). Its pieces are handed to the caller
+(tint = false): its lines stay hidden, and holder.textures lists its glow
+pieces. The opacity is the holder's alpha: the client keeps one alpha per
+texture, so the engine's dispel tint (a vertex colour with alpha) would
+replace an alpha set on the pieces, while frame alpha multiplies them. Returns the glow and the one it replaced: the caller removes the
+old pieces from the engine, if it registered them, and hides them (the
+engine owns the shown state of registered pieces).
+]]
+function Glow.Compact(holder, width, height, cell, opacity)
+	if not ns.UI.ready then return nil end
+	local key = width .. "x" .. height .. "@" .. cell
+	local previous = holder.compact
+	if not (previous and holder.compactKey == key) then
+		ns.Perf:Count("glowCompact")
+		holder.compact = ns.UI.context:CompactBorder(holder, {
+			anchor = holder, width = width, height = height, borderSize = cell,
+			tint = false, layer = "ARTWORK", glow = true,
+		})
+		holder.compactKey = key
+		for _, line in ipairs((holder.compact:GetTextures())) do line:Hide() end
+		holder.textures = select(2, holder.compact:GetTextures())
+		-- The border wrote its theme opacity into the pieces; the holder carries ours.
+		for _, piece in ipairs(holder.textures) do piece:SetAlpha(1) end
+	end
+	holder:SetAlpha(opacity)
+	if previous == holder.compact then previous = nil end
+	return holder.compact, previous
 end
 
 -- Blizzard's action button spell alert (ActionButtonSpellAlerts.xml): a burst
@@ -159,6 +235,25 @@ function Glow.ApplyProc(holder, cfg, width, height)
 	holder:SetAlpha(cfg.opacity)
 end
 
+--[[
+A colour on the holder's glow: raw on its Box (secret values pass), on the
+compact glow's pieces, or on a proc's textures. The holder keeps it for the
+next Glow.Apply.
+]]
 function Glow.SetColor(holder, r, g, b, a)
+	local color = holder.color or {}
+	holder.color = color
+	color[1], color[2], color[3], color[4] = r, g, b, a
+	if holder.box then
+		holder.box:SetGlowColor(r, g, b, a)
+		return
+	end
 	for _, texture in ipairs(holder.textures) do texture:SetVertexColor(r, g, b, a) end
+end
+
+-- Ends the holder's glow Box (its owner's Release).
+function Glow.Release(holder)
+	if not holder.box then return end
+	holder.box:Release()
+	holder.box, holder.signature, holder.metrics = nil, nil, nil
 end
