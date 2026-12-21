@@ -269,7 +269,7 @@ end)
 function Units:ApplyShown(unit)
 	local frame = self.frames[unit]
 	if not frame then return end
-	local shown = ns.Config:UnitStore(unit):Resolved().shown
+	local shown = ns.Config:UnitStore(unit):Value("shown")
 	if not shown == not frame:IsEnabled() then return end
 	if InCombatLockdown() then
 		ns.AfterCombat:Queue("layout", frame, function() self:ApplyShown(unit) end)
@@ -296,7 +296,9 @@ end
 
 oUF:Factory(function(factory)
 	factory:SetActiveStyle(Units.STYLE)
-	ns.Perf:Startup("units", function()
+	-- Text slots and other groups without config resolve once for all
+	-- frames (Schema.Shared), as in a refresh.
+	ns.Perf:Startup("units", ns.Schema.Shared, function()
 		for _, unit in ipairs(Units.order) do Spawn(factory, unit) end
 	end)
 end)

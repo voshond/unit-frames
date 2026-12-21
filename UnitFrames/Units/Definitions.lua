@@ -342,7 +342,11 @@ function Units:GetSchema(unit)
 	self.schemas = self.schemas or {}
 	if not self.schemas[unit] then
 		local schema = { Units.SHOWN_OPTION }
-		local style = ns.Schema.Build(ns.Components.UnitFrame.BuildSchema, self:GetSpec(self.definitions[unit]))
+		local def = self.definitions[unit]
+		local spec = self:GetSpec(def)
+		-- The same build as the unit's frame (CreateFromDefinition).
+		spec.schemaOwner = def
+		local style = ns.Components.UnitFrame:SchemaFor(spec)
 		for _, opt in ipairs(style) do schema[#schema + 1] = opt end
 		self.schemas[unit] = schema
 	end

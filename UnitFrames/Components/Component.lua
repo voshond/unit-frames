@@ -38,9 +38,12 @@ end
 -- construction: the outermost first Apply reaches them through ApplyChild,
 -- and any it did not reach are applied before New returns.
 local constructing
+-- The group schema NewChild hands to the next component created.
+local pendingSchema
 
 function Component:New(parent, config, spec)
 	local instance = setmetatable({}, self)
+	instance.schemaCache, pendingSchema = pendingSchema, nil
 	instance.spec = spec or {}
 	instance.config = config or {}
 	instance.children = {}
@@ -64,23 +67,41 @@ function Component:New(parent, config, spec)
 	return instance
 end
 
+-- The schema of `class` for `spec`. Definitions explicitly own immutable
+-- structural metadata (spec.schemaOwner): one build per owner. Arbitrary
+-- caller specs retain private schemas; mutable resolved/config never share.
+function Component.SchemaFor(class, spec)
+	if not class.BuildSchema then return class.schema end
+	local owner = spec.schemaOwner
+	if not owner then return Schema.Build(class.BuildSchema, spec) end
+	local cache = schemas[class]
+	if not cache then cache = setmetatable({}, { __mode = "k" }); schemas[class] = cache end
+	if not cache[owner] then cache[owner] = Schema.Build(class.BuildSchema, spec) end
+	return cache[owner]
+end
+
 function Component:GetSchema()
 	if not self.schemaCache then
-		-- Definitions explicitly own immutable structural metadata. Arbitrary
-		-- caller specs retain private schemas; mutable resolved/config never share.
-		local owner, class = self.spec.schemaOwner, getmetatable(self)
-		if not self.BuildSchema then
-			self.schemaCache = self.schema
-		elseif owner then
-			local cache = schemas[class]
-			if not cache then cache = setmetatable({}, { __mode = "k" }); schemas[class] = cache end
-			if not cache[owner] then cache[owner] = Schema.Build(self.BuildSchema, self.spec) end
-			self.schemaCache = cache[owner]
-		else
-			self.schemaCache = Schema.Build(self.BuildSchema, self.spec)
-		end
+		self.schemaCache = Component.SchemaFor(getmetatable(self), self.spec)
 	end
 	return self.schemaCache
+end
+
+--[[
+Creates and owns the child for this component's `key` group: create(...)
+must return it and create it first, with config self:ChildConfig(key). The
+child takes the group's schema instead of building its own, so it can reuse
+the group's resolution (Schema.ReuseGroup). The group schema must hold every
+option the child's own schema would (extra options, such as a row's height,
+are fine).
+]]
+function Component:NewChild(key, create, ...)
+	local opt = Schema.Find(self:GetSchema(), key)
+	pendingSchema = opt and opt.type == "group" and opt.schema or nil
+	local ok, child = pcall(create, ...)
+	pendingSchema = nil
+	if not ok then error(child, 0) end
+	return self:Own(child)
 end
 
 local function Apply(self, resolved)

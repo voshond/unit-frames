@@ -50,6 +50,12 @@ function Store:Resolved()
 	return Schema.Resolve(self:GetSchema(), self:Read(), self.opts.theme and ns.Config:GetTheme() or nil)
 end
 
+-- The effective value of one option ("castbar.enabled", a copy), without
+-- resolving the whole table.
+function Store:Value(path)
+	return select(2, Schema.Source(self:GetSchema(), self:Read(), self.opts.theme and ns.Config:GetTheme() or nil, path))
+end
+
 local function Check(store, candidate)
 	if store.opts.validate then
 		local errors = Schema.Validate(store:GetSchema(), candidate)
