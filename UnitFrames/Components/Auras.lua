@@ -158,28 +158,44 @@ themeGroup.schema = ns.Schema.Concat(ns.Schema.Without(themeSchema, LAYOUT_KEYS)
 function Auras:OnCreate(parent)
 	self.frame = CreateFrame("Frame", nil, parent)
 	self.frame:SetAllPoints(parent)
-	self.containers = {}
+	self.containers, self.groups = {}, {}
 end
 
--- Live containers are created when the part is first enabled. Adding a
--- native aura group immediately builds a batch of ten buttons (each with
--- its artwork), so parts that are never shown (aura bars and target auras
--- by default) would otherwise cost ~20 buttons each. Frames cannot be
--- destroyed: once created, containers stay. Returns true when created now.
-function Auras:CreateContainers()
-	if self.containers.buffs then return false end
-	ns.Perf:Begin("aura containers")
-	for _, kind in ipairs(KINDS) do
-		local container = CreateFrame("AuraContainer", nil, self:GetContainerParent(kind), "CustomAuraContainerTemplate")
-		self.containers[kind] = container
-		self:AddGroup(container, kind)
+-- Adding a native aura group builds a batch of ten buttons at once (each
+-- with its artwork and dispel tint), whatever its maximum. Groups are made
+-- the first time their unit has a matching aura, so empty grid cells and
+-- frames without auras cost nothing. The buttons are styled as the engine
+-- makes them (initializeFrame): in combat that is the only moment addon
+-- code may touch them, so an aura first seen in combat is styled too.
+-- Frames cannot be destroyed: once made, containers and groups stay.
+-- Parts with lazy = false make every group when first enabled.
+Auras.lazy = true
+
+-- The container for `containerKind`, made on first use.
+function Auras:Container(containerKind)
+	local container = self.containers[containerKind]
+	if not container then
+		container = CreateFrame("AuraContainer", nil, self:GetContainerParent(containerKind), "CustomAuraContainerTemplate")
+		self.containers[containerKind] = container
+		self.groups[containerKind] = {}
 		if self.unit then container:SetUnit(self.unit) end
 	end
-	ns.Perf:End("aura containers")
-	return true
+	return container
 end
 
-function Auras:AddGroup(container, kind)
+function Auras:HasGroup(containerKind, kind)
+	local groups = self.groups[containerKind]
+	return groups ~= nil and groups[kind] ~= nil
+end
+
+-- Adds group `kind` to `containerKind`'s container. True when added now.
+function Auras:AddGroup(containerKind, kind)
+	if self:HasGroup(containerKind, kind) then return false end
+	ns.Perf:Begin("aura containers")
+	local container = self:Container(containerKind)
+	local groups = self.groups[containerKind]
+	groups[kind] = true
+	groups[#groups + 1] = kind
 	container:AddAuraGroup(kind, kind == "buffs" and "HELPFUL" or "HARMFUL", {
 		maxFrameCount = 16,
 		sortMethod = AuraContainerSortMethod.ExpirationOnly,
@@ -190,17 +206,96 @@ function Auras:AddGroup(container, kind)
 			ns.Perf:End("aura button init")
 		end,
 	})
+	ns.Perf:End("aura containers")
+	return true
 end
 
-function Auras:EnsureCombinedGroup()
-	if self.combinedGroup or not self.containers.buffs then return end
-	self.combinedGroup = true
-	self:AddGroup(self.containers.buffs, "debuffs")
+-- Every group at once: both containers with their own group, and the
+-- combined group when the sides share. True when any was added now.
+function Auras:CreateContainers()
+	local created = false
+	for _, kind in ipairs(KINDS) do
+		created = self:AddGroup(kind, kind) or created
+	end
+	if self:CombinedFirstKind() then created = self:AddGroup("buffs", "debuffs") or created end
+	return created
+end
+
+-- Whether `unit` has an aura `filter` accepts. A secret answer (auras are
+-- secret, as in combat) counts as one: the group is made at once.
+local function HasAura(unit, filter)
+	local aura = C_UnitAuras.GetAuraDataByIndex(unit, 1, filter)
+	return issecretvalue(aura) or aura ~= nil
+end
+
+-- The groups the live display needs and lacks: (host container, kind) pairs.
+function Auras:MissingGroups()
+	local missing = {}
+	local cfg = self.resolved
+	if not (self.enabled and cfg and self.unit) or self.previewData then return missing end
+	for _, kind in ipairs(KINDS) do
+		local host = self:GroupHost(kind)
+		if cfg[kind].enabled and not self:HasGroup(host, kind) then missing[#missing + 1] = { host, kind } end
+	end
+	return missing
+end
+
+-- Parts waiting for a group, by unit: UNIT_AURA probes them again.
+local watching = {}
+local watcher = CreateFrame("Frame")
+watcher:SetScript("OnEvent", function(_, _, unit)
+	local parts = watching[unit]
+	if not parts then return end
+	for auras in pairs(parts) do auras:Grow() end
+end)
+
+local function Unwatch(auras)
+	local unit = auras.watchedUnit
+	if not unit then return end
+	auras.watchedUnit = nil
+	watching[unit][auras] = nil
+	if next(watching[unit]) then return end
+	watching[unit] = nil
+	if not next(watching) then watcher:UnregisterEvent("UNIT_AURA") end
+end
+
+local function Watch(auras, unit)
+	if auras.watchedUnit == unit then return end
+	Unwatch(auras)
+	if not unit then return end
+	if not next(watching) then watcher:RegisterEvent("UNIT_AURA") end
+	watching[unit] = watching[unit] or {}
+	watching[unit][auras] = true
+	auras.watchedUnit = unit
+end
+
+-- Makes the groups this part needs now: all of them (lazy = false), or
+-- those whose unit has a matching aura. True when any was added now.
+function Auras:Prepare()
+	if not self.lazy then return self:CreateContainers() end
+	local created, waiting = false, false
+	for _, entry in ipairs(self:MissingGroups()) do
+		local kind = entry[2]
+		if HasAura(self.unit, Auras.GroupFilter(kind, self.resolved[kind].filter)) then
+			created = self:AddGroup(entry[1], kind) or created
+		else
+			waiting = true
+		end
+	end
+	Watch(self, waiting and self.unit or nil)
+	return created
+end
+
+-- Adds the groups the unit's auras now need and configures them.
+function Auras:Grow()
+	if self:Prepare() then
+		self:OnApply(self.resolved)
+		self:SetEnabled(self.enabled)
+	end
 end
 
 function Auras:ContainerGroups(containerKind)
-	if containerKind == "buffs" and self.combinedGroup then return KINDS end
-	return OWN_GROUPS[containerKind]
+	return self.groups[containerKind] or {}
 end
 
 function Auras:GetContainerParent(kind)
@@ -335,9 +430,8 @@ function Auras:OnApply(cfg)
 	Perf:Begin("aura groups")
 	self.dispelColors = AuraIcon.DispelColors(cfg, self.dispelColors)
 	self:UpdateStyleToken()
-	if cfg.enabled then self:CreateContainers() end
-	if self:CombinedFirstKind() then self:EnsureCombinedGroup() end
-	for _, containerKind in ipairs(self.containers.buffs and KINDS or {}) do
+	if cfg.enabled then self:Prepare() end
+	for _, containerKind in ipairs(KINDS) do
 		local container = self.containers[containerKind]
 		for _, kind in ipairs(self:ContainerGroups(containerKind)) do
 			local group = cfg[kind]
@@ -471,7 +565,7 @@ function Auras:Layout(width, height)
 	self.hostHeight = height or self.hostHeight or self.frame:GetParent():GetHeight()
 	local outerKind = self:StackedOuterKind()
 	local firstKind = self:CombinedFirstKind()
-	for _, containerKind in ipairs(self.containers.buffs and KINDS or {}) do
+	for _, containerKind in ipairs(KINDS) do
 		for _, kind in ipairs(self:ContainerGroups(containerKind)) do
 			local width, height = Auras.IconSize(self.resolved[kind])
 			Auras.ApplyGroupLayout(self.containers[containerKind], kind, width,
@@ -481,8 +575,7 @@ function Auras:Layout(width, height)
 	end
 	for _, kind in ipairs(KINDS) do
 		local container = self.previewData and self.previewContainers[kind] or self.containers[kind]
-		if not container then break end
-		if self:GroupHost(kind) == kind then self:PlaceContainer(container, kind, outerKind, firstKind) end
+		if container and self:GroupHost(kind) == kind then self:PlaceContainer(container, kind, outerKind, firstKind) end
 	end
 end
 
@@ -540,7 +633,7 @@ end
 -- Access to existing buttons (including enumeration) may be denied while
 -- aura data is secret. Reapply at the next combat end in that case.
 local function Restyle(auras)
-	for _, containerKind in ipairs(auras.containers.buffs and KINDS or {}) do
+	for _, containerKind in ipairs(KINDS) do
 		local container = auras.containers[containerKind]
 		for _, kind in ipairs(auras:ContainerGroups(containerKind)) do
 			for index = 1, container:GetAuraGroupFrameCount(kind) do
@@ -581,8 +674,9 @@ end
 function Auras:SetEnabled(enabled)
 	self.enabled = enabled and true or false
 	-- Enabled without enabled settings (an owner's override): configure the
-	-- containers created now as an apply would have.
-	if self.enabled and self:CreateContainers() then self:OnApply(self.resolved) end
+	-- groups created now as an apply would have.
+	if self.enabled and self:Prepare() then self:OnApply(self.resolved) end
+	if not self.enabled then Watch(self, nil) end
 	self.frame:SetShown(self.enabled)
 	for _, kind in ipairs(KINDS) do
 		local enabledGroup = self.enabled and self.resolved[kind].enabled
@@ -615,14 +709,14 @@ function Auras:SetUnit(unit)
 		self:RestyleButtons()
 	end
 	self.unit = unit
-	for _, kind in ipairs(self.containers.buffs and KINDS or {}) do
-		local container = self.containers[kind]
+	for _, container in pairs(self.containers) do
 		if container:GetUnit() ~= unit then
 			container:SetUnit(unit)
 		else
 			container:UpdateAllAuras()
 		end
 	end
+	self:Grow()
 end
 
 -- Sample buttons are ordinary addon widgets: no restricted aura instances,

@@ -79,6 +79,103 @@ describe("Aura button cost #perf", function()
 		assert.is_nil(ns.Schema.Find(ns.Components.AuraBar.schema, "tooltips"))
 	end)
 
+	-- UNIT-84: groups (ten buttons each, styled and tinted) wait for the
+	-- unit's first matching aura.
+	describe("lazy groups", function()
+		local Mock = Helpers.Mock
+		local added
+
+		before_each(function()
+			ns = Helpers.LoadAddon(true, true)
+			auras = ns.Units.frames.player.uf:GetPart("auras")
+			added = {}
+			local add = ns.Components.Auras.AddGroup
+			ns.Components.Auras.AddGroup = function(self, containerKind, kind)
+				local now = add(self, containerKind, kind)
+				if now then added[#added + 1] = containerKind .. ":" .. kind end
+				return now
+			end
+		end)
+
+		local function Registered(button)
+			local count = 0
+			for _ in pairs(button.__state.dispelTextures) do count = count + 1 end
+			return count
+		end
+
+		it("makes no button for a unit without auras", function()
+			assert.is_nil(auras:GetContainer("buffs"))
+			assert.is_nil(auras:GetContainer("debuffs"))
+			auras:SetUnit("player")
+			ns.Config:SetUnitValue("player", "auras.durationSize", 14)
+			assert.same({}, added)
+			assert.equals("player", auras.watchedUnit)
+		end)
+
+		for _, border in ipairs({ "UnitFrames Pixel", "FramesUI" }) do
+			it("adds only the needed group on the first aura, styled and tinted (" .. border .. ")", function()
+				ns.Config:SetUnitValue("player", "auras", { dispelBorder = true, border = { enabled = true, border = border } })
+				Mock.State.AddAura("player", { name = "Shadow Word: Pain", spellId = 589, isHarmful = true, dispelName = "Magic" })
+				assert.same({ "debuffs:debuffs" }, added)
+				assert.is_nil(auras:GetContainer("buffs"))
+				local container = auras:GetContainer("debuffs")
+				assert.is_true(container:IsEnabled())
+				local button = container:GetAuraGroupFrame("debuffs", 1)
+				assert.equals(auras.styleToken, button.ufStyleToken)
+				assert.is_true(button:HasAuraInstance())
+				assert.is_true(Registered(button) > 0)
+				assert.equals("player", auras.watchedUnit, "still waiting for a buff")
+				Mock.State.AddAura("player", { name = "Renew", spellId = 139, sourceUnit = "player" })
+				assert.same({ "debuffs:debuffs", "buffs:buffs" }, added)
+				assert.is_nil(auras.watchedUnit)
+			end)
+		end
+
+		it("styles and tints a debuff that first appears in combat", function()
+			Mock.State.SetCombat(true)
+			Mock.State.AddAura("player", { name = "Curse of Agony", spellId = 980, isHarmful = true, dispelName = "Curse" })
+			local button = auras:GetContainer("debuffs"):GetAuraGroupFrame("debuffs", 1)
+			assert.equals(auras.styleToken, button.ufStyleToken)
+			assert.is_true(Registered(button) > 0)
+			assert.is_false(ns.AfterCombat:IsQueued(auras, "restyle"))
+			Mock.State.SetCombat(false)
+		end)
+
+		it("treats a secret answer as an aura", function()
+			local probe = C_UnitAuras.GetAuraDataByIndex
+			C_UnitAuras.GetAuraDataByIndex = function() return Mock.Secret({}) end
+			auras:SetUnit("player")
+			C_UnitAuras.GetAuraDataByIndex = probe
+			assert.same({ "buffs:buffs", "debuffs:debuffs" }, added)
+		end)
+
+		it("probes with the group's filter and skips disabled groups", function()
+			ns.Config:SetUnitValue("player", "auras.buffs.filter", "HELPFUL|PLAYER")
+			ns.Config:SetUnitValue("player", "auras.debuffs.enabled", false)
+			Mock.State.AddAura("player", { name = "Fortitude", spellId = 1243, sourceUnit = "party1" })
+			Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true })
+			assert.same({}, added)
+			Mock.State.AddAura("player", { name = "Renew", spellId = 139, sourceUnit = "player" })
+			assert.same({ "buffs:buffs" }, added)
+			assert.is_nil(auras.watchedUnit)
+		end)
+
+		it("adds the combined group to the buffs container", function()
+			ns.Config:SetUnitValue("player", "auras.debuffs.position", "top")
+			Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true })
+			assert.same({ "buffs:debuffs" }, added)
+			assert.is_nil(auras:GetContainer("debuffs"))
+		end)
+
+		it("stops waiting when released", function()
+			assert.equals("player", auras.watchedUnit)
+			auras:Release()
+			assert.is_nil(auras.watchedUnit)
+			Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true })
+			assert.same({}, added)
+		end)
+	end)
+
 	for _, border in ipairs({ "UnitFrames Pixel", "FramesUI" }) do
 		it("registers no glow pieces while the debuff glow is off (" .. border .. ")", function()
 			ns.Config:SetUnitValue("player", "auras", { dispelBorder = true, border = { enabled = true, border = border } })
