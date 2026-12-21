@@ -10,8 +10,10 @@ describe("ClickGrid group tools", function()
 		return not button.widget.state.disabled
 	end
 
+	-- In a party: the tools wait for a group before they build.
 	local function Load()
 		UF, CG = Helpers.LoadClickGrid()
+		Mock.inParty = true
 		api = Helpers.groupAPI
 		-- The tab's restricted snippet reads it; the client exposes it there.
 		_G.PlayerInCombat = function() return Mock.inCombat == true end
@@ -52,6 +54,24 @@ describe("ClickGrid group tools", function()
 		assert.is_true(tools.root:IsShown())
 		CG.Config:Set("panel.hideBlizzardFrames", false)
 		assert.is_false(tools.root:IsShown())
+	end)
+
+	it("builds no widget solo and builds when the player joins a group #framesui", function()
+		UF, CG = Helpers.LoadClickGrid()
+		Hide()
+		assert.is_nil(CG:GetGroupTools())
+		assert.is_false(Helpers.WidgetsLoaded())
+		Mock.FireEvent("GROUP_ROSTER_UPDATE")
+		assert.is_nil(CG:GetGroupTools())
+		Mock.inParty, Mock.inCombat = true, true
+		Mock.FireEvent("GROUP_ROSTER_UPDATE")
+		assert.is_nil(CG:GetGroupTools())
+		Mock.inCombat = false
+		Mock.FireEvent("PLAYER_REGEN_ENABLED")
+		local tools = CG:GetGroupTools()
+		assert.is_not_nil(tools)
+		assert.is_true(tools.root:IsShown())
+		assert.is_true(Helpers.WidgetsLoaded())
 	end)
 
 	it("waits for combat to end like the Blizzard frames", function()
@@ -167,7 +187,6 @@ describe("ClickGrid group tools", function()
 
 	it("gates leader actions on lead or assist", function()
 		Load()
-		Mock.inParty = true
 		local tools = Hide()
 		assert.is_false(Lit(tools.readyCheck))
 		assert.is_false(Lit(tools.convert))
@@ -226,7 +245,6 @@ describe("ClickGrid group tools", function()
 
 	it("marks the target through secure buttons and dims its current marker", function()
 		Load()
-		Mock.inParty = true
 		Mock.raidTargets = { target = 8 }
 		local tools = Hide()
 		local skull, star = tools.markers[1], tools.markers[8]

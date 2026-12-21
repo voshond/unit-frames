@@ -408,11 +408,31 @@ local function Build()
 	Place(CG.Config.db.char.groupToolsOpen == true)
 end
 
+-- The tools are FramesUI widgets: the first one loads FramesUI_Widgets. They
+-- show only in a group, so a solo login waits for one and builds nothing.
+-- Joining asks UpdateBlizzardFrames again, which defers in combat.
+local groupWatch
+
+local function WaitForGroup()
+	if not groupWatch then
+		groupWatch = CreateFrame("Frame")
+		groupWatch:SetScript("OnEvent", function(frame)
+			if not IsInGroup() then return end
+			frame:UnregisterAllEvents()
+			CG:UpdateBlizzardFrames()
+		end)
+	end
+	groupWatch:RegisterEvent("GROUP_ROSTER_UPDATE")
+end
+
 -- Called out of combat by UpdateBlizzardFrames, which already defers.
 function CG:UpdateGroupTools(hidden)
 	local cfg = self.Config:Resolved()
 	local active = hidden and cfg.panel.groupTools
-	if active and not tools then Build() end
+	if active and not tools then
+		if not IsInGroup() then return WaitForGroup() end
+		Build()
+	end
 	if not tools then return end
 	for _, event in ipairs(EVENTS) do
 		if active then tools.root:RegisterEvent(event) else tools.root:UnregisterEvent(event) end

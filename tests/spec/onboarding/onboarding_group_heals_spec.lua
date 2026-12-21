@@ -8,7 +8,7 @@ describe("Getting started heals on group frames #onboarding #buffs", function()
 	local function LoadWithClickGrid()
 		local ns, cg = Helpers.LoadClickGrid()
 		local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
-		C_AddOns.LoadAddOn = function(name) return name == "UnitFrames_Onboarding" end
+		Helpers.StubLoadAddOn(function(name) return name == "UnitFrames_Onboarding" end)
 		ob.Pending:Reset()
 		return ns, cg, ob
 	end

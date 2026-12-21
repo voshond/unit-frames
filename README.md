@@ -118,9 +118,13 @@ See the [ClickGrid guide](UnitFrames_ClickGrid/README.md) for more details.
 
 Download the **UnitFrames-….zip** attachment from the
 [Releases page](https://github.com/voshond/unit-frames/releases). Release ZIPs
-include the supporting libraries and fonts; you do not need to download
-those separately. If no release is listed yet, the first bundle has not
-been published.
+include the supporting libraries and fonts. If no release is listed yet, the
+first bundle has not been published.
+
+UnitFrames also needs the **FramesUI** addon, version 1.53.0 or newer, from
+the [frames-ui-lib releases](https://github.com/voshond/frames-ui-lib/releases).
+Its ZIP holds two folders, `FramesUI` and `FramesUI_Widgets`; install both.
+Other addons that use FramesUI share the same install.
 
 Extract the ZIP into your Forever client's `Interface/AddOns` folder. It
 contains five addon folders: `UnitFrames`, `UnitFrames_Workbench`,

@@ -31,15 +31,24 @@ revisions, LibSharedMedia revision 176 (minor 12000002) and LibDBIcon
 revision 168 (minor 57). It refuses to replace existing library folders.
 LibSharedMedia and LibDBIcon files are verified with SHA-256 checksums.
 The pins live in the script; change them only for an intentional dependency
-update. FramesUI comes from `scripts/fetch-framesui.sh`, frames-ui-lib's
-shared fetch script, at the commit `.framesui-version` pins. The core embeds
-the only copy, in `UnitFrames/Libs/FramesUI`; the Workbench, ClickGrid and
-Getting started use it. `bash scripts/fetch-framesui.sh --check`
-fails when the copy differs from the pin (CI, `scripts/release.sh` and every
-`luajit tests/run.lua` run it). Setup requires curl, tar and sha256sum in addition to Bash.
+update. FramesUI is not embedded: it is a separate addon, and
+`UnitFrames.toc` declares `## Dependencies: FramesUI`. The Workbench,
+ClickGrid and Getting started use it through the core. FramesUI loads at
+login with borders, glow and themes; its widgets are the load-on-demand
+addon `FramesUI_Widgets`, which loads the first time a context makes a
+widget (a window, the group tools). Make widgets only when something shows,
+never at login. `scripts/fetch-framesui.sh`, frames-ui-lib's shared fetch
+script, fetches both addons at the commit `.framesui-version` pins into the
+ignored `.framesui/`. Specs load `.framesui/FramesUI/FramesUI.toc` before
+the core and load `FramesUI_Widgets` when FramesUI asks for it through
+`C_AddOns.LoadAddOn`; a spec that stubs `LoadAddOn` uses
+`Helpers.StubLoadAddOn`. `bash scripts/fetch-framesui.sh --check` fails when
+`.framesui` differs from the pin (CI and every `luajit tests/run.lua` run
+it). Setup requires curl, tar and sha256sum in addition to Bash.
 
 After a pin change, or when a test run stops at the FramesUI check, refresh
-the copy. The script replaces it only when it is stale:
+`.framesui`. The script replaces it only when it is stale. Raise
+`REQUIRED_MINOR` in `Core/UI.lua` with the pin:
 
 ```sh
 bash scripts/fetch-framesui.sh
@@ -441,7 +450,8 @@ run still uses that run's old scripts.
 The ZIP has four top-level addon folders, ready to extract into
 `Interface/AddOns`; no additional containing project directory is used.
 All four TOC versions come from the tag. Library Lua/XML, fonts, license files
-and notices are included. Tests, developer scripts and reference checkouts
+and notices are included. FramesUI is not: players install the FramesUI
+release beside UnitFrames, and the validator fails on a bundled copy. Tests, developer scripts and reference checkouts
 are excluded. The bundle validator checks TOC and nested XML references, Lua
 syntax, versions, font files and license notices before the archive is created.
 
@@ -532,7 +542,11 @@ intentional removals need separate handling.
 supports `WOW_DIR`, named addon arguments, `--link` and `--uninstall`.
 **It removes each existing targeted addon directory before copying or linking;
 `--uninstall` removes it too.** SavedVariables under `WTF/` remain intact,
-but other files in those addon folders are replaced.
+but other files in those addon folders are replaced. Installing `UnitFrames`
+also puts the pinned `FramesUI` and `FramesUI_Widgets` folders from
+`.framesui` beside it, unless the client already has a FramesUI with the same
+or a newer MINOR. `--uninstall` leaves FramesUI, since other addons use it.
+A client restart is needed the first time FramesUI is installed.
 
 `--host <ssh destination>` does the same on another machine, for a client
 that runs elsewhere than the checkout: `scripts/install.sh --host arch
@@ -935,8 +949,9 @@ luajit scripts/read-load-clock.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/
 scripts/load-clock.py '/path/to/Interface/AddOns' restore   # then /reload
 ```
 
-It marks every Lua file of the UnitFrames addons and of every embedded
-FramesUI copy, the `ADDON_LOADED` timeline, both `Perf:Startup` calls and the
+It marks every Lua file of the UnitFrames addons, of the FramesUI and
+FramesUI_Widgets addons and of every FramesUI copy another addon still
+embeds, the `ADDON_LOADED` timeline, both `Perf:Startup` calls and the
 first five frames. Each load is one run in `UnitFramesDB.global.loadClockRuns`.
 The reader prints the time per addon folder, the slowest files, the timeline
 and every loaded addon's profiler metrics and Lua memory.

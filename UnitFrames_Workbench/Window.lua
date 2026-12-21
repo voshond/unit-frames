@@ -1,5 +1,10 @@
 local _, wb = ...
 
+-- The Workbench is load on demand and opens a window: it loads FramesUI's
+-- widgets up front, since its files read widget classes (FUI.Widget) as
+-- they load.
+LibStub("FramesUI-1.0"):LoadWidgets()
+
 -- The Workbench draws with FramesUI in the same preset as ClickGrid's group tools.
 -- Nav header text takes the theme's accent, not Blizzard's category yellow.
 local UI = LibStub("FramesUI-1.0"):New("UnitFrames_Workbench", { preset = "bagsmith",

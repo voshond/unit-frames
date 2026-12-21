@@ -135,7 +135,7 @@ describe("In-game check #check", function()
 		local function Load(open)
 			local perf = { inGameCheck = { step = 2, lines = {}, runs = {}, started = 0 } }
 			UF = Helpers.LoadAddon(false, false, { global = { inGameCheckOpen = open } }, nil, perf)
-			C_AddOns.LoadAddOn = function(name) loads[#loads + 1] = name; return true end
+			Helpers.StubLoadAddOn(function(name) loads[#loads + 1] = name; return true end)
 			Mock.FireEvent("ADDON_LOADED", "UnitFrames")
 			Mock.FireEvent("PLAYER_ENTERING_WORLD")
 			Mock.RunTimers()
@@ -165,7 +165,7 @@ describe("In-game check #check", function()
 
 	it("keeps reports for the session and says so when UnitFrames_Perf is missing", function()
 		UF = Helpers.LoadAddon(true, true)
-		C_AddOns.LoadAddOn = function() return false, "MISSING" end
+		Helpers.StubLoadAddOn(function() return false, "MISSING" end)
 		UnitFramesPerfDB = nil
 		local printed = {}
 		UF.Print = function(_, message) printed[#printed + 1] = message end

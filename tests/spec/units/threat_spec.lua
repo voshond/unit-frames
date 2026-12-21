@@ -8,11 +8,18 @@ local Mock = Helpers.Mock
 -- Legacy styles glow on the holder's line-less FramesUI Box under the frame.
 local function GlowColor(uf) return uf.threatGlow.box.glows["corner.tl"].__state.vertexColor end
 
--- The theme's colour of a threat stage, opaque or transparent.
-local function Stage(ns, key, alpha)
+-- The theme's colour of a threat stage, at the glow's opacity (1).
+local function Stage(ns, key)
 	local r, g, b = ns.Colors.Theme(key)
-	return { r, g, b, alpha or 1 }
+	return { r, g, b, 1 }
 end
+
+-- A hidden stage or no threat: black, which the additive glow does not draw.
+-- FramesUI writes the glow's opacity as the vertex alpha of a raw colour.
+local HIDDEN = { 0, 0, 0, 1 }
+
+-- A glow piece's alpha as the client draws it: one alpha per texture.
+local function Alpha(piece) return piece.__state.vertexColor[4] * piece:GetAlpha() end
 
 local function Threat(status, percent)
 	return function() return status == 3, status, percent, percent, 1000 end
@@ -56,7 +63,7 @@ describe("Threat glow #threat", function()
 		element.update(frame)
 		assert.same({ "player", "target" }, asked)
 		assert.is_true(uf.threatGlow:IsShown())
-		assert.same(Stage(ns, "threatLow", 0), GlowColor(uf), "low stays hidden from medium")
+		assert.same(HIDDEN, GlowColor(uf), "low stays hidden from medium")
 		for _, case in ipairs({ { 50, "threatMedium" }, { 79.9, "threatMedium" }, { 80, "threatHigh" }, { 100, "threatAggro" } }) do
 			UnitDetailedThreatSituation = Threat(0, case[1])
 			element.update(frame)
@@ -67,7 +74,7 @@ describe("Threat glow #threat", function()
 		element.update(frame)
 		assert.same(Stage(ns, "threatLow"), GlowColor(uf))
 		ns.Config:SetUnitValue("target", "threat.showFrom", "aggro")
-		assert.same(Stage(ns, "threatLow", 0), GlowColor(uf), "re-applies the stored threat")
+		assert.same(HIDDEN, GlowColor(uf), "re-applies the stored threat")
 	end)
 
 	it("colours by threat status on request", function()
@@ -79,7 +86,7 @@ describe("Threat glow #threat", function()
 		end
 		UnitDetailedThreatSituation = Threat(0, 99)
 		element.update(frame)
-		assert.equals(0, GlowColor(uf)[4])
+		assert.same(HIDDEN, GlowColor(uf))
 	end)
 
 	it("stays transparent off the threat list, also from the first stage, and skips absent units", function()
@@ -87,7 +94,7 @@ describe("Threat glow #threat", function()
 		UnitDetailedThreatSituation = function() end
 		element.update(frame)
 		assert.is_true(uf.threatGlow:IsShown(), "transparent, not hidden")
-		assert.same({ 0, 0, 0, 0 }, GlowColor(uf))
+		assert.same(HIDDEN, GlowColor(uf))
 		UnitExists = function() return false end
 		UnitDetailedThreatSituation = function() error("absent units are not asked") end
 		assert.has_no_error(function() element.update(frame) end)
@@ -112,11 +119,11 @@ describe("Threat glow #threat", function()
 				end
 				element.update(frame)
 				assert.is_true(uf.threatGlow:IsShown())
-				for _, channel in ipairs(GlowColor(uf)) do assert.is_true(Mock.IsSecret(channel), by) end
+				for i = 1, 3 do assert.is_true(Mock.IsSecret(GlowColor(uf)[i]), by) end
 			end
 			UnitDetailedThreatSituation = function() end
 			element.update(frame)
-			assert.same({ 0, 0, 0, 0 }, GlowColor(uf))
+			assert.same(HIDDEN, GlowColor(uf))
 			Mock.inCombat = false
 		end
 	end)
@@ -147,7 +154,7 @@ describe("Threat glow #threat", function()
 		element.update(frame)
 		element.update(frame)
 		assert.equals(5, writes)
-		assert.same({ 0, 0, 0, 0 }, GlowColor(uf))
+		assert.same(HIDDEN, GlowColor(uf))
 	end)
 
 	it("follows theme colour changes", function()
@@ -173,7 +180,7 @@ describe("Threat glow #threat", function()
 		assert.same(Stage(ns, "threatAggro"), GlowColor(uf))
 		element.disable(frame)
 		assert.is_nil(next(handlers))
-		assert.equals(0, GlowColor(uf)[4])
+		assert.same(HIDDEN, GlowColor(uf))
 	end)
 
 	it("applies size, opacity and corners and follows toggles in any order", function()
@@ -181,7 +188,7 @@ describe("Threat glow #threat", function()
 		ns.Config:SetUnitValue("target", "threat.size", 20)
 		local box = uf.threatGlow.box
 		for _, glow in pairs(box.glows) do
-			assert.equals(0.6, glow:GetAlpha())
+			assert.equals(0.6, Alpha(glow))
 			assert.is_not_nil(tostring(glow:GetTexture()):find("FramesUI", 1, true), "FramesUI glow art")
 		end
 		assert.is_nil(box.fill)
@@ -327,7 +334,7 @@ describe("Threat Workbench preview #threat", function()
 		assert.same(Stage(ns, "threatMedium"), GlowColor(uf))
 		assert.equals("|cffffd10060%|r", text:GetText())
 		wb.dataTarget.set("threatStatus", "off")
-		assert.equals(0, GlowColor(uf)[4])
+		assert.same(HIDDEN, GlowColor(uf))
 		assert.equals("", text:GetText())
 		wb.styleTarget.set("threat.enabled", false)
 		assert.is_false(uf.threatGlow:IsShown())
@@ -376,7 +383,7 @@ describe("Threat glow in the FramesUI style #threat #framesui", function()
 		assert.same(Stage(ns, "threatAggro"), BoxGlowColor())
 		UnitDetailedThreatSituation = function() end
 		element.update(frame)
-		assert.same({ 0, 0, 0, 0 }, BoxGlowColor())
+		assert.same(HIDDEN, BoxGlowColor())
 	end)
 
 	it("colours with 8 calls per threat event and no layout writes", function()
@@ -399,7 +406,7 @@ describe("Threat glow in the FramesUI style #threat #framesui", function()
 		end
 		element.update(frame)
 		assert.equals(16, calls)
-		for _, channel in ipairs(BoxGlowColor()) do assert.is_true(Mock.IsSecret(channel)) end
+		for i = 1, 3 do assert.is_true(Mock.IsSecret(BoxGlowColor()[i])) end
 		Mock.inCombat = false
 		assert.is_nil(ns.Perf.counters.glowLayoutWrite)
 		ns.Perf.counters = nil
@@ -407,7 +414,7 @@ describe("Threat glow in the FramesUI style #threat #framesui", function()
 
 	it("maps glow size, opacity and corners onto the Box", function()
 		ns.Config:SetUnitValue("target", "threat.opacity", 0.5)
-		assert.equals(0.5, box.glows["edge.top"]:GetAlpha())
+		assert.equals(0.5, Alpha(box.glows["edge.top"]))
 		ns.Config:SetUnitValue("target", "threat.size", 4)
 		assert.equals(1, box.glowReach)
 		ns.Config:SetUnitValue("target", "threat.size", 32)

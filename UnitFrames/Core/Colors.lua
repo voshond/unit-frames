@@ -122,7 +122,9 @@ Threat stages: low, medium, high and aggro, in the theme's threat colours.
   "percent"  the scaled threat % (UnitDetailedThreatSituation): from 0, 50,
              80 and 100 (aggro)
   "status"   the threat situation (UnitThreatSituation): 0, 1, 2 and 3
-Stages before `showFrom` are transparent (glows); nil shows every stage.
+Stages before `showFrom` are transparent black: the glow is additive, so
+black draws nothing whatever alpha the glow writes (FramesUI 53 writes the
+glow opacity as the vertex alpha of a raw colour). nil shows every stage.
 Rebuilt after theme changes.
 ]]
 Colors.THREAT_STAGES = { "low", "medium", "high", "aggro" }
@@ -142,7 +144,8 @@ function Colors.ThreatStageCurve(by, showFrom)
 	local shown = showFrom == nil
 	for i, stage in ipairs(Colors.THREAT_STAGES) do
 		shown = shown or stage == showFrom
-		local r, g, b = Colors.Theme(THREAT_STAGE_COLORS[stage])
+		local r, g, b = 0, 0, 0
+		if shown then r, g, b = Colors.Theme(THREAT_STAGE_COLORS[stage]) end
 		curve:AddPoint(THREAT_STAGE_FROM[by][i], CreateColor(r, g, b, shown and 1 or 0))
 	end
 	threatStageCurves[key] = curve
@@ -150,12 +153,13 @@ function Colors.ThreatStageCurve(by, showFrom)
 end
 
 -- Threat status (UnitThreatSituation, 0..3, may be secret) as a colour:
--- transparent without threat, orange to red towards secure tanking.
+-- transparent black without threat (see ThreatStageCurve), orange to red
+-- towards secure tanking. A glow takes its own opacity, not these alphas.
 local threatCurve
 function Colors.ThreatCurve()
 	if not threatCurve then
 		threatCurve = C_CurveUtil.CreateColorCurve()
-		threatCurve:AddPoint(0, CreateColor(1, 0, 0, 0))
+		threatCurve:AddPoint(0, CreateColor(0, 0, 0, 0))
 		threatCurve:AddPoint(1, CreateColor(1, 0.6, 0, 0.4))
 		threatCurve:AddPoint(2, CreateColor(1, 0.3, 0, 0.8))
 		threatCurve:AddPoint(3, CreateColor(1, 0, 0, 1))

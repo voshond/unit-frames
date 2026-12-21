@@ -105,8 +105,9 @@ describe("Presentation work transactions", function()
 		UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
 		assert.equals(1, writes)
 		for _, piece in pairs(box.glows) do
-			assert.equals(0.5, piece:GetAlpha())
-			assert.same({ 0, 1, 0, 1 }, piece.__state.vertexColor, "a placed glow keeps its raw colour")
+			-- FramesUI 53 writes the opacity as the vertex alpha of a raw colour.
+			assert.same({ 0, 1, 0, 0.5 }, piece.__state.vertexColor, "a placed glow keeps its raw colour")
+			assert.equals(0.5, piece.__state.vertexColor[4] * piece:GetAlpha())
 		end
 		cfg.size = 32
 		UF.Glow.Apply(glow, cfg, 100, 40, size, texel)
