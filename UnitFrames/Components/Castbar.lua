@@ -103,11 +103,11 @@ function Castbar:OnCreate(parent)
 	self.icon:SetPoint("CENTER", self.iconFrame, "CENTER")
 	self.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
-	self.bar = self:Own(Bar:New(self.frame, self:ChildConfig("bar"),
-		{ colorInherit = "colors.cast", schemaOwner = BAR_SCHEMA_OWNER }))
+	self.bar = self:NewChild("bar", Bar.New, Bar, self.frame, self:ChildConfig("bar"),
+		{ colorInherit = "colors.cast", schemaOwner = BAR_SCHEMA_OWNER })
 	local textParent = self.bar:GetTextParent()
-	self.nameText = self:Own(Text:New(textParent, self:ChildConfig("name"), { schemaOwner = TEXT_SCHEMA_OWNER }))
-	self.timeText = self:Own(Text:New(textParent, self:ChildConfig("time"), { schemaOwner = TEXT_SCHEMA_OWNER }))
+	self.nameText = self:NewChild("name", Text.New, Text, textParent, self:ChildConfig("name"), { schemaOwner = TEXT_SCHEMA_OWNER })
+	self.timeText = self:NewChild("time", Text.New, Text, textParent, self:ChildConfig("time"), { schemaOwner = TEXT_SCHEMA_OWNER })
 	if self.spec.playerCast then
 		self.latency = CastExtras.Latency:New(self.bar)
 		self.gcd = CastExtras.GCD:New(parent, self.bar:GetStatusBar(), self.spec.nativeLayout)

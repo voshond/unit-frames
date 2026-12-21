@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Every /uf perf report as plain text: kept by its title in
--- UnitFramesDB.global.perfText (client build, time, one line per printed
+-- UnitFramesPerfDB.perfText (client build, time, one line per printed
 -- line) and shown in a read-only box with a Copy button, so results are
 -- pasted or read from SavedVariables instead of retyped from chat. Its
 -- Reload button writes them to SavedVariables.
@@ -18,10 +18,10 @@ end
 function Perf:StartText(title)
 	local version, build = GetBuildInfo()
 	self.text = { title = title, build = version .. " " .. build, addon = ns.version, time = GetServerTime(), lines = {} }
-	local global = ns.Config.db and ns.Config.db.global
-	if global then
-		global.perfText = global.perfText or {}
-		global.perfText[title] = self.text
+	if ns.Config.db then
+		local saved = self:Saved()
+		saved.perfText = saved.perfText or {}
+		saved.perfText[title] = self.text
 	end
 	if not self.textBatch then
 		self.textBatch = {}

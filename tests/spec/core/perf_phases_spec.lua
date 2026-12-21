@@ -58,7 +58,7 @@ describe("Performance phase attribution", function()
 		for index = byAllocation + 1, byAllocation + 15 do
 			assert.is_nil(messages[index][1]:find("cpu hotspot:", 1, true))
 		end
-		local saved = UF.Config.db.global.perfMeasurements["measure schema"]
+		local saved = UF.Perf:Saved().perfMeasurements["measure schema"]
 		assert.equals(18, #saved.phases)
 		assert.equals(ms, saved.ms)
 		assert.equals(bytes, saved.allocatedBytes)
@@ -73,8 +73,8 @@ describe("Performance phase attribution", function()
 		UF.Perf:ReportPhases(saved.phases, #saved.phases)
 		assert.equals(2 * (#saved.phases + 1), #messages)
 		assert.is_not_nil(messages[1][1]:find("showing 18 of 18", 1, true))
-		UF = Helpers.LoadAddon(true, true, UnitFramesDB)
-		assert.same(snapshot, UF.Config.db.global.perfMeasurements["measure schema"])
+		UF = Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB)
+		assert.same(snapshot, UF.Perf:Saved().perfMeasurements["measure schema"])
 	end)
 
 	it("attributes cold schema construction separately and distinguishes scoped reuse from builds", function()
@@ -93,7 +93,7 @@ describe("Performance phase attribution", function()
 				second = component:New(UIParent, config, spec)
 			end)
 		end)
-		local saved = UF.Config.db.global.perfMeasurements["startup schema probe"]
+		local saved = UF.Perf:Saved().perfMeasurements["startup schema probe"]
 		assert.equals(1, saved.counters.schemaBuild)
 		assert.equals(2, saved.counters.childConfigCall)
 		assert.equals(1, saved.counters.childConfigBuild)
@@ -123,7 +123,7 @@ describe("Performance phase attribution", function()
 		Mock.profilerEnabled = true
 		UF.Print = function() end
 		UF.oUF:RunFactories()
-		local report = UF.Config.db.global.perfMeasurements["startup units"]
+		local report = UF.Perf:Saved().perfMeasurements["startup units"]
 		local phases = {}
 		for _, phase in ipairs(report.phases) do phases[phase.name] = phase end
 		assert.equals(6, phases["unit spawn"].calls)

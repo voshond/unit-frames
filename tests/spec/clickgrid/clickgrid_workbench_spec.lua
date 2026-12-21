@@ -109,6 +109,7 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("fits the whole configured raid grid inside the stage instead of clipping its first columns", function()
+		Helpers.JoinRaid({ 1 })
 		SizeStage(700, 400)
 		wb:GetDB().stage.scale = 2
 		CG.Config:SetStyle("member", "width", 600)
@@ -161,6 +162,7 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("shares custom title text and styling with live headers", function()
+		Helpers.JoinRaid({ 1 })
 		wb.dataTarget.set("count", 10)
 		wb.styleTarget.set("titles.group1", "Healing team")
 		CG.Config:Set("titles.size", 17)
@@ -430,7 +432,7 @@ describe("ClickGrid Workbench", function()
 	end)
 
 	it("previews only the populated subgroups of sparse live raids", function()
-		Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, 2, { 8, 3 }
+		Helpers.JoinRaid({ 8, 3 })
 		CG.headers.group8:Assign(1, "raid1")
 		CG.headers.group3:Assign(1, "raid2")
 		wb.dataTarget.set("source", "live")

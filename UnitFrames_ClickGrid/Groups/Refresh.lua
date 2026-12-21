@@ -137,7 +137,10 @@ end
 function CG:CommitLayout()
 	self.revision = (self.revision or 0) + 1
 	for key, header in pairs(self.headers) do
-		if key ~= "party" and self.activeHeaders[header] then header:SetAttribute("showRaid", true) end
+		-- Without raid headers, separate pets follow the party units too.
+		if key ~= "party" and self.activeHeaders[header] and (self.raidReady or key ~= "pets") then
+			header:SetAttribute("showRaid", true)
+		end
 		header:SetAttribute("ufcg-refresh", self.revision)
 	end
 end

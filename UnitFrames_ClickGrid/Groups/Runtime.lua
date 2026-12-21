@@ -91,18 +91,38 @@ function Start(self)
 	self:RegisterWorkbench()
 end
 
+-- The raid layout's secure headers for `panel`: the flat raid grid or the
+-- eight subgroups, and the tank section.
+local function RaidHeaderKeys(panel)
+	local keys = {}
+	if panel.mode == "flat" then keys[1] = "raid"
+	else
+		for group = 1, 8 do keys[group] = "group" .. group end
+	end
+	if panel.tanks then keys[#keys + 1] = "tanks" end
+	return keys
+end
+
+-- Raid headers hold most of the panel's cells, so they are built the first
+-- time a layout runs inside a raid. Layouts only run out of combat: a raid
+-- formed in combat gets them from the refresh queued until combat ends.
 function CG:EnsureHeaders(panel)
 	local previous = oUF:GetActiveStyle()
 	oUF:SetActiveStyle(self.STYLE)
-	if panel.mode == "flat" then
-		if not self.headers.raid then self:CreateHeader("raid", 40) end
-	else
-		for group = 1, 8 do
-			local key = "group" .. group
-			if not self.headers[key] then self:CreateHeader(key, 5, tostring(group)) end
+	local keys = RaidHeaderKeys(panel)
+	if IsInRaid() then
+		for _, key in ipairs(keys) do
+			if not self.headers[key] then
+				if key == "raid" then self:CreateHeader("raid", 40)
+				elseif key == "tanks" then self:CreateHeader("tanks", 40, nil, "TANK")
+				else self:CreateHeader(key, 5, key:match("%d")) end
+			end
 		end
 	end
-	if panel.tanks and not self.headers.tanks then self:CreateHeader("tanks", 40, nil, "TANK") end
+	self.raidReady = true
+	for _, key in ipairs(keys) do
+		if not self.headers[key] then self.raidReady = false end
+	end
 	if self.metrics.pet.mode == "group" and not self.headers.pets then
 		local header = self:CreateHeader("pets", 40, nil, nil, true)
 		header:SetAttribute("showParty", true)

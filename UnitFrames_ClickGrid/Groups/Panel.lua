@@ -4,7 +4,7 @@ local _, CG = ...
 -- subgroups in order. Outside a raid, a converted party starts in group 1.
 function CG:Roster()
 	local count = math.max(1, GetNumGroupMembers())
-	if not IsInRaid() then return { count = count, groups = { 1 } } end
+	if not IsInRaid() then return { count = count, groups = { 1 }, raid = false } end
 	local populated, groups = {}, {}
 	for index = 1, GetNumGroupMembers() do
 		local _, _, subgroup = GetRaidRosterInfo(index)
@@ -14,12 +14,14 @@ function CG:Roster()
 		if populated[group] then groups[#groups + 1] = group end
 	end
 	if #groups == 0 then groups[1] = 1 end
-	return { count = count, groups = groups }
+	return { count = count, groups = groups, raid = true }
 end
 
+-- A party converted to a raid keeps its count and group 1, but may need the
+-- raid headers built: the raid flag is part of the key.
 function CG:RosterKey(roster, mode)
 	local key = mode == "flat" and tostring(roster.count) or table.concat(roster.groups, ",")
-	return key .. ":" .. tostring(roster.pets or 0)
+	return key .. ":" .. tostring(roster.pets or 0) .. (roster.raid and ":raid" or "")
 end
 
 function CG:RequestRoster()
@@ -59,15 +61,19 @@ function CG:LayoutPanel()
 	local size = IsInRaid() and layout.raid or IsInGroup()
 		and layout.partySizes[math.max(2, math.min(5, GetNumGroupMembers()))] or layout.solo
 	self.panel:SetSize(size.width, size.height)
-	RegisterStateDriver(self.panel, "roster", "[group:raid] raid; [@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo")
+	-- Until the raid headers exist (a raid formed in combat), the panel keeps
+	-- its party shape: in a raid, party units are the player's subgroup.
+	local raid = self.raidReady
+	RegisterStateDriver(self.panel, "roster", (raid and "[group:raid] raid; " or "")
+		.. "[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo")
 	RegisterAttributeDriver(self.panel, "state-visibility", not cfg.panel.enabled and "hide"
 		or cfg.panel.showSolo and "show" or "[group] show; hide")
 	self.Layout.Backdrop(self.background, self.panel, cfg.titles, cfg.border)
 	for key, header in pairs(self.headers) do
 		local section = layout.sections[key]
-		local visible = section ~= nil
+		local visible = section ~= nil and (raid or key == "party" or key == "pets")
 		self.activeHeaders[header] = visible
-		if key ~= "party" and not visible then header:SetAttribute("showRaid", false) end
+		if key ~= "party" and not (visible and (raid or key ~= "pets")) then header:SetAttribute("showRaid", false) end
 		local titles = self:GetHeaderTitles(header)
 		for _, label in ipairs(titles.columns) do label:Hide() end
 		if section then
@@ -91,7 +97,7 @@ function CG:LayoutPanel()
 			elseif section.parked then titles.label:Hide()
 			else self.Layout.TitleOnHeader(titles.label, header, key, section, cfg.titles, layout.titlePadding) end
 			header:ClearAllPoints()
-			if key == "pets" and cfg.panel.mode == "flat" and IsInRaid() then
+			if key == "pets" and cfg.panel.mode == "flat" and raid and IsInRaid() then
 				header:SetPoint("TOPLEFT", self.headers.raid, "BOTTOMLEFT", 0, -self.panel:GetAttribute("pets-gap"))
 			else header:SetPoint("TOPLEFT", self.panel, "TOPLEFT", section.x, -section.y) end
 			for attribute, value in pairs(self.Layout.Attributes(section.capacity or section.grid, cfg.panel)) do header:SetAttribute(attribute, value) end
@@ -102,7 +108,8 @@ function CG:LayoutPanel()
 			header:SetVisibility(visible and (cfg.panel.showSolo and "custom show" or "custom [group] show; hide") or "custom hide")
 		elseif key == "party" then
 			header:SetAttribute("showSolo", cfg.panel.showSolo)
-			header:SetVisibility("custom [group:raid] hide; " .. (cfg.panel.showSolo and "show" or "[group:party] show; hide"))
+			header:SetVisibility("custom " .. (raid and "[group:raid] hide; " or "")
+				.. (cfg.panel.showSolo and "show" or "[group] show; hide"))
 		else header:SetVisibility(visible and "custom [group:raid] show; hide" or "custom hide") end
 	end
 end

@@ -33,6 +33,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("retires unused layouts and fully refreshes them before reactivation", function()
+		Helpers.JoinRaid({ 1 })
 		local frame = CG.headers.group1:GetAttribute("child1").Member
 		CG.Config:SetStyle("member", "auras.buffs.enabled", true)
 		CG.Config:Set("panel.mode", "flat")
@@ -164,6 +165,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("lets a header assign a different member and its target in combat without building widgets", function()
+		Helpers.JoinRaid({ 1 })
 		local header = CG.headers.group1
 		local count = #CG.frames
 		Mock.inCombat = true

@@ -2,8 +2,9 @@ local _, ns = ...
 
 --[[
 The owner's in-game check in one command: /uf check. It walks the plan's
-client checks in order and keeps its place in UnitFramesDB.global.inGameCheck
-across reloads.
+client checks in order and keeps its place in UnitFramesPerfDB.inGameCheck
+across reloads; UnitFramesDB.global.inGameCheckOpen (a flag) tells a load
+that a check goes on, so other loads never read the perf file.
 
 - reload: arms the startup measurement; the owner's Reload click measures it.
 - auto: the /uf perf snapshot.
@@ -55,7 +56,7 @@ Check.STEPS = {
 }
 
 local function State()
-	return ns.Config.db.global.inGameCheck
+	return ns.Perf:Saved().inGameCheck
 end
 
 local function Add(line)
@@ -70,7 +71,7 @@ end
 -- Copies the perf reports written since `since`, and the suite report, into
 -- the run: the next raid40 writes the same titles.
 local function Keep(step, since)
-	local global = ns.Config.db.global
+	local global = ns.Perf:Saved()
 	local kept = { text = {}, measurements = {} }
 	for title, text in pairs(global.perfText or {}) do
 		if (text.time or 0) >= since then kept.text[title] = ns.Util.Copy(text) end
@@ -184,6 +185,7 @@ end
 function Check:Finish()
 	local state = State()
 	state.done = true
+	ns.Config.db.global.inGameCheckOpen = nil
 	if self.window then self.window:Hide() end
 	ns.Perf:Divider("in-game check")
 	ns.Perf:AddLine(("%d steps, started %s"):format(#Check.STEPS, date("!%Y-%m-%d %H:%M:%S UTC", state.started)))
@@ -264,20 +266,29 @@ end
 
 -- /uf check [reset]
 function Check:Command(argument)
-	local global = ns.Config.db.global
-	if argument == "reset" or not global.inGameCheck then
-		local borderStyle = global.inGameCheck and global.inGameCheck.borderStyle
+	local saved = ns.Perf:Saved()
+	if argument == "reset" or not saved.inGameCheck then
+		local borderStyle = saved.inGameCheck and saved.inGameCheck.borderStyle
 		if borderStyle ~= nil then SetBorderStyle(borderStyle) end
 		local version, build = GetBuildInfo()
-		global.inGameCheck = { step = 1, lines = {}, runs = {}, started = GetServerTime(),
+		saved.inGameCheck = { step = 1, lines = {}, runs = {}, started = GetServerTime(),
 			build = version .. " " .. build, addon = ns.version }
 	end
-	if global.inGameCheck.done then self:Finish() else self:Show() end
+	ns.Config.db.global.inGameCheckOpen = true
+	if saved.inGameCheck.done then self:Finish() else self:Show() end
 end
 
 ns.Events.RegisterCallback(Check, "Initialized", function()
-	local state = ns.Config.db.global.inGameCheck
-	if not (state and not state.done) then return end
+	local global = ns.Config.db.global
+	local legacy = global.inGameCheck
+	ns.Perf:MoveLegacy()
+	if legacy and not legacy.done then global.inGameCheckOpen = true end
+	if not global.inGameCheckOpen then return end
+	local state = State()
+	if not (state and not state.done) then
+		global.inGameCheckOpen = nil
+		return
+	end
 	-- After the frames have loaded (and the armed startup measured them).
 	local watcher = CreateFrame("Frame")
 	watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
