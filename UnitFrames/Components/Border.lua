@@ -187,12 +187,9 @@ function Border.Release(frame)
 	boxes[frame] = nil
 end
 
--- A UI scale or screen size change moves the physical pixel: every box
--- takes new metrics. Its frame is never protected, so this may run in combat.
-local scaleWatcher = CreateFrame("Frame")
-scaleWatcher:RegisterEvent("UI_SCALE_CHANGED")
-scaleWatcher:RegisterEvent("DISPLAY_SIZE_CHANGED")
-scaleWatcher:SetScript("OnEvent", function()
+-- A new physical pixel (ns.UI:OnPixelChange): every box takes new metrics.
+-- Its frame is never protected, so this may run in combat.
+ns.UI:OnPixelChange(function()
 	for frame, state in pairs(boxes) do
 		if Drawn(state) then Border.ApplyTo(frame, state.cfg, state.opts) end
 	end

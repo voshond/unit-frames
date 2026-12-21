@@ -158,6 +158,39 @@ describe("Opt-in performance diagnostics", function()
 		assert.is_nil(UF.Perf.counters)
 	end)
 
+	-- UNIT-86: what the event handlers cost, attributed in combat.
+	it("times handlers and names reflow requesters in observation windows only", function()
+		Mock.profilerEnabled = true
+		assert.is_nil(UF.Perf:Start(), "no clock outside a window")
+		UF.Perf:Stop("threat", nil)
+		UF.Perf:CountCaller("decorationReflow")
+		assert.is_nil(UF.Perf.timings)
+		UF.Perf:Command("combat")
+		Mock.inCombat = true
+		Mock.FireEvent("PLAYER_REGEN_DISABLED")
+		local started = UF.Perf:Start()
+		assert.is_not_nil(started)
+		UF.Perf:Stop("threat", started)
+		UF.Perf:Stop("threat", UF.Perf:Start())
+		assert.equals(2, UF.Perf.timings.threat.calls)
+		UF.Perf:CountCaller("decorationReflow")
+		local attributed
+		for key in pairs(UF.Perf.counters) do
+			if key:find("^decorationReflow <%- perf_spec%.lua:%d+") then attributed = key end
+		end
+		assert.is_not_nil(attributed, "the requesting line is named")
+		UF.Perf.Report = function() end
+		Mock.inCombat = false
+		messages = {}
+		Mock.FireEvent("PLAYER_REGEN_ENABLED")
+		local line
+		for _, message in ipairs(messages) do
+			if tostring(message[1]):find("^handler threat: 2 calls") then line = message[1] end
+		end
+		assert.is_not_nil(line, "the report lists the handler")
+		assert.is_nil(UF.Perf.timings)
+	end)
+
 	it("cancels or replaces armed and active combat observations", function()
 		UF.Perf:Combat()
 		UF.Perf:Cancel()

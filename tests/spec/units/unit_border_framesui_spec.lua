@@ -92,12 +92,32 @@ describe("Unit frame border in the FramesUI style #framesui", function()
 		local ns, uf, box = Load()
 		local Border = ns.Components.Border
 		local size = box:GetMetrics()
-		local scale = uf.border.GetEffectiveScale
-		-- Small enough that a texel snaps up to one whole pixel.
+		local scale, uiScale = uf.border.GetEffectiveScale, UIParent.GetEffectiveScale
+		-- Small enough that a texel snaps up to one whole pixel. The watcher
+		-- reads UIParent's pixel unit.
 		uf.border.GetEffectiveScale = function() return 0.25 * scale(uf.border) end
+		UIParent.GetEffectiveScale = function() return 0.25 * uiScale(UIParent) end
+		finally(function() UIParent.GetEffectiveScale = uiScale end)
 		Helpers.Mock.FireEvent("UI_SCALE_CHANGED")
 		assert.same({ Border.Metrics(uf.border, uf.resolved.border) }, { box:GetMetrics() })
 		assert.is_true(box:GetMetrics() ~= size)
+	end)
+
+	-- UNIT-86: a scale event that keeps the physical pixel re-measures nothing.
+	it("keeps its metrics when a scale event leaves the pixel unit as it was", function()
+		local ns, uf = Load()
+		local Border = ns.Components.Border
+		local applied = 0
+		local apply = Border.ApplyTo
+		Border.ApplyTo = function(...)
+			applied = applied + 1
+			return apply(...)
+		end
+		finally(function() Border.ApplyTo = apply end)
+		Helpers.Mock.FireEvent("UI_SCALE_CHANGED")
+		Helpers.Mock.FireEvent("DISPLAY_SIZE_CHANGED")
+		assert.equals(0, applied)
+		assert.is_not_nil(uf)
 	end)
 
 	it("releases its box with the frame", function()
