@@ -203,11 +203,9 @@ describe("Aura button cost #perf", function()
 		end)
 	end)
 
-	-- UNIT-84: the startup report's aura counters for a solo player
-	-- without auras, ClickGrid's nine headers included.
-	it("creates no aura button at a solo startup without auras #clickgrid", function()
-		local UF, CG = Helpers.LoadClickGrid()
-		assert.equals(9, #UF.oUF.headers)
+	-- UNIT-84: the startup report's aura counters without auras: solo (the
+	-- party header only, UNIT-83) and in a raid with all nine headers built.
+	local function AssertNoGroupButtons(UF, CG)
 		CG:Refresh()
 		for _, unit in ipairs(UF.Units.order) do UF.Units:Refresh(unit) end
 		-- Native slots (category auras, indicators) keep their one button each:
@@ -224,6 +222,29 @@ describe("Aura button cost #perf", function()
 		assert.equals(0, groupButtons)
 		assert.equals(0, styled)
 		assert.equals(0, tinted)
+	end
+
+	it("creates no aura button at a solo startup without auras #clickgrid", function()
+		local UF, CG = Helpers.LoadClickGrid()
+		assert.equals(1, #UF.oUF.headers)
+		AssertNoGroupButtons(UF, CG)
+	end)
+
+	it("creates no aura button for raid members without auras #clickgrid", function()
+		local UF, CG = Helpers.LoadClickGrid()
+		Helpers.JoinRaid({ 1, 1, 2 })
+		assert.equals(9, #UF.oUF.headers)
+		AssertNoGroupButtons(UF, CG)
+	end)
+
+	it("makes no native container for a sample preview", function()
+		local preview = ns.Units:CreateFrame("player", CreateFrame("Frame"))
+		ns.Units:ShowSample(preview, ns.Units.SAMPLE)
+		local sample = preview:GetPart("auras")
+		assert.is_true(sample.previewContainers.buffs:IsShown())
+		assert.is_nil(sample:GetContainer("buffs"))
+		assert.is_nil(sample:GetContainer("debuffs"))
+		preview:Release()
 	end)
 
 	for _, border in ipairs({ "UnitFrames Pixel", "FramesUI" }) do
