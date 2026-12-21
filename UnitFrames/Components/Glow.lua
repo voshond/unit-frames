@@ -244,6 +244,7 @@ function Glow.SetColor(holder, r, g, b, a)
 	local color = holder.color or {}
 	holder.color = color
 	color[1], color[2], color[3], color[4] = r, g, b, a
+	ns.Perf:Count("glowColorWrite")
 	if holder.box then
 		holder.box:SetGlowColor(r, g, b, a)
 		return

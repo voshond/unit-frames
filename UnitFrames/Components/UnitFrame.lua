@@ -596,6 +596,7 @@ function UnitFrame:ApplyThreatGlow(unchanged)
 	local curve = type(value) == "nil" and NO_THREAT or ns.Colors.ThreatStageCurve(cfg.colorBy, cfg.showFrom)
 	if unchanged and self.glowCurve == curve then return end
 	self.glowCurve = curve
+	ns.Perf:Count("threatGlowWrite")
 	if type(value) == "nil" then
 		box:SetGlowColor(0, 0, 0, 0)
 	else
@@ -635,7 +636,17 @@ end
 
 -- The player's threat situation (0..3) and scaled threat % on the unit;
 -- nil while it isn't on the unit's threat list.
+-- A plain value equal to the last one keeps the colour: threat events fire
+-- for every unit, so most change nothing here. Secret values always write.
+local function Same(a, b)
+	return not issecretvalue(a) and not issecretvalue(b) and a == b
+end
+
 function UnitFrame:SetThreat(status, percent)
+	if Same(self.threatStatus, status) and Same(self.threatPercent, percent) then
+		ns.Perf:Count("threatGlowSkip")
+		return
+	end
 	self.threatStatus, self.threatPercent = status, percent
 	self:ApplyThreatGlow()
 end

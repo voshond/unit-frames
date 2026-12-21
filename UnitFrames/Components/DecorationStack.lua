@@ -219,6 +219,7 @@ function Stack:Reflow()
 	ns.Perf:Count("decorationReflowRequest")
 	if (self.batchDepth or 0) > 0 then self.pendingReflow = true; return end
 	ns.Perf:Count("decorationReflow")
+	ns.Perf:CountCaller("decorationReflow", 2)
 	ns.Perf:Begin("decoration reflow")
 	local context, groups = self.context, self.groups
 	for key, member in pairs(self.members) do

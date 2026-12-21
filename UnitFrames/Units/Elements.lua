@@ -147,7 +147,9 @@ mob, so both are registered unit-less; any change re-reads this frame's unit.
 local THREAT_EVENTS = { "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE" }
 
 local function UpdateThreat(self)
+	local started = ns.Perf:Start()
 	self.UF_Threat:SetThreat(Drivers.Threat(self.__unit))
+	ns.Perf:Stop("threat", started)
 end
 
 local function EnableThreat(self)

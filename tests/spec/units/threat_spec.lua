@@ -121,6 +121,35 @@ describe("Threat glow #threat", function()
 		end
 	end)
 
+	-- UNIT-86: threat events fire unit-less, so most leave this frame's threat as it was.
+	it("writes nothing to the glow for an unchanged plain threat, and always for a secret one", function()
+		local box = uf.threatGlow.box
+		local writes = 0
+		local color = box.SetGlowColor
+		box.SetGlowColor = function(...)
+			writes = writes + 1
+			return color(...)
+		end
+		UnitDetailedThreatSituation = Threat(2, 80)
+		element.update(frame)
+		element.update(frame)
+		element.update(frame)
+		assert.equals(1, writes)
+		assert.same(Stage(ns, "threatHigh"), GlowColor(uf))
+		UnitDetailedThreatSituation = Threat(3, 100)
+		element.update(frame)
+		assert.equals(2, writes)
+		UnitDetailedThreatSituation = function() return Mock.Secret(true), Mock.Secret(3), Mock.Secret(100) end
+		element.update(frame)
+		element.update(frame)
+		assert.equals(4, writes)
+		UnitDetailedThreatSituation = function() end
+		element.update(frame)
+		element.update(frame)
+		assert.equals(5, writes)
+		assert.same({ 0, 0, 0, 0 }, GlowColor(uf))
+	end)
+
 	it("follows theme colour changes", function()
 		UnitDetailedThreatSituation = Threat(3, 100)
 		element.update(frame)

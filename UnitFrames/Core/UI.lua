@@ -56,6 +56,7 @@ function UI:Check()
 		return false
 	end
 	self.ready, self.lib = true, FUI
+	self.pixelUnit = FUI.Pixel.Unit(UIParent)
 	self.context = self.context or FUI:New("UnitFrames", { preset = "bagsmith" })
 	if not self.hooked then HookDeferred(FUI) end
 	self.hooked = true
@@ -68,5 +69,33 @@ function UI:BorderKey(key)
 	if key == self.BORDER and self.ready == false then return self.LEGACY_BORDER end
 	return key
 end
+
+--[[
+One watcher for UI scale and screen size changes. Borders sit on whole
+physical pixels, so only a new pixel unit (UIParent's) asks them to
+re-measure; a change that keeps it calls nothing. fn(): registered once
+per owner, called in registration order.
+]]
+local pixelWatchers = {}
+
+function UI:OnPixelChange(fn)
+	pixelWatchers[#pixelWatchers + 1] = fn
+end
+
+local function PixelChanged()
+	if not UI.ready then return end
+	local started = ns.Perf:Start()
+	local unit = UI.lib.Pixel.Unit(UIParent)
+	if unit ~= UI.pixelUnit then
+		UI.pixelUnit = unit
+		for _, fn in ipairs(pixelWatchers) do fn() end
+	end
+	ns.Perf:Stop("scale", started)
+end
+
+local screenEvents = CreateFrame("Frame")
+screenEvents:RegisterEvent("UI_SCALE_CHANGED")
+screenEvents:RegisterEvent("DISPLAY_SIZE_CHANGED")
+screenEvents:SetScript("OnEvent", PixelChanged)
 
 ns.Events.RegisterCallback(UI, "Initialized", function() UI:Check() end)

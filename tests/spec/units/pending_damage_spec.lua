@@ -153,6 +153,31 @@ describe("Pending DoT damage on health bars #dots", function()
 		assert.is_false(pending.icon.gate:IsShown())
 	end)
 
+	-- UNIT-86: every health update redraws the probes; only a change of the
+	-- kill icon's gate moves the decoration stack.
+	it("reflows the decoration stack only when the kill icon shows or hides", function()
+		local frame, pending = ns.Units.frames.target, Pending("target")
+		element.enable(frame, "target")
+		local stack = frame.uf:GetDecorations()
+		local reflows = 0
+		local reflow = stack.Reflow
+		stack.Reflow = function(...)
+			reflows = reflows + 1
+			return reflow(...)
+		end
+		ns.DotTracker.ticks[1] = 10
+		Cast(1)
+		frame.Health:PostUpdate("target", Mock.Secret(500), Mock.Secret(1000))
+		assert.is_true(pending.icon.gate:IsShown())
+		local before = reflows
+		assert.is_true(before > 0, "the icon showing reflows")
+		for _ = 1, 5 do frame.Health:PostUpdate("target", Mock.Secret(500), Mock.Secret(1000)) end
+		assert.equals(before, reflows, "health updates keep the stack")
+		element.disable(frame)
+		assert.is_false(pending.icon.gate:IsShown())
+		assert.equals(before + 1, reflows, "the icon hiding reflows once")
+	end)
+
 	it("only lets the kill icon into view through a clipped gate at the end of a long probe", function()
 		local pending = Pending("target")
 		local icon = pending.icon
