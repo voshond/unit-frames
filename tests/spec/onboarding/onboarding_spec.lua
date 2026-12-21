@@ -813,21 +813,18 @@ describe("Getting started first run #onboarding", function()
 
 	it("stays silent at login and hints on request when the addon is turned off", function()
 		local ns = Helpers.LoadAddon(true, true)
-		C_AddOns.LoadAddOn = function() return false, "DISABLED" end
+		Helpers.StubLoadAddOn(function() return false, "DISABLED" end)
 		assert.is_false(ns:OpenOnboarding(true))
 		assert.is_nil(Messages():find("turned off", 1, true))
 		assert.is_false(ns:OpenOnboarding())
 		assert.is_not_nil(Messages():find("turned off", 1, true))
 	end)
 
-	it("opens on the core's FramesUI, without the Workbench or ClickGrid", function()
+	it("opens on the FramesUI addon, without the Workbench or ClickGrid", function()
 		local _, onboarding = Helpers.LoadOnboarding()
 		assert.is_nil(UnitFrames.Workbench)
 		assert.is_nil(UnitFrames.ClickGrid)
-		local file = assert(io.open("UnitFrames/Libs/FramesUI/Core/Init.lua"))
-		local pinned = tonumber(file:read("*a"):match('"FramesUI%-1%.0", (%d+)'))
-		file:close()
-		assert.equals(pinned, LibStub("FramesUI-1.0").MINOR)
+		assert.equals(Helpers.FramesUIMinor(), LibStub("FramesUI-1.0").MINOR)
 		onboarding:Open()
 		assert.is_true(onboarding:IsShown())
 	end)
@@ -851,7 +848,7 @@ describe("Getting started hand-off #onboarding", function()
 
 	it("opens the Workbench at the settings page holding a path", function()
 		local ns, wb = Helpers.LoadWorkbench()
-		C_AddOns.LoadAddOn = function() return true end
+		Helpers.StubLoadAddOn()
 		ns:OpenWorkbench("unit.player", "auras")
 		local expected
 		for _, record in ipairs(wb.pageModel.records) do

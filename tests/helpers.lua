@@ -27,7 +27,47 @@ function Helpers.UseLegacyBorder(enabled)
 	legacyBorder = enabled == true
 end
 
+-- The FramesUI addons from .framesui (bash scripts/fetch-framesui.sh).
+Helpers.FRAMESUI_TOC = ".framesui/FramesUI/FramesUI.toc"
+Helpers.WIDGETS_TOC = ".framesui/FramesUI_Widgets/FramesUI_Widgets.toc"
+
+-- The MINOR of the pinned FramesUI, read from its source.
+function Helpers.FramesUIMinor()
+	local file = assert(io.open(".framesui/FramesUI/Core/Init.lua"))
+	local minor = tonumber(file:read("*a"):match('"FramesUI%-1%.0", (%d+)'))
+	file:close()
+	return minor
+end
+
+-- True once FramesUI_Widgets is loaded.
+function Helpers.WidgetsLoaded()
+	return Mock.loadedAddons.FramesUI_Widgets ~= nil
+end
+
+-- C_AddOns.LoadAddOn as the client has it for FramesUI's load-on-demand
+-- widgets: the first call loads their files, later calls return true at once.
+-- Other names go to load(name), a spec's stub (by default they load).
+function Helpers.StubLoadAddOn(load)
+	C_AddOns.LoadAddOn = function(name)
+		if name ~= "FramesUI_Widgets" then
+			if load then return load(name) end
+			return true
+		end
+		if not Mock.loadedAddons[name] then Loader.LoadToc(Helpers.WIDGETS_TOC, name) end
+		return true
+	end
+end
+
+-- FramesUI, the core's dependency, loaded as the client does before the core.
+local function LoadFramesUI()
+	if Mock.loadedAddons.FramesUI then return end
+	Helpers.StubLoadAddOn()
+	Loader.LoadToc(Helpers.FRAMESUI_TOC, "FramesUI")
+	Mock.FireEvent("ADDON_LOADED", "FramesUI")
+end
+
 function Helpers.LoadToc(toc, name, ns, ...)
+	if name == "UnitFrames" then LoadFramesUI() end
 	local result = Loader.LoadToc(toc, name, ns, ...)
 	if legacyBorder and name == "UnitFrames" then
 		for key, value in pairs(ns.Config.LEGACY_BORDER) do ns.Schema.Find(ns.Theme.schema, key).default = value end
@@ -134,7 +174,7 @@ function Helpers.LoadOnboarding(saved)
 	local ns = Helpers.LoadAddon(true, true, saved)
 	Mock.InstallUI()
 	local ob = Helpers.LoadToc("UnitFrames_Onboarding/UnitFrames_Onboarding.toc", "UnitFrames_Onboarding")
-	C_AddOns.LoadAddOn = function(name) return name == "UnitFrames_Onboarding" end
+	Helpers.StubLoadAddOn(function(name) return name == "UnitFrames_Onboarding" end)
 	-- The guide is a FramesUI modal: open and close it at once, since no frames tick its fades.
 	LibStub("FramesUI-1.0").motion = false
 	return ns, ns.Onboarding, ob

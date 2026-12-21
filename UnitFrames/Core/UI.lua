@@ -1,15 +1,18 @@
 local _, ns = ...
 
 --[[
-The core's FramesUI context. LibStub keeps the highest MINOR, and with equal
-minors the first copy loaded wins, so another addon's copy (AccountManager,
-MagicMap) may be the one in use. The guard runs once at Initialized: a copy
-older than REQUIRED_MINOR, or one without a method the core calls, is refused.
-The core then prints one chat line, logs the winning copy's folder and draws
-the legacy border in place of the "FramesUI" style. It writes no setting, so
-the profile is intact once the right copy wins again.
+The core's FramesUI context. The core depends on the FramesUI addon
+(## Dependencies: FramesUI); its widgets load on demand (FramesUI_Widgets)
+the first time a context makes one. LibStub keeps the highest MINOR, so an
+older copy another addon embeds loses to it, but an old FramesUI addon or a
+broken copy can still be the one in use. The guard runs once at
+Initialized: a copy older than REQUIRED_MINOR (the .framesui-version pin),
+or one without a method the core calls, is refused. The core then prints
+one chat line, logs the winning copy's folder and draws the legacy border
+in place of the "FramesUI" style. It writes no setting, so the profile is
+intact once the right copy wins again.
 ]]
-local UI = { REQUIRED_MINOR = 35, BORDER = "FramesUI", LEGACY_BORDER = ns.Config.LEGACY_BORDER.borderTexture }
+local UI = { REQUIRED_MINOR = 53, BORDER = "FramesUI", LEGACY_BORDER = ns.Config.LEGACY_BORDER.borderTexture }
 ns.UI = UI
 
 -- Library methods the core calls.
