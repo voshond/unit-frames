@@ -26,7 +26,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y luajit python3 zip unzip jq
       - name: Set up pinned test libraries
         run: bash scripts/setup-test-libs.sh
-      - name: Check the FramesUI copies against .framesui-version
+      - name: Check .framesui against .framesui-version
         run: bash scripts/fetch-framesui.sh --check
       - name: Cache the wow-ui-testing library
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

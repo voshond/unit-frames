@@ -130,6 +130,10 @@ function AuraBar:OnCreate(parent, spec)
 	self.background:SetAllPoints(self.frame)
 end
 
+-- The row makes its groups when first enabled, not on the first aura: its
+-- presence container must exist to collapse the row while it shows none.
+AuraBar.lazy = false
+
 -- Created with the live containers, when the row is first enabled.
 function AuraBar:CreateContainers()
 	if not Auras.CreateContainers(self) then return false end

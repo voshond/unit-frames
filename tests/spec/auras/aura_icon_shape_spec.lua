@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs style live buttons the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
+
 local function Near(expected, actual)
 	for index, value in ipairs(expected) do
 		assert.is_true(math.abs(value - actual[index]) < 1e-9, "coordinate " .. index)

@@ -2,7 +2,10 @@
 # Install / reinstall the addons into the WoW Forever client.
 #
 # Every top-level folder <Name>/ that contains <Name>.toc is an addon
-# (UnitFrames, UnitFrames_Workbench, ...).
+# (UnitFrames, UnitFrames_Workbench, ...). UnitFrames depends on the FramesUI
+# addon: installing it puts the pinned FramesUI and FramesUI_Widgets
+# (.framesui-version) beside it, unless the client already has the same or a
+# newer FramesUI. --uninstall keeps them, since other addons use them.
 #
 # Usage:
 #   scripts/install.sh [addon...]              # remove old copies, copy fresh ones into AddOns/
@@ -68,6 +71,44 @@ remove_existing() {
 	esac
 }
 
+# Copies folder $1 to $2. Leaves out Libs/FramesUI, the embedded copy an
+# older checkout may still have: the core loads FramesUI as a dependency.
+copy_folder() {
+	if [[ -n "$HOST" ]]; then
+		# -s keeps the spaces and parentheses in the client path away from the remote shell.
+		rsync -a -s --exclude=/Libs/FramesUI/ -e "ssh -o BatchMode=yes" "$1/" "$HOST:$2/"
+	else
+		rsync -a --exclude=/Libs/FramesUI/ "$1/" "$2/"
+	fi
+}
+
+# FramesUI-1.0's MINOR in a FramesUI folder (0 when there is none).
+MINOR_SCRIPT='sed -n "s/^local MAJOR, MINOR = \"FramesUI-1.0\", \([0-9]*\).*/\1/p" "$1/Core/Init.lua" 2>/dev/null || true'
+
+framesui_minor() {
+	local minor
+	minor="$(on_target bash -c "$MINOR_SCRIPT" minor "$1")"
+	echo "${minor:-0}"
+}
+
+# Puts the pinned FramesUI and FramesUI_Widgets beside the addons, unless the
+# client has the same or a newer FramesUI.
+install_framesui() {
+	(cd "$REPO_DIR" && bash scripts/fetch-framesui.sh)
+	local ours theirs folder
+	ours="$(framesui_minor "$REPO_DIR/.framesui/FramesUI")"
+	theirs="$(framesui_minor "$ADDONS_DIR/FramesUI")"
+	if ((theirs >= ours)); then
+		echo "kept     FramesUI MINOR $theirs in $(where "$ADDONS_DIR") (pin is $ours)"
+		return
+	fi
+	for folder in FramesUI FramesUI_Widgets; do
+		remove_existing "$ADDONS_DIR/$folder" || true
+		copy_folder "$REPO_DIR/.framesui/$folder" "$ADDONS_DIR/$folder"
+		echo "copied   $folder (MINOR $ours) -> $(where "$ADDONS_DIR/$folder")"
+	done
+}
+
 mode="copy"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -120,6 +161,10 @@ for name in "${addons[@]}"; do
 	source_dir="$REPO_DIR/$name"
 	target="$ADDONS_DIR/$name"
 
+	if [[ "$mode" != "uninstall" && "$name" == "UnitFrames" ]]; then
+		install_framesui
+	fi
+
 	if remove_existing "$target"; then
 		echo "removed  $(where "$target")"
 	fi
@@ -132,15 +177,10 @@ for name in "${addons[@]}"; do
 			echo "linked   $target -> $source_dir"
 			;;
 		copy)
-			if [[ -n "$HOST" ]]; then
-				# -s keeps the spaces and parentheses in the client path away from the remote shell.
-				rsync -a -s -e "ssh -o BatchMode=yes" "$source_dir/" "$HOST:$target/"
-			else
-				rsync -a "$source_dir/" "$target/"
-			fi
+			copy_folder "$source_dir" "$target"
 			echo "copied   $name -> $(where "$target")"
 			;;
 	esac
 done
 
-[[ "$mode" == "uninstall" ]] || echo "done. In game: /reload (restart the client if you added new files to a .toc)"
+[[ "$mode" == "uninstall" ]] || echo "done. In game: /reload (restart the client if you added new files to a .toc or a new addon folder such as FramesUI)"

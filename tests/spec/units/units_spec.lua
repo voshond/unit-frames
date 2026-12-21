@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs read live aura containers the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
+
 -- These specs read the legacy Backdrop art: FramesUI is the default since FUM-44.
 before_each(function() Helpers.UseLegacyBorder(true) end)
 after_each(function() Helpers.UseLegacyBorder(false) end)

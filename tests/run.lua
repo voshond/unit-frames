@@ -13,13 +13,14 @@ tests/wut.config.lua. Run from the repository root:
 
 Path filters are combined with "or"; -t and --tag narrow further. Every run
 also syntax-checks every addon Lua file. A run that selects no tests fails.
-Every run first stops when a FramesUI copy differs from .framesui-version.
+Every run first stops when .framesui (the FramesUI addons the specs load)
+differs from .framesui-version.
 ]]
 local check = io.popen("bash scripts/fetch-framesui.sh --check 2>&1; echo $?")
 local output = check:read("*a")
 check:close()
 if output:match("(%d+)%s*$") ~= "0" then
-	io.stderr:write((output:gsub("%d+%s*$", "")), "The specs need the pinned FramesUI copies. Run bash scripts/fetch-framesui.sh\n")
+	io.stderr:write((output:gsub("%d+%s*$", "")), "The specs need the pinned FramesUI addons in .framesui. Run bash scripts/fetch-framesui.sh\n")
 	os.exit(1)
 end
 

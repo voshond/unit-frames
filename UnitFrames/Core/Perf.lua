@@ -257,12 +257,14 @@ end
 
 local operations = {
 	-- Native aura creation, isolated from oUF/ClickGrid. No unit or fake aura
-	-- data is assigned. Each run retains engine frames until the next reload.
+	-- data is assigned: the groups a unit's first aura would add are made
+	-- directly. Each run retains engine frames until the next reload.
 	auras = function()
 		local host = CreateFrame("Frame", nil, UIParent)
 		host:Hide()
 		host:SetSize(240, 40)
 		local auras = ns.Components.Auras:New(host, { enabled = true })
+		if auras:CreateContainers() then auras:OnApply(auras.resolved) end
 		auras:Release()
 	end,
 	units = function() for _, unit in ipairs(ns.Units.order) do ns.Units:Refresh(unit) end end,

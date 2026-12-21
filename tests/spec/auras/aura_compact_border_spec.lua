@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs style live buttons the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
+
 -- FUM-40: in the FramesUI border style an aura icon's edge is one FramesUI
 -- compact border on ufCover, with no second backdrop.
 describe("Aura icon compact border #framesui", function()

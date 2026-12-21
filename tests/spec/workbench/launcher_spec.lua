@@ -7,7 +7,7 @@ end
 
 local function TrackWorkbench(ns)
 	local tracked = { loads = {}, toggles = 0 }
-	C_AddOns.LoadAddOn = function(name) tracked.loads[#tracked.loads + 1] = name; return true end
+	Helpers.StubLoadAddOn(function(name) tracked.loads[#tracked.loads + 1] = name; return true end)
 	ns.Workbench = { Toggle = function() tracked.toggles = tracked.toggles + 1 end }
 	return tracked
 end
@@ -40,7 +40,7 @@ describe("Minimap launcher #minimap", function()
 		assert.same({ "UnitFrames_Workbench", "UnitFrames_Workbench" }, tracked.loads)
 		assert.equals(2, tracked.toggles)
 		local reported
-		C_AddOns.LoadAddOn = function() return false, "DISABLED" end
+		Helpers.StubLoadAddOn(function() return false, "DISABLED" end)
 		ns.Print = function(_, _, reason) reported = reason end
 		ns.launcher.OnClick(MinimapButton(), "LeftButton")
 		assert.equals("DISABLED", reported)

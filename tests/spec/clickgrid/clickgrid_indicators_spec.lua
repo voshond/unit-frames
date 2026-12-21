@@ -1,5 +1,13 @@
 local Helpers = require("helpers")
+
+-- These specs read live aura containers the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
 local Mock = Helpers.Mock
+
+-- A raw colour on a FramesUI glow: the glow's opacity is its vertex alpha
+-- (FramesUI 53), whatever alpha the colour had.
+local function GlowRGBA(opacity, r, g, b) return { r, g, b, opacity } end
 
 describe("ClickGrid status indicators", function()
 	local UF, CG
@@ -256,15 +264,15 @@ describe("ClickGrid status indicators", function()
 		assert.has_no_error(function() threat.Override(member) end)
 		UnitThreatSituation = previous
 		assert.is_true(threat:IsShown())
-		for _, channel in ipairs(box.glows["corner.tl"].__state.vertexColor) do assert.is_true(Mock.IsSecret(channel)) end
+		for i = 1, 3 do assert.is_true(Mock.IsSecret(box.glows["corner.tl"].__state.vertexColor[i])) end
 		-- The unit frames' threat glow shares this curve (threat_spec).
 		UnitThreatSituation = function() return 1 end
 		threat.Override(member)
 		UnitThreatSituation = previous
-		assert.same({ UF.Colors.ThreatCurve():Evaluate(1):GetRGBA() }, box.glows["corner.tl"].__state.vertexColor)
+		assert.same(GlowRGBA(0.6, UF.Colors.ThreatCurve():Evaluate(1):GetRGBA()), box.glows["corner.tl"].__state.vertexColor)
 
 		status:ShowSample(1)
-		for _, piece in pairs(box.glows) do assert.same({ 1, 0, 0, 1 }, piece.__state.vertexColor) end
+		for _, piece in pairs(box.glows) do assert.same(GlowRGBA(0.6, 1, 0, 0), piece.__state.vertexColor) end
 		assert.is_true(threat:IsShown())
 		status:ShowSample(2)
 		assert.is_false(threat:IsShown())
@@ -299,7 +307,7 @@ describe("ClickGrid status indicators", function()
 
 		CG.Config:Set("indicators.threatStyle", "glow")
 		local box = threat.Glow.box
-		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, box.glows["corner.tl"].__state.vertexColor,
+		assert.same(GlowRGBA(1, UF.Colors.ThreatCurve():Evaluate(2):GetRGBA()), box.glows["corner.tl"].__state.vertexColor,
 			"the glow takes the last colour when it shows")
 		writes.highlight, writes.glow = 0, 0
 		threat.Override(member)
@@ -432,14 +440,15 @@ describe("ClickGrid status indicators", function()
 		threat.Override(member)
 		UnitThreatSituation = previous
 		assert.equals(box, threat.Glow.box)
-		local expected = { UF.Colors.ThreatCurve():Evaluate(1):GetRGBA() }
+		local expected = GlowRGBA(1, UF.Colors.ThreatCurve():Evaluate(1):GetRGBA())
 		for _, piece in pairs(box.glows) do assert.same(expected, piece.__state.vertexColor) end
 		-- A restyle keeps the colour and the box.
 		CG.Config:Set("indicators.threatGlow.opacity", 0.5)
 		assert.equals(box, threat.Glow.box)
+		expected[4] = 0.5
 		for _, piece in pairs(box.glows) do
 			assert.same(expected, piece.__state.vertexColor)
-			assert.equals(0.5, piece:GetAlpha())
+			assert.equals(0.5, piece.__state.vertexColor[4] * piece:GetAlpha())
 		end
 
 		-- The dispel glow: compact glow pieces under the cell, tinted by the engine.

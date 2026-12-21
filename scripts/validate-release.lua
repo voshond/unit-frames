@@ -27,8 +27,16 @@ local function Check(path)
 	end
 end
 
+local function Exists(path)
+	local file = io.open(root .. "/" .. path, "rb")
+	if file then file:close() end
+	return file ~= nil
+end
+
 for _, addon in ipairs(addons) do
 	assert(Read(addon .. "/LICENSE") == Read("LICENSE"), "outdated license in " .. addon)
+	-- FramesUI is its own addon: no bundled addon carries a copy.
+	assert(not Exists(addon .. "/Libs/FramesUI/Core/Init.lua"), "bundled FramesUI copy in " .. addon)
 	Read(addon .. "/NOTICE.txt")
 	local toc = Read(addon .. "/" .. addon .. ".toc")
 	assert(toc:match("## Interface:%s*(%d+)") == "16001", "unexpected client interface in " .. addon)
@@ -37,6 +45,10 @@ for _, addon in ipairs(addons) do
 	local builtCommit = toc:match("## X%-Build%-Commit:%s*([^\r\n]+)")
 	assert(builtCommit and builtCommit:match("^[0-9a-f]+$") and #builtCommit == 40, "invalid build commit in " .. addon)
 	if commit then assert(builtCommit == commit, "wrong build commit in " .. addon) end
+	if addon == "UnitFrames" then
+		local depends = toc:match("## Dependencies:%s*([^\r\n]+)") or ""
+		assert(depends:find("FramesUI", 1, true), "UnitFrames does not depend on the FramesUI addon")
+	end
 	for line in toc:gmatch("[^\r\n]+") do
 		line = line:match("^%s*(.-)%s*$")
 		if line ~= "" and not line:match("^#") then Check(addon .. "/" .. line:gsub("\\", "/")) end
