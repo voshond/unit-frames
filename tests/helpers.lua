@@ -54,15 +54,19 @@ function Helpers.WidgetsLoaded()
 end
 
 -- C_AddOns.LoadAddOn as the client has it for FramesUI's load-on-demand
--- widgets: the first call loads their files, later calls return true at once.
--- Other names go to load(name), a spec's stub (by default they load).
+-- widgets: the first call loads their files and fires ADDON_LOADED before it
+-- returns, later calls return true at once. Other names go to load(name), a
+-- spec's stub (by default they load).
 function Helpers.StubLoadAddOn(load)
 	C_AddOns.LoadAddOn = function(name)
 		if name ~= "FramesUI_Widgets" then
 			if load then return load(name) end
 			return true
 		end
-		if not Mock.loadedAddons[name] then Loader.LoadToc(Helpers.WIDGETS_TOC, name) end
+		if not Mock.loadedAddons[name] then
+			Loader.LoadToc(Helpers.WIDGETS_TOC, name)
+			Mock.FireEvent("ADDON_LOADED", name)
+		end
 		return true
 	end
 end
