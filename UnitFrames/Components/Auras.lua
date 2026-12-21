@@ -270,16 +270,28 @@ local function Watch(auras, unit)
 end
 
 -- Makes the groups this part needs now: all of them (lazy = false), or
--- those whose unit has a matching aura. True when any was added now.
+-- those whose unit has a matching aura. Containers (without buttons) are
+-- made once the part has a unit, outside combat only; a unit first given in
+-- combat waits for its end. True when anything was made now.
 function Auras:Prepare()
 	if not self.lazy then return self:CreateContainers() end
 	local created, waiting = false, false
 	for _, entry in ipairs(self:MissingGroups()) do
-		local kind = entry[2]
-		if HasAura(self.unit, Auras.GroupFilter(kind, self.resolved[kind].filter)) then
-			created = self:AddGroup(entry[1], kind) or created
-		else
-			waiting = true
+		local host, kind = entry[1], entry[2]
+		if not self.containers[host] then
+			if InCombatLockdown() then
+				ns.AfterCombat:Queue("create", self, Auras.Grow)
+			else
+				self:Container(host)
+				created = true
+			end
+		end
+		if self.containers[host] then
+			if HasAura(self.unit, Auras.GroupFilter(kind, self.resolved[kind].filter)) then
+				created = self:AddGroup(host, kind) or created
+			else
+				waiting = true
+			end
 		end
 	end
 	Watch(self, waiting and self.unit or nil)
@@ -676,7 +688,10 @@ function Auras:SetEnabled(enabled)
 	-- Enabled without enabled settings (an owner's override): configure the
 	-- groups created now as an apply would have.
 	if self.enabled and self:Prepare() then self:OnApply(self.resolved) end
-	if not self.enabled then Watch(self, nil) end
+	if not self.enabled then
+		Watch(self, nil)
+		ns.AfterCombat:Cancel(self, "create")
+	end
 	self.frame:SetShown(self.enabled)
 	for _, kind in ipairs(KINDS) do
 		local enabledGroup = self.enabled and self.resolved[kind].enabled

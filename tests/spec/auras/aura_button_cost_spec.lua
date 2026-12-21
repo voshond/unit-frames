@@ -5,12 +5,18 @@ describe("Aura button cost #perf", function()
 	local ns, auras
 
 	local function Button(kind, index)
-		return auras:GetContainer(kind):GetAuraGroupFrame(kind, index or 1)
+		return auras:GetContainer(auras:GroupHost(kind)):GetAuraGroupFrame(kind, index or 1)
 	end
 
+	-- Groups wait for the unit's first aura (UNIT-84): give the player one
+	-- of each kind.
 	before_each(function()
 		ns = Helpers.LoadAddon(true, true)
+		Helpers.LoadAuraButtons()
 		auras = ns.Units.frames.player.uf:GetPart("auras")
+		Helpers.Mock.State.AddAura("player", { name = "Renew", spellId = 139, sourceUnit = "player" })
+		Helpers.Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true, dispelName = "Curse" })
+		auras:SetUnit("player")
 	end)
 
 	-- Frames AuraIcon makes for one live button and its first style.
@@ -21,7 +27,7 @@ describe("Aura button cost #perf", function()
 			return create(...)
 		end
 		local ok, err = pcall(function()
-			local button = CreateFrame("Button", nil, UIParent, "CustomAuraButtonTemplate")
+			local button = Button(harmful and "debuffs" or "buffs", 2)
 			count = 0
 			ns.AuraIcon.Create(button, harmful and "debuffs" or "buffs", false, { harmful = harmful, metricsRegion = auras.frame })
 			local cfg = ns.Schema.Resolve(ns.AuraIcon.schema, { border = { border = border } }, ns.Config:GetTheme())
@@ -87,6 +93,7 @@ describe("Aura button cost #perf", function()
 
 		before_each(function()
 			ns = Helpers.LoadAddon(true, true)
+			Helpers.LoadAuraButtons()
 			auras = ns.Units.frames.player.uf:GetPart("auras")
 			added = {}
 			local add = ns.Components.Auras.AddGroup
@@ -95,6 +102,7 @@ describe("Aura button cost #perf", function()
 				if now then added[#added + 1] = containerKind .. ":" .. kind end
 				return now
 			end
+			auras:SetUnit("player")
 		end)
 
 		local function Registered(button)
@@ -103,10 +111,9 @@ describe("Aura button cost #perf", function()
 			return count
 		end
 
-		it("makes no button for a unit without auras", function()
-			assert.is_nil(auras:GetContainer("buffs"))
-			assert.is_nil(auras:GetContainer("debuffs"))
-			auras:SetUnit("player")
+		it("makes empty containers and no button for a unit without auras", function()
+			assert.is_not_nil(auras:GetContainer("buffs"))
+			assert.same({}, auras:ContainerGroups("buffs"))
 			ns.Config:SetUnitValue("player", "auras.durationSize", 14)
 			assert.same({}, added)
 			assert.equals("player", auras.watchedUnit)
@@ -116,9 +123,8 @@ describe("Aura button cost #perf", function()
 			it("adds only the needed group on the first aura, styled and tinted (" .. border .. ")", function()
 				ns.Config:SetUnitValue("player", "auras", { dispelBorder = true, border = { enabled = true, border = border } })
 				Mock.State.AddAura("player", { name = "Shadow Word: Pain", spellId = 589, isHarmful = true, dispelName = "Magic" })
-				assert.same({ "debuffs:debuffs" }, added)
-				assert.is_nil(auras:GetContainer("buffs"))
-				local container = auras:GetContainer("debuffs")
+				assert.same({ "buffs:debuffs" }, added, "debuffs share the buffs' side")
+				local container = auras:GetContainer("buffs")
 				assert.is_true(container:IsEnabled())
 				local button = container:GetAuraGroupFrame("debuffs", 1)
 				assert.equals(auras.styleToken, button.ufStyleToken)
@@ -126,7 +132,7 @@ describe("Aura button cost #perf", function()
 				assert.is_true(Registered(button) > 0)
 				assert.equals("player", auras.watchedUnit, "still waiting for a buff")
 				Mock.State.AddAura("player", { name = "Renew", spellId = 139, sourceUnit = "player" })
-				assert.same({ "debuffs:debuffs", "buffs:buffs" }, added)
+				assert.same({ "buffs:debuffs", "buffs:buffs" }, added)
 				assert.is_nil(auras.watchedUnit)
 			end)
 		end
@@ -134,11 +140,18 @@ describe("Aura button cost #perf", function()
 		it("styles and tints a debuff that first appears in combat", function()
 			Mock.State.SetCombat(true)
 			Mock.State.AddAura("player", { name = "Curse of Agony", spellId = 980, isHarmful = true, dispelName = "Curse" })
-			local button = auras:GetContainer("debuffs"):GetAuraGroupFrame("debuffs", 1)
+			local button = auras:GetContainer("buffs"):GetAuraGroupFrame("debuffs", 1)
 			assert.equals(auras.styleToken, button.ufStyleToken)
 			assert.is_true(Registered(button) > 0)
-			assert.is_false(ns.AfterCombat:IsQueued(auras, "restyle"))
+			-- Styled as made: the restyle queued by the combat apply has nothing to do.
+			local restyled = 0
+			local style = auras.StyleButton
+			auras.StyleButton = function(...)
+				restyled = restyled + 1
+				return style(...)
+			end
 			Mock.State.SetCombat(false)
+			assert.equals(0, restyled)
 		end)
 
 		it("treats a secret answer as an aura", function()
@@ -146,7 +159,7 @@ describe("Aura button cost #perf", function()
 			C_UnitAuras.GetAuraDataByIndex = function() return Mock.Secret({}) end
 			auras:SetUnit("player")
 			C_UnitAuras.GetAuraDataByIndex = probe
-			assert.same({ "buffs:buffs", "debuffs:debuffs" }, added)
+			assert.same({ "buffs:buffs", "buffs:debuffs" }, added)
 		end)
 
 		it("probes with the group's filter and skips disabled groups", function()
@@ -160,11 +173,25 @@ describe("Aura button cost #perf", function()
 			assert.is_nil(auras.watchedUnit)
 		end)
 
-		it("adds the combined group to the buffs container", function()
-			ns.Config:SetUnitValue("player", "auras.debuffs.position", "top")
+		it("adds a group to its own container when the sides differ", function()
+			ns.Config:SetUnitValue("player", "auras.debuffs.position", "left")
 			Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true })
-			assert.same({ "buffs:debuffs" }, added)
-			assert.is_nil(auras:GetContainer("debuffs"))
+			assert.same({ "debuffs:debuffs" }, added)
+			assert.same({}, auras:ContainerGroups("buffs"))
+		end)
+
+		it("makes the containers of a unit first given in combat once combat ends", function()
+			local target = ns.Units.frames.target.uf:GetPart("auras")
+			ns.Config:SetUnitValue("target", "auras.enabled", true)
+			Mock.State.SetCombat(true)
+			target:SetUnit("player")
+			local host = target:GroupHost("debuffs")
+			assert.is_nil(target:GetContainer(host))
+			assert.is_true(ns.AfterCombat:IsQueued(target, "create"))
+			Mock.State.AddAura("player", { name = "Hex", spellId = 1, isHarmful = true })
+			assert.is_nil(target:GetContainer(host))
+			Mock.State.SetCombat(false)
+			assert.is_true(target:GetContainer(host):GetAuraGroupFrame("debuffs", 1):HasAuraInstance())
 		end)
 
 		it("stops waiting when released", function()

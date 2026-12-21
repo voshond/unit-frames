@@ -54,6 +54,21 @@ function Helpers.LoadAddon(initialize, login, saved, logs)
 	return ns
 end
 
+-- Blizzard's aura button code (library README, Aura buttons): native
+-- containers then give their buttons the unit's auras from Mock.State.
+-- Call it after a load, before any aura group exists.
+function Helpers.LoadAuraButtons()
+	local Blizzard = require("wowmock.blizzard")
+	Blizzard.Load("Blizzard_PrivateAurasUI", { files = { "Shared/PrivateAurasTooltip.lua" } })
+	Blizzard.Load("Blizzard_SharedXMLGame", { files = { "Tooltip/TooltipDataHandler.lua" } })
+	Blizzard.Load("Blizzard_GameTooltip", { files = { "GameTooltip.lua" } })
+	Blizzard.Load("Blizzard_AuraContainer", { files = {
+		"Blizzard_AuraContainerShared.lua", "Blizzard_AuraContainerUtil.lua",
+		"Blizzard_AuraButton.lua", "Blizzard_AuraButton.xml", "Blizzard_AuraButtonTooltip.xml",
+		"Blizzard_CustomAuraButton.lua", "Blizzard_CustomAuraButton.xml",
+	} })
+end
+
 -- Core + Workbench, with the extra UI mocks and the player frame spawned.
 -- Returns core ns and the Workbench.
 function Helpers.LoadWorkbench(build)

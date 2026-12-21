@@ -6,6 +6,7 @@ requests coalesce. Kinds run in a fixed order when combat ends, each in the
 order it was first requested:
   apply     re-apply a component's configuration
   layout    resize protected unit buttons
+  create    make native aura containers, which wait for combat to end
   restyle   restyle native aura buttons (may need the new layout)
   position  move protected frames to their saved positions
 
@@ -17,7 +18,7 @@ Work queued while running waits for the next combat end.
 local AfterCombat = {}
 ns.AfterCombat = AfterCombat
 
-AfterCombat.ORDER = { "apply", "layout", "restyle", "position" }
+AfterCombat.ORDER = { "apply", "layout", "create", "restyle", "position" }
 
 local function NewQueue()
 	return { order = {}, work = {} }
