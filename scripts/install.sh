@@ -91,12 +91,20 @@ framesui_minor() {
 	echo "${minor:-0}"
 }
 
+# The same for the fetched copy in this repo, read here even with --host.
+pinned_framesui_minor() {
+	local minor
+	minor="$(bash -c "$MINOR_SCRIPT" minor "$REPO_DIR/.framesui/FramesUI")"
+	[[ -n "$minor" ]] || die "no FramesUI MINOR in $REPO_DIR/.framesui/FramesUI/Core/Init.lua; run scripts/fetch-framesui.sh"
+	echo "$minor"
+}
+
 # Puts the pinned FramesUI and FramesUI_Widgets beside the addons, unless the
 # client has the same or a newer FramesUI.
 install_framesui() {
 	(cd "$REPO_DIR" && bash scripts/fetch-framesui.sh)
 	local ours theirs folder
-	ours="$(framesui_minor "$REPO_DIR/.framesui/FramesUI")"
+	ours="$(pinned_framesui_minor)"
 	theirs="$(framesui_minor "$ADDONS_DIR/FramesUI")"
 	if ((theirs >= ours)); then
 		echo "kept     FramesUI MINOR $theirs in $(where "$ADDONS_DIR") (pin is $ours)"
