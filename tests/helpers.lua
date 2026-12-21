@@ -173,6 +173,13 @@ function Helpers.LoadClickGrid(workbench, saved)
 	return ns, cg, ns.Workbench
 end
 
+-- Puts the player in a raid: subgroups[i] is member i's subgroup. ClickGrid
+-- builds its raid headers on the roster update this fires.
+function Helpers.JoinRaid(subgroups)
+	Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, #subgroups, subgroups
+	Mock.FireEvent("GROUP_ROSTER_UPDATE")
+end
+
 local proof
 function Helpers.Snapshot(name, region, options)
 	if os.getenv("UF_PROOF") ~= "1" then return nil end
