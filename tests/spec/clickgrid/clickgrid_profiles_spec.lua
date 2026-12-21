@@ -26,6 +26,7 @@ describe("ClickGrid profile strings #profiles", function()
 	end)
 
 	it("prepares new raid and tank headers when switching profiles with the panel hidden", function()
+		Helpers.JoinRaid({ 1 })
 		local original = UF.Profiles:GetCurrent()
 		assert.is_true(UF.Profiles:Create("Flat with tanks"))
 		Helpers.Mock.inCombat = true

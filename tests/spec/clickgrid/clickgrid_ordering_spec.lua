@@ -6,6 +6,7 @@ describe("ClickGrid role ordering", function()
 	before_each(function() UF, CG = Helpers.LoadClickGrid() end)
 
 	it("supports all permutations through native assigned-role ordering without losing filters", function()
+		Helpers.JoinRaid({ 1 })
 		local option = UF.Schema.Find(CG.Config.schema, "panel.roleOrder")
 		assert.equals(7, #option.values)
 		for index = 2, #option.values do

@@ -64,125 +64,6 @@ function Schema.Defaults(schema, overrides)
 end
 
 --[[
-Resolves the effective value of every option:
-  1. the value in `config`
-  2. the group's `defaults` override
-  3. the theme value at `inherit`
-  4. the descriptor `default`
-Returns a fresh table callers may keep, except inside a sharing scope
-(Schema.Shared below), where results are shared and read-only.
-
-Group default overrides are kept as layers (lowest priority first) rather
-than merged copies. Each group's effective overrides are its `defaults`
-merged with (Util.Merge) the outer group's effective overrides at its key, so
-a key's value folds the layers from the highest down: the highest value
-wins, except that tables merge with the tables beneath them. Values are only
-computed where config leaves an option unset. Layers are shared schema and
-caller tables and are never modified.
-]]
-local NO_LAYERS, NO_DEFAULTS = {}, {}
-
-local function LayeredValue(layers, key)
-	local value
-	for i = #layers, 1, -1 do
-		local layerValue = layers[i][key]
-		if layerValue ~= nil then
-			if value == nil then
-				value = layerValue
-			elseif type(value) ~= "table" then
-				break
-			elseif type(layerValue) == "table" then
-				value = Util.Merge(Util.Copy(layerValue), value)
-			end
-		end
-	end
-	return value
-end
-
--- Lists holding only a group's own defaults, shared per descriptor: most
--- groups have no outer override, and layer lists are never modified.
-local defaultLayers = setmetatable({}, { __mode = "k" })
-
-local function DefaultLayers(opt)
-	local layers = defaultLayers[opt]
-	if not layers then
-		layers = { opt.defaults or NO_DEFAULTS }
-		defaultLayers[opt] = layers
-	end
-	return layers
-end
-
--- The layers for group `opt`: its own defaults beneath the tables the outer
--- layers hold at its key. A non-table above every table leaves only the
--- defaults (as the merged form treated a missing or false group override).
-local function GroupLayers(opt, layers)
-	local key, first = opt.key, nil
-	for i = #layers, 1, -1 do
-		local layerValue = layers[i][key]
-		if type(layerValue) == "table" then
-			first = i
-			break
-		elseif layerValue ~= nil then
-			break
-		end
-	end
-	if not first then
-		return DefaultLayers(opt)
-	end
-	local out = { opt.defaults or NO_DEFAULTS }
-	for i = 1, first do
-		local layerValue = layers[i][key]
-		if type(layerValue) == "table" then
-			out[#out + 1] = layerValue
-		end
-	end
-	return out
-end
-
-local function ResolveValue(opt, value, theme, layers)
-	if value ~= nil then return value, "Custom value" end
-	value = LayeredValue(layers, opt.key)
-	if value ~= nil then return value, "Frame default" end
-	if opt.inherit and theme then
-		value = Util.GetPath(theme, opt.inherit)
-		if value ~= nil then return value, "Shared appearance" end
-	end
-	return opt.default, "Built-in default"
-end
-
-function Schema.Source(schema, config, theme, path, reset)
-	local layers = NO_LAYERS
-	for key in path:gmatch("[^%.]+") do
-		local opt = Schema.Find(schema, key)
-		if not opt then return end
-		local value = config and config[key]
-		if opt.type ~= "group" then
-			if reset then value = nil end
-			local resolved, source = ResolveValue(opt, value, theme, layers)
-			return source, Util.Copy(resolved), opt.inherit
-		end
-		layers, schema = GroupLayers(opt, layers), opt.schema
-		config = type(value) == "table" and value or nil
-	end
-end
-
-local function Resolve(schema, config, theme, layers)
-	ns.Perf:Count("resolveOptions", #schema)
-	-- Presized: growing a table key by key reallocates it several times.
-	local out = table.create(0, #schema)
-	for _, opt in ipairs(schema) do
-		local value = config and config[opt.key]
-		if opt.type == "group" then
-			out[opt.key] = Resolve(opt.schema, type(value) == "table" and value or nil, theme, GroupLayers(opt, layers))
-		else
-			value = ResolveValue(opt, value, theme, layers)
-			out[opt.key] = Util.Copy(value)
-		end
-	end
-	return out
-end
-
---[[
 Sharing scope. Inside Schema.Shared(fn, ...), Schema.Memo hands out one
 result per build function and keys, so a refresh applying the same style
 to many frames resolves it once. Shared results must be treated as
@@ -231,6 +112,141 @@ function Schema.Memo(build, a, b, c, ...)
 		byC[key] = value
 	end
 	return value
+end
+
+--[[
+Resolves the effective value of every option:
+  1. the value in `config`
+  2. the group's `defaults` override
+  3. the theme value at `inherit`
+  4. the descriptor `default`
+Returns a fresh table callers may keep, except inside a sharing scope
+(Schema.Shared below), where results are shared and read-only.
+
+Group default overrides are kept as layers (lowest priority first) rather
+than merged copies. Each group's effective overrides are its `defaults`
+merged with (Util.Merge) the outer group's effective overrides at its key, so
+a key's value folds the layers from the highest down: the highest value
+wins, except that tables merge with the tables beneath them. Values are only
+computed where config leaves an option unset. Layers are shared schema and
+caller tables and are never modified.
+]]
+local NO_LAYERS, NO_DEFAULTS = {}, {}
+
+local function LayeredValue(layers, key)
+	local value
+	for i = #layers, 1, -1 do
+		local layerValue = layers[i][key]
+		if layerValue ~= nil then
+			if value == nil then
+				value = layerValue
+			elseif type(value) ~= "table" then
+				break
+			elseif type(layerValue) == "table" then
+				value = Util.Merge(Util.Copy(layerValue), value)
+			end
+		end
+	end
+	return value
+end
+
+-- Lists holding only a group's own defaults, shared per defaults table: most
+-- groups have no outer override, and layer lists are never modified.
+local defaultLayers = setmetatable({}, { __mode = "k" })
+
+local function DefaultLayers(opt)
+	local defaults = opt.defaults or NO_DEFAULTS
+	local layers = defaultLayers[defaults]
+	if not layers then
+		layers = { defaults }
+		defaultLayers[defaults] = layers
+	end
+	return layers
+end
+
+-- The layers for group `opt`: its own defaults beneath the tables the outer
+-- layers hold at its key. A non-table above every table leaves only the
+-- defaults (as the merged form treated a missing or false group override).
+-- True second: the shared list of its defaults alone.
+local function GroupLayers(opt, layers)
+	local key, first = opt.key, nil
+	for i = #layers, 1, -1 do
+		local layerValue = layers[i][key]
+		if type(layerValue) == "table" then
+			first = i
+			break
+		elseif layerValue ~= nil then
+			break
+		end
+	end
+	if not first then
+		return DefaultLayers(opt), true
+	end
+	local out = { opt.defaults or NO_DEFAULTS }
+	for i = 1, first do
+		local layerValue = layers[i][key]
+		if type(layerValue) == "table" then
+			out[#out + 1] = layerValue
+		end
+	end
+	return out
+end
+
+local function ResolveValue(opt, value, theme, layers)
+	if value ~= nil then return value, "Custom value" end
+	value = LayeredValue(layers, opt.key)
+	if value ~= nil then return value, "Frame default" end
+	if opt.inherit and theme then
+		value = Util.GetPath(theme, opt.inherit)
+		if value ~= nil then return value, "Shared appearance" end
+	end
+	return opt.default, "Built-in default"
+end
+
+function Schema.Source(schema, config, theme, path, reset)
+	local layers = NO_LAYERS
+	for key in path:gmatch("[^%.]+") do
+		local opt = Schema.Find(schema, key)
+		if not opt then return end
+		local value = config and config[key]
+		if opt.type ~= "group" then
+			if reset then value = nil end
+			local resolved, source = ResolveValue(opt, value, theme, layers)
+			return source, Util.Copy(resolved), opt.inherit
+		end
+		layers, schema = GroupLayers(opt, layers), opt.schema
+		config = type(value) == "table" and value or nil
+	end
+end
+
+local ResolveUnset
+
+local function Resolve(schema, config, theme, layers)
+	ns.Perf:Count("resolveOptions", #schema)
+	-- Presized: growing a table key by key reallocates it several times.
+	local out = table.create(0, #schema)
+	for _, opt in ipairs(schema) do
+		local value = config and config[opt.key]
+		if opt.type == "group" then
+			local groupConfig = type(value) == "table" and value or nil
+			local groupLayers, own = GroupLayers(opt, layers)
+			if scope and own and not groupConfig then
+				-- A group without config resolves alike for every descriptor
+				-- sharing its schema and defaults (text slots of many rows).
+				out[opt.key] = Schema.Memo(ResolveUnset, opt.schema, groupLayers, theme)
+			else
+				out[opt.key] = Resolve(opt.schema, groupConfig, theme, groupLayers)
+			end
+		else
+			value = ResolveValue(opt, value, theme, layers)
+			out[opt.key] = Util.Copy(value)
+		end
+	end
+	return out
+end
+
+function ResolveUnset(schema, layers, theme)
+	return Resolve(schema, nil, theme, layers)
 end
 
 local function ResolvePlain(schema, config, theme)
@@ -286,17 +302,27 @@ local function Compatible(a, b)
 	return matches
 end
 
+-- Whether `defaults` holds a table for an option that is not a group (a
+-- colour). ChildConfig merges such a table with the user's, where
+-- resolution lets the user's win. Tables for nested groups merge the same
+-- way in both.
+local function LeafTableDefault(schema, defaults)
+	for key, value in pairs(defaults) do
+		if type(value) == "table" then
+			local opt = Schema.Find(schema, key)
+			if not (opt and opt.type == "group") or LeafTableDefault(opt.schema, value) then return true end
+		end
+	end
+	return false
+end
+
 local function ReusableGroup(schema, key)
 	local groups = reusableGroups[schema]
 	if not groups then groups = {}; reusableGroups[schema] = groups end
 	if groups[key] ~= nil then return groups[key] end
 	local group = Schema.Find(schema, key)
 	if not group or group.type ~= "group" then group = false end
-	if group then
-		for _, value in pairs(group.defaults or NO_DEFAULTS) do
-			if type(value) == "table" then group = false; break end
-		end
-	end
+	if group and LeafTableDefault(group.schema, group.defaults or NO_DEFAULTS) then group = false end
 	groups[key] = group
 	return group
 end

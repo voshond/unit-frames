@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: UnitFrames |cff4fa3ffPerf|r
+## Notes: Development only: keeps /uf perf and /uf check reports in their own SavedVariables file. Releases leave it out.
+## Author: Martin Konstantin Herrmann
+## Version: dev
+## X-Build-Channel: development
+## X-Build-Commit: unknown
+## Dependencies: UnitFrames
+## LoadOnDemand: 1
+## SavedVariables: UnitFramesPerfDB

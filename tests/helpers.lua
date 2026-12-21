@@ -38,11 +38,13 @@ end
 -- Fresh mock client + freshly loaded UnitFrames (with the stub oUF as ns.oUF).
 -- initialize = true also runs the ADDON_LOADED setup (AceDB, media);
 -- login = true also runs the oUF factories (spawns the unit frames).
--- saved/logs: the UnitFramesDB/UnitFramesLogs saved variables found at load.
-function Helpers.LoadAddon(initialize, login, saved, logs)
+-- saved/logs/perf: the UnitFramesDB/UnitFramesLogs/UnitFramesPerfDB saved
+-- variables found at load.
+function Helpers.LoadAddon(initialize, login, saved, logs, perf)
 	Mock.Install()
 	_G.UnitFramesLogs = logs
 	_G.UnitFramesDB = saved
+	_G.UnitFramesPerfDB = perf
 	local ns = { oUF = NewStubOUF(Mock) }
 	Helpers.LoadToc("UnitFrames/UnitFrames.toc", "UnitFrames", ns)
 	if initialize or login then
@@ -171,6 +173,13 @@ function Helpers.LoadClickGrid(workbench, saved)
 		Mock.FireEvent("ADDON_LOADED", "UnitFrames_Workbench")
 	end
 	return ns, cg, ns.Workbench
+end
+
+-- Puts the player in a raid: subgroups[i] is member i's subgroup. ClickGrid
+-- builds its raid headers on the roster update this fires.
+function Helpers.JoinRaid(subgroups)
+	Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, #subgroups, subgroups
+	Mock.FireEvent("GROUP_ROSTER_UPDATE")
 end
 
 local proof

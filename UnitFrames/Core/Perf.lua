@@ -8,6 +8,38 @@ local ADDONS = { "UnitFrames", "UnitFrames_ClickGrid", "UnitFrames_Workbench", "
 local THRESHOLDS = { "CountTimeOver1Ms", "CountTimeOver5Ms", "CountTimeOver10Ms", "CountTimeOver50Ms",
 	"CountTimeOver100Ms", "CountTimeOver500Ms", "CountTimeOver1000Ms" }
 
+-- Saved reports live in UnitFramesPerfDB, the SavedVariables of the
+-- load-on-demand UnitFrames_Perf addon, which releases leave out: players'
+-- loads never parse them. Without it, reports last until /reload.
+local SAVED_ADDON = "UnitFrames_Perf"
+local SAVED_KEYS = { "perfMeasurements", "perfSuiteReport", "perfSuiteBaselineReport", "perfText", "inGameCheck" }
+
+function Perf:Saved()
+	if self.saved then return self.saved end
+	local loaded, reason = C_AddOns.IsAddOnLoaded(SAVED_ADDON)
+	if not loaded then loaded, reason = C_AddOns.LoadAddOn(SAVED_ADDON) end
+	if loaded then
+		UnitFramesPerfDB = UnitFramesPerfDB or {}
+		self.saved = UnitFramesPerfDB
+	else
+		self.saved = {}
+		ns:Print(("%s is not available (%s); perf reports last until /reload"):format(SAVED_ADDON, tostring(reason)))
+	end
+	return self.saved
+end
+
+-- Older builds kept the reports in UnitFramesDB.global; they move once.
+function Perf:MoveLegacy()
+	local global = ns.Config.db.global
+	for _, key in ipairs(SAVED_KEYS) do
+		if global[key] ~= nil then
+			local saved = self:Saved()
+			if saved[key] == nil then saved[key] = global[key] end
+			global[key] = nil
+		end
+	end
+end
+
 function Perf:Count(key, amount)
 	if self.counters then self.counters[key] = (self.counters[key] or 0) + (amount or 1) end
 end
@@ -279,12 +311,12 @@ function Perf:ReportMeasurement(title, result, counters)
 	self:ReportCacheReuse(counters)
 	local phases = self.Phases(result)
 	self:ReportPhases(phases)
-	local global = ns.Config.db.global
-	global.perfMeasurements = global.perfMeasurements or {}
-	global.perfMeasurements[title] = { format = 2, timestamp = GetServerTime(), context = self:SuiteContext(),
+	local saved = self:Saved()
+	saved.perfMeasurements = saved.perfMeasurements or {}
+	saved.perfMeasurements[title] = { format = 2, timestamp = GetServerTime(), context = self:SuiteContext(),
 		ms = result.elapsedMilliseconds, allocatedBytes = result.allocatedBytes,
 		deallocatedBytes = result.deallocatedBytes, counters = counters, phases = phases }
-	ns:Print("structured measurement: UnitFramesDB.global.perfMeasurements[" .. string.format("%q", title) .. "]; /reload writes it to SavedVariables")
+	ns:Print("structured measurement: UnitFramesPerfDB.perfMeasurements[" .. string.format("%q", title) .. "]; /reload writes it to SavedVariables")
 end
 
 function Perf:Run(title, fn, ...)

@@ -166,11 +166,12 @@ profiler deactivation stop the suite; `/uf perf cancel` also stops it.
 
 `/uf perf suite report` shows the latest suite result, including its completion
 status, median/slowest timings, allocation summaries and total call counts.
-The bounded structured report in `UnitFramesDB.global.perfSuiteReport` also
+The bounded structured report in `UnitFramesPerfDB.perfSuiteReport` also
 contains individual samples, exclusive phase costs, deallocations, client and
 addon version/commit metadata, loaded addons, profile/settings, group size,
 Workbench state, and before/after profiler snapshots. `/reload` writes it to
-the normal `UnitFrames.lua` SavedVariables file; each suite attempt replaces
+the `UnitFrames_Perf.lua` SavedVariables file of the development-only
+`UnitFrames_Perf` addon; each suite attempt replaces
 the previous report, including cancelled or failed attempts. Development
 copies may have an unspecified commit in their TOC metadata.
 

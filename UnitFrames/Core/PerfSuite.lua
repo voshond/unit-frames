@@ -15,12 +15,12 @@ function Perf:FinishSuite(status, reason)
 	report.duration = GetTime() - suite.startedAt
 	for _, operation in ipairs(report.operations) do self:SummarizeSuiteOperation(operation) end
 	report.after = self:Snapshot()
-	local global = ns.Config.db.global
-	if not global.perfSuiteBaselineReport and global.perfSuiteReport and global.perfSuiteReport.status == "completed" then
-		global.perfSuiteBaselineReport = ns.Util.Copy(global.perfSuiteReport)
+	local saved = self:Saved()
+	if not saved.perfSuiteBaselineReport and saved.perfSuiteReport and saved.perfSuiteReport.status == "completed" then
+		saved.perfSuiteBaselineReport = ns.Util.Copy(saved.perfSuiteReport)
 	end
-	global.perfSuiteReport = report
-	if report.raid40 and status == "completed" then global.perfSuiteBaselineReport = ns.Util.Copy(report) end
+	saved.perfSuiteReport = report
+	if report.raid40 and status == "completed" then saved.perfSuiteBaselineReport = ns.Util.Copy(report) end
 	if status == "failed" then ns.Logs:Error("baseline suite", reason)
 	else ns.Logs:Info("baseline suite", status .. (reason and ": " .. reason or "")) end
 	self:ReportSuite(report)
@@ -143,16 +143,17 @@ end
 
 function Perf:SuiteCommand(command)
 	if command == "baseline" then self:StartSuite()
-	elseif command == "report" then self:ReportSuite(ns.Config.db.global.perfSuiteReport)
-	elseif command == "saved" then self:ReportSuite(ns.Config.db.global.perfSuiteBaselineReport, "saved comparison baseline")
+	elseif command == "report" then self:ReportSuite(self:Saved().perfSuiteReport)
+	elseif command == "saved" then self:ReportSuite(self:Saved().perfSuiteBaselineReport, "saved comparison baseline")
 	elseif command == "save" then
 		self:Divider("save comparison baseline")
-		local report = ns.Config.db.global.perfSuiteReport
+		local saved = self:Saved()
+		local report = saved.perfSuiteReport
 		if self.suite or not report or report.status ~= "completed" then
 			ns:Print("finish a baseline suite before saving a comparison baseline")
 			return
 		end
-		ns.Config.db.global.perfSuiteBaselineReport = ns.Util.Copy(report)
+		saved.perfSuiteBaselineReport = ns.Util.Copy(report)
 		ns:Print("comparison baseline saved; /uf perf suite saved shows it; /reload writes it to SavedVariables")
 	else
 		self:Divider("baseline suite help")

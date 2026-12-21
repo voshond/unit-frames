@@ -8,15 +8,32 @@ if not path or (not path:find("/", 1, true) and not path:match("%.lua$")) then
 	remembered:close()
 end
 
-local file = assert(io.open(path, "rb"))
-local source = file:read("*a")
-file:close()
-assert(source:byte(1) ~= 27, "Expected text SavedVariables")
-local saved = {}
-local chunk = assert(loadstring(source, "@" .. path))
-setfenv(chunk, saved)
-chunk()
-local global = assert(saved.UnitFramesDB and saved.UnitFramesDB.global, "No UnitFramesDB.global in " .. path)
+-- The globals a SavedVariables file sets, or nil when there is no file.
+local function Load(file)
+	local handle = io.open(file, "rb")
+	if not handle then return nil end
+	local source = handle:read("*a")
+	handle:close()
+	assert(source:byte(1) ~= 27, "Expected text SavedVariables")
+	local saved = {}
+	local chunk = assert(loadstring(source, "@" .. file))
+	setfenv(chunk, saved)
+	chunk()
+	return saved
+end
+
+-- Reports live in UnitFrames_Perf.lua (UnitFramesPerfDB); a UnitFrames.lua
+-- path also reads the UnitFrames_Perf.lua next to it. Older files kept them in
+-- UnitFramesDB.global.
+local saved = assert(Load(path), "No file " .. path)
+local global = saved.UnitFramesPerfDB
+local sibling = path:gsub("UnitFrames%.lua$", "UnitFrames_Perf.lua")
+if not global and sibling ~= path then
+	global = (Load(sibling) or {}).UnitFramesPerfDB
+	if global then path = sibling end
+end
+global = assert(global or (saved.UnitFramesDB and saved.UnitFramesDB.global),
+	"No UnitFramesPerfDB or UnitFramesDB.global in " .. path)
 
 local ns = { Print = function(_, ...)
 	local values = {}
