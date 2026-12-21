@@ -431,7 +431,10 @@ function CG:UpdateGroupTools(hidden)
 	local active = hidden and cfg.panel.groupTools
 	if active and not tools then
 		if not IsInGroup() then return WaitForGroup() end
-		Build()
+		-- Loading the widgets fires ADDON_LOADED, which comes back here and
+		-- builds; loading them inside Build would update half-built tools.
+		FUI:LoadWidgets()
+		if not tools then Build() end
 	end
 	if not tools then return end
 	for _, event in ipairs(EVENTS) do
