@@ -11,9 +11,12 @@ end
 function Timers:Refresh()
 	if not self.started then return end
 	local config = ns.Config:GetTimerConfig()
-	local enabled = ns.Config:TimerStore():Resolved().enabled
+	local enabled = ns.Config:TimerStore():Value("enabled")
 	if not self.component and not enabled then return end
-	if not self.component then
+	if self.component then
+		self.component:Apply(config)
+	else
+		-- New applies the config.
 		self.component = ns.Components.CastbarFrame:New(UIParent, config, { standalone = true })
 		self.component:SetThemeManaged(true)
 		self.feed = ns.TimerFeed:New(self.component)
@@ -25,7 +28,6 @@ function Timers:Refresh()
 		ns.EditMode:Register(self.component:GetFrame(), "timers", "UnitFrames: Standalone castbar",
 			{ point = "CENTER", x = 0, y = -220 }, "timers")
 	end
-	self.component:Apply(config)
 	self.events:UnregisterAllEvents()
 	self.events:SetScript("OnUpdate", nil)
 	ns.PlayerCastbar:SetOwner(self, enabled and self.feed:HasCastbar())

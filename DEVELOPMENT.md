@@ -615,6 +615,14 @@ using unchanged libraries. Mock counts do not measure WoW CPU, native memory,
 rendering or taint. The probe leaves Workbench unloaded during its runtime
 census, then explicitly creates a preview for the final workload.
 
+Saved perf reports (`/uf perf` and `/uf check`) live in `UnitFramesPerfDB`,
+the SavedVariables of `UnitFrames_Perf`. That addon is load-on-demand, holds
+no code and is not in releases, so a player's load never parses the reports.
+The first report of a session loads it. `scripts/install.sh` installs it with
+the other addons; the client sees a new addon folder only after a restart.
+Without it, the chat says so and reports last until `/reload`. A load moves
+reports that older builds kept in `UnitFramesDB.global` into it.
+
 `/uf perf` samples coarse Lua memory outside timed operations and reports
 recent profiler milliseconds per tick, session peaks and session threshold
 counts. `/uf perf watch 60` reports threshold deltas and addon-owned operation
@@ -630,7 +638,7 @@ spawning and Edit Mode registration have separate attribution.
 
 Successful active measurements retain their complete phases, counters, timing,
 allocations and environment/settings context under
-`UnitFramesDB.global.perfMeasurements["measure units"]` (or the corresponding
+`UnitFramesPerfDB.perfMeasurements["measure units"]` (or the corresponding
 operation title). Each title retains only its latest successful measurement.
 `/uf perf startup` arms measurements for unit and ClickGrid startup on the next
 reload; these use the `"startup units"` and `"startup clickgrid"` titles. New
@@ -658,7 +666,7 @@ targets and preview state stable for comparable results. Combat, roster or
 configuration changes cancel the run, as does profiler deactivation.
 
 `/uf perf suite report` prints the latest attempt. Its structured data persists
-under `UnitFramesDB.global.perfSuiteReport`, including completion status, raw
+under `UnitFramesPerfDB.perfSuiteReport`, including completion status, raw
 samples, timing/allocation summaries, exclusive phases, counters, environment
 and settings context, and endpoint snapshots. The context also records selected
 ClickGrid layout, target visibility, prepared/active frame counts and preview
@@ -668,7 +676,7 @@ record the installed revision before comparing them. Local copies currently
 retain the repository TOC metadata, so a `dev` version alone identifies no revision.
 
 Each attempt replaces the latest report. Before replacement, an existing completed
-report is automatically copied to `UnitFramesDB.global.perfSuiteBaselineReport`
+report is automatically copied to `UnitFramesPerfDB.perfSuiteBaselineReport`
 if no comparison baseline exists. `/uf perf suite save` explicitly replaces that
 comparison baseline with the latest completed report; `/uf perf suite saved`
 prints it. Partial/failed attempts cannot be explicitly saved as baselines.
@@ -691,19 +699,21 @@ when unprepared. Wait for the final combined-capture status, then `/reload`
 and tell the agent the reports are saved. Startup, creation probes and
 settings-edit probes remain explicitly separate operations.
 
-Every report is also kept as plain text: `UnitFramesDB.global.perfText[title]`
+Every report is also kept as plain text: `UnitFramesPerfDB.perfText[title]`
 holds the client build, addon version, time and one line per chat line, and a
 read-only box shows the reports of that frame. Its Copy button selects the
 text for Ctrl+C. After measuring, `/reload` or log out to flush
 SavedVariables, then read the saved diagnostics from the repository root:
 
 ```sh
-luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua'
+luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames_Perf.lua'
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' suite
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' saved
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' 'measure clickgrid'
 ```
 
+A `UnitFrames.lua` path reads the `UnitFrames_Perf.lua` next to it; files
+from older builds, with the reports in `UnitFramesDB.global`, still read.
 The default selection is `all`: the latest suite and all saved active/startup
 measurements. `saved` selects the pinned comparison baseline. The reader prints
 all measurement phases, reusing the addon's formatting, without writing to the
@@ -745,7 +755,8 @@ the client.
 #### In-game check (`/uf check`)
 
 `/uf check` walks the plan's client checks in one window and keeps its place
-across reloads (`UnitFramesDB.global.inGameCheck`). It arms the startup
+across reloads (`UnitFramesPerfDB.inGameCheck`; the `inGameCheckOpen` flag in
+`UnitFramesDB.global` tells a load to read it). It arms the startup
 measurement (the Reload click measures it), takes the `/uf perf` snapshot,
 and runs `/uf perf raid40` twice. The first run sets the theme's border style
 (`borderTexture`, which frames and aura icons inherit) to Blizzard Tooltip and
@@ -823,6 +834,47 @@ in sessions 356 to 370 (session 369 has only the lab's intended blocked
 | FUM-40, FUM-41 debuff tint and halo | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs typed debuffs |
 | FUM-42 panel resize in combat | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs a real group. Milestone criterion 4 now reads: the agent-run combat checks passed and these four are recorded as accepted untested |
 
+#### Threat, glow and scale handlers in combat (UNIT-86)
+
+`/uf perf combat` and `/uf perf watch` time the event handlers. Each
+`handler <key>` line gives the calls, the total and the longest run in
+milliseconds: `threat` (unit frames), `threatGrid` (ClickGrid cells) and
+`scale` (the one UI scale and screen size watcher, `ns.UI:OnPixelChange`).
+Counters: `threatGlowWrite` and `threatGlowSkip` per threat colour written or
+skipped, `glowColorWrite` per `Glow.SetColor`, `gridDispelRegister` per
+ClickGrid dispel piece registered. `decorationReflow <- File.lua:line < ...`
+names the two lines that asked for each reflow. These lines exist only in the
+two observation windows, because `debugstack` allocates.
+
+Changes:
+
+- A threat event with a plain status or percent equal to the last one writes
+  nothing. Secret values always write, because they cannot be compared.
+- A ClickGrid cell colours only the shown presentation (highlight or glow). A
+  style switch writes the last colour to the new presentation.
+- Border boxes and aura borders re-measure from one watcher, and only when
+  UIParent's pixel unit changed. FramesUI's own `RefreshAll` on these events
+  is in the pinned library and is not changed here.
+- The 75 `decorationReflow` calls in 10 s solo: from the code, the requester
+  is `PendingDamage:UpdateLethal`. Every health update and DoT draw on the
+  target asked for a reflow. Now only a change of the kill icon's gate asks
+  for one. Confirm it in game with the `decorationReflow <-` lines.
+
+Offline numbers (`luajit scripts/threat-probe.lua` under the mock, 45
+ClickGrid cells, 10 threat events with an unchanged status per cell; the mock
+counts `SetVertexColor`, `SetAlpha`, `Show`, `Hide` and `SetShown`):
+
+| Case | main (d69f2cb) | UNIT-86 |
+| --- | --- | --- |
+| ClickGrid cells, glow style | 3600 writes (8 per cell and event) | 0 |
+| ClickGrid cells, highlight style | 0 counted (the mock does not log the highlight write) | 0 |
+| Target frame, 10 events | 80 writes | 0 |
+| Scale event with the same pixel unit | 0 counted | 0, both re-measure loops skipped |
+
+In-game numbers: run `/uf perf combat` with the 40-member preview open or in a
+group, before and after this change, and add the `handler` lines and the
+`decorationReflow` total here.
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
@@ -869,6 +921,50 @@ luajit scripts/performance-probe.lua | diff perf/baseline/performance-probe.txt 
 luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
 luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
 ```
+
+### Load clock
+
+`/uf perf` cannot see file loading or the time between the first file and the
+first drawn frame. `scripts/load-clock.py` measures both on the installed
+copies, with no client restart:
+
+```sh
+# on the client machine
+scripts/load-clock.py '/path/to/Interface/AddOns' apply     # then /reload twice
+luajit scripts/read-load-clock.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua'
+scripts/load-clock.py '/path/to/Interface/AddOns' restore   # then /reload
+```
+
+It marks every Lua file of the UnitFrames addons and of every embedded
+FramesUI copy, the `ADDON_LOADED` timeline, both `Perf:Startup` calls and the
+first five frames. Each load is one run in `UnitFramesDB.global.loadClockRuns`.
+The reader prints the time per addon folder, the slowest files, the timeline
+and every loaded addon's profiler metrics and Lua memory.
+
+#### Startup measurement (2026-12-21)
+
+Build d69f2cb, FramesUI v1.48.0, client 1.60.1 71542, Thalaron Neverwinter,
+solo, 11 addons loaded. Five reloads, three with the Blizzard Tooltip border
+and two with FramesUI. Times are from the first mark to the first frame.
+
+| Part | Blizzard Tooltip | FramesUI |
+|---|---|---|
+| First mark to first frame | 6.1 to 6.4 s | 5.3 to 5.4 s |
+| ClickGrid startup (`CG:Start`) | 3.45 to 3.58 s | 2.69 to 2.75 s |
+| Unit frame startup (6 frames) | 251 to 273 ms | 214 to 242 ms |
+| UnitFrames files, libraries and `ADDON_LOADED` | 139 to 144 ms | same |
+| of that, the embedded FramesUI copy | 62 to 67 ms | same |
+| Every other FramesUI copy (4 addons) | 23 to 33 ms each | same |
+
+ClickGrid startup builds all nine headers (135 cells) while solo. The armed
+report (`/uf perf startup`, FramesUI border, 2721 ms) counts 2115 aura
+buttons created, 1800 styled and 3600 dispel registrations (7200 with the
+Blizzard Tooltip border); the aura phases take about 1580 ms of it and it
+allocates 255 MB. The UnitFrames copy of FramesUI (MINOR 48) lost to a newer
+copy on this client and still cost 62 to 67 ms: the client compiles all 48
+files of every copy. Ten seconds of solo combat cost 0.057 ms per profiler
+tick with no tick over 5 ms. There is no startup measurement from before the
+FramesUI migration to compare with.
 
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;

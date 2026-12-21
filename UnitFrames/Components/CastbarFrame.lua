@@ -51,11 +51,11 @@ function CastbarFrame:OnCreate(parent)
 	self.frame = CreateFrame("Frame", nil, parent)
 	self.castHost = CreateFrame("Frame", nil, self.frame)
 	self.castHost:SetAllPoints(self.frame)
-	self.castbar = self:Own(Castbar:New(self.castHost, self:ChildConfig("castbar"), { playerCast = true }))
+	self.castbar = self:NewChild("castbar", Castbar.New, Castbar, self.castHost, self:ChildConfig("castbar"), { playerCast = true })
 	self.castbar:Hide()
 	self.rows = {}
 	for _, row in ipairs(self.SWING_ROWS) do
-		self.rows[row.key] = self:Own(TextBar:New(self.frame, self:ChildConfig(row.key), SWING_SPEC))
+		self.rows[row.key] = self:NewChild(row.key, TextBar.New, TextBar, self.frame, self:ChildConfig(row.key), SWING_SPEC)
 		self.rows[row.key]:SetRange(0, 1)
 		self.rows[row.key]:SetValue(0)
 		self.rows[row.key]:GetBar():SetSparkActive(false)

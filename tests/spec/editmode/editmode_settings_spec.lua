@@ -47,7 +47,7 @@ describe("Edit Mode quick settings", function()
 		assert.same({ kind = "checkbox", name = "Show castbar", default = false }, tot[7])
 	end)
 
-	it("builds a unit's defaults once for all of its quick settings", function()
+	it("builds a unit's defaults at most once for all of its quick settings", function()
 		local schema, builds = ns.Units:GetSchema("player"), 0
 		local defaults = ns.Schema.Defaults
 		ns.Schema.Defaults = function(target, ...)
@@ -56,7 +56,8 @@ describe("Edit Mode quick settings", function()
 		end
 		ns.EditMode:Register(CreateFrame("Frame", nil, UIParent), "player", "Player copy", { point = "CENTER", x = 0, y = 0 })
 		ns.Schema.Defaults = defaults
-		assert.equals(1, builds)
+		-- Each setting reads its default along its path (Schema.Source): no full build.
+		assert.equals(0, builds)
 	end)
 
 	it("reads resolved values and clears a setting that returns to its default", function()

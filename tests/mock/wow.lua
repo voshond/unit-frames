@@ -6,7 +6,7 @@ are cleared on every Mock.Install(). tests/mock/ouf.lua is the oUF stand-in.
 local Mock = require("wowmock")
 
 Mock.Extend("UnitFrames", {
-	globals = { "UnitFrames", "UnitFramesDB", "UnitFramesWorkbenchDB" },
+	globals = { "UnitFrames", "UnitFramesDB", "UnitFramesWorkbenchDB", "UnitFramesPerfDB" },
 	-- Mock.plates maps a unit token ("target", "nameplate1") to the nameplate
 	-- token showing that mob; a plate's own token maps to itself. Plate frames
 	-- carry the token NamePlateBaseMixin:SetUnit stores.

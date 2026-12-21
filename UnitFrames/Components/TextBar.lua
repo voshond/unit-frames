@@ -43,18 +43,52 @@ end
 function TextBar:OnCreate(parent, spec)
 	if spec.nativeLayout then
 		self.frame = CreateFrame("Frame", nil, parent)
-		self.bar = self:Own(Bar:New(self.frame, self:ChildConfig("bar"), spec))
+		self.bar = self:NewChild("bar", Bar.New, Bar, self.frame, self:ChildConfig("bar"), spec)
 		self.bar:GetFrame():SetAllPoints(self.frame)
 	else
-		self.bar = self:Own(Bar:New(parent, self:ChildConfig("bar"), spec))
+		self.bar = self:NewChild("bar", Bar.New, Bar, parent, self:ChildConfig("bar"), spec)
 		self.frame = self.bar:GetFrame()
 	end
 	local host = self.bar:GetTextParent()
 	self.texts = {}
 	for _, slot in ipairs(TextBar.SLOTS) do
-		self.texts[slot.key] = self:Own(Text:New(host, self:ChildConfig(slot.key), { host = host, formats = spec.formats,
-			context = TextContext(spec), schemaOwner = spec.schemaOwner }))
+		self.texts[slot.key] = self:NewChild(slot.key, Text.New, Text, host, self:ChildConfig(slot.key),
+			{ host = host, formats = spec.formats, context = TextContext(spec), schemaOwner = spec.schemaOwner })
 	end
+end
+
+-- Text slot schemas and defaults, shared by every row with the same formats
+-- and text context: frames then resolve a slot without config once
+-- (Schema.Resolve). Contexts holding tables are not shared.
+local textSchemas = setmetatable({}, { __mode = "k" })
+local slotDefaults = {}
+local NO_FORMATS = {}
+
+local function ContextKey(context)
+	local keys = {}
+	for key, value in pairs(context) do
+		if type(value) == "table" then return nil end
+		keys[#keys + 1] = key .. "=" .. tostring(value)
+	end
+	table.sort(keys)
+	return table.concat(keys, ";")
+end
+
+local function TextSchema(formats, context)
+	local key = ContextKey(context)
+	if not key then return Text.BuildSchema({ host = true, formats = formats, context = context }) end
+	local byContext = textSchemas[formats or NO_FORMATS]
+	if not byContext then byContext = {}; textSchemas[formats or NO_FORMATS] = byContext end
+	if not byContext[key] then byContext[key] = Text.BuildSchema({ host = true, formats = formats, context = context }) end
+	return byContext[key]
+end
+
+local function SlotDefaults(slot, format, enabled)
+	local key = slot.key .. "\0" .. tostring(format) .. "\0" .. tostring(enabled)
+	if not slotDefaults[key] then
+		slotDefaults[key] = { justifyH = slot.justifyH, format = format, enabled = enabled, size = slot.size }
+	end
+	return slotDefaults[key]
 end
 
 function TextBar.BuildSchema(spec)
@@ -78,8 +112,8 @@ function TextBar.BuildSchema(spec)
 		end
 		schema[#schema + 1] = {
 			key = slot.key, type = "group", label = slot.label, textSlot = context,
-			schema = Text.BuildSchema({ host = true, formats = spec.formats, context = context }),
-			defaults = { justifyH = slot.justifyH, format = format or "none", enabled = enabled, size = slot.size },
+			schema = TextSchema(spec.formats, context),
+			defaults = SlotDefaults(slot, format or "none", enabled),
 		}
 	end
 	return schema

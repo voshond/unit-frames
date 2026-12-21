@@ -107,11 +107,19 @@ local function CellMetrics(status)
 	return uf.layout.width, uf.layout.height, size, texel
 end
 
--- The threat holder carries both presentations; the curve colours both, and
--- the glow keeps its colour for a later restyle.
+-- The threat holder carries both presentations; the curve colours the shown
+-- one only. The holder keeps the colour (secret values pass): Apply writes it
+-- to the other presentation when the style switches.
 local function ColorThreat(threat, r, g, b, a)
-	threat.Highlight:SetVertexColor(r, g, b, a)
-	UF.Glow.SetColor(threat.Glow, r, g, b, a)
+	local color = threat.color or {}
+	threat.color = color
+	color[1], color[2], color[3], color[4] = r, g, b, a
+	UF.Perf:Count("threatGlowWrite")
+	if threat.glow then
+		UF.Glow.SetColor(threat.Glow, r, g, b, a)
+	else
+		threat.Highlight:SetVertexColor(r, g, b, a)
+	end
 end
 
 --[[
@@ -127,12 +135,27 @@ local function UpdateDispel(frame)
 end
 UF.oUF:AddElement("UFCG_DispelGlow", UpdateDispel, function(frame) return frame.UFCG_DispelGlow ~= nil end, function() end)
 
-local function Threat(frame)
+-- Threat events fire for every member: a plain status equal to the last one
+-- keeps the colour. A secret status always writes.
+local function UpdateThreat(frame)
 	if not frame.__unit then return end
+	local threat = frame.ThreatIndicator
 	local status = UnitThreatSituation(frame.__unit)
 	if type(status) == "nil" then status = 0 end
-	ColorThreat(frame.ThreatIndicator, UF.Colors.ThreatCurve():Evaluate(status):GetRGBA())
-	frame.ThreatIndicator:Show()
+	local plain = not issecretvalue(status)
+	if plain and threat.status == status then
+		UF.Perf:Count("threatGlowSkip")
+	else
+		threat.status = plain and status or nil
+		ColorThreat(threat, UF.Colors.ThreatCurve():Evaluate(status):GetRGBA())
+	end
+	if not threat:IsShown() then threat:Show() end
+end
+
+local function Threat(frame)
+	local started = UF.Perf:Start()
+	UpdateThreat(frame)
+	UF.Perf:Stop("threatGrid", started)
 end
 
 function Status:SetResurrection(incoming)
@@ -263,6 +286,7 @@ local DISPEL_TEXTURE = {
 
 function RegisterDispel(slot, textures)
 	for _, texture in ipairs(textures) do slot:AddDispelTypeTexture(texture, DISPEL_TEXTURE) end
+	UF.Perf:Count("gridDispelRegister", #textures)
 end
 
 -- Everything the locked slot button needs is set up once, here.
@@ -379,6 +403,13 @@ local function Apply(self, cfg)
 		UF.Glow.SyncLevel(threat.Glow)
 		local width, height, size, texel = CellMetrics(self)
 		UF.Glow.Apply(threat.Glow, cfg.threatGlow, width, height, size, texel)
+	end
+	-- Only the shown presentation takes threat colours: a new style takes
+	-- the last one now.
+	if threat.glow ~= glow then
+		threat.glow = glow
+		local color = threat.color
+		if color then ColorThreat(threat, color[1], color[2], color[3], color[4]) end
 	end
 	Bind("ThreatIndicator", cfg.threat and UF.Caps.curves and threat or nil)
 	if not cfg.threat then threat:Hide() end

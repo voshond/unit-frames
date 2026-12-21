@@ -475,10 +475,10 @@ function AuraIcon.ApplyDispelBorder(button, cfg, width, height, dispelColors)
 	end
 end
 
--- A UI scale or screen size change moves the physical pixel: every FramesUI
--- aura border takes a new cell from its owner frame, with the configured
--- sizes it last drew, never the button's own (secret) size. Aura buttons are
--- forbidden in combat, so the re-measure waits for its end.
+-- A new physical pixel (ns.UI:OnPixelChange): every FramesUI aura border
+-- takes a new cell from its owner frame, with the configured sizes it last
+-- drew, never the button's own (secret) size. Aura buttons are forbidden in
+-- combat, so the re-measure waits for its end.
 local scaleWatcher = {}
 function AuraIcon.RemeasureBorders()
 	if InCombatLockdown() then
@@ -495,10 +495,7 @@ function AuraIcon.RemeasureBorders()
 	if denied then ns.AfterCombat:Queue("restyle", scaleWatcher, AuraIcon.RemeasureBorders) end
 end
 
-local scaleEvents = CreateFrame("Frame")
-scaleEvents:RegisterEvent("UI_SCALE_CHANGED")
-scaleEvents:RegisterEvent("DISPLAY_SIZE_CHANGED")
-scaleEvents:SetScript("OnEvent", function() AuraIcon.RemeasureBorders() end)
+ns.UI:OnPixelChange(function() AuraIcon.RemeasureBorders() end)
 
 -- The engine owns the glow pieces' colour and shown state, like the
 -- border's; only types with a dispel colour light up. Geometry and opacity

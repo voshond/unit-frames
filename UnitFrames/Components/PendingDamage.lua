@@ -354,14 +354,19 @@ function PendingDamage:UpdateLethal()
 	local cfg = self.cfg
 	if not cfg or not self.segments then return end
 	local active = cfg.enabled and self.count > 0 and self.health ~= nil
-	self.icon.gate:SetShown(active and cfg.lethalIcon)
+	local icon = active and cfg.lethalIcon and true or false
+	self.icon.gate:SetShown(icon)
 	self.tint.gate:SetShown(active and cfg.lethalTint)
+	-- Its gate decides the icon's place in the stack: health and DoT updates
+	-- that keep it shown or hidden move nothing.
+	if self.lethalShown == icon then return end
+	self.lethalShown = icon
 	local stack = self.layoutContext and self.layoutContext.decorations
 	if stack then stack:Reflow() end
 end
 
 function PendingDamage:Layout(context, enabled)
-	self.layoutContext = context
+	self.layoutContext, self.lethalShown = context, nil
 	if enabled ~= nil then self.layoutEnabled = enabled end
 	if not self.icon then return end
 	local cfg = ns.IconPlacement.Read(self.cfg, ICON_KEYS)

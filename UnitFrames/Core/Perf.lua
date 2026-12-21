@@ -8,8 +8,74 @@ local ADDONS = { "UnitFrames", "UnitFrames_ClickGrid", "UnitFrames_Workbench", "
 local THRESHOLDS = { "CountTimeOver1Ms", "CountTimeOver5Ms", "CountTimeOver10Ms", "CountTimeOver50Ms",
 	"CountTimeOver100Ms", "CountTimeOver500Ms", "CountTimeOver1000Ms" }
 
+-- Saved reports live in UnitFramesPerfDB, the SavedVariables of the
+-- load-on-demand UnitFrames_Perf addon, which releases leave out: players'
+-- loads never parse them. Without it, reports last until /reload.
+local SAVED_ADDON = "UnitFrames_Perf"
+local SAVED_KEYS = { "perfMeasurements", "perfSuiteReport", "perfSuiteBaselineReport", "perfText", "inGameCheck" }
+
+function Perf:Saved()
+	if self.saved then return self.saved end
+	local loaded, reason = C_AddOns.IsAddOnLoaded(SAVED_ADDON)
+	if not loaded then loaded, reason = C_AddOns.LoadAddOn(SAVED_ADDON) end
+	if loaded then
+		UnitFramesPerfDB = UnitFramesPerfDB or {}
+		self.saved = UnitFramesPerfDB
+	else
+		self.saved = {}
+		ns:Print(("%s is not available (%s); perf reports last until /reload"):format(SAVED_ADDON, tostring(reason)))
+	end
+	return self.saved
+end
+
+-- Older builds kept the reports in UnitFramesDB.global; they move once.
+function Perf:MoveLegacy()
+	local global = ns.Config.db.global
+	for _, key in ipairs(SAVED_KEYS) do
+		if global[key] ~= nil then
+			local saved = self:Saved()
+			if saved[key] == nil then saved[key] = global[key] end
+			global[key] = nil
+		end
+	end
+end
+
 function Perf:Count(key, amount)
 	if self.counters then self.counters[key] = (self.counters[key] or 0) + (amount or 1) end
+end
+
+--[[
+Event handler cost, in observation windows (/uf perf combat and watch) only:
+self.timings exists there and nowhere else, so handlers pay one field read
+otherwise. Start returns the clock or nil; Stop adds one call and its time.
+]]
+function Perf:Start()
+	if self.timings then return debugprofilestop() end
+end
+
+function Perf:Stop(key, started)
+	if not (started and self.timings) then return end
+	local elapsed = debugprofilestop() - started
+	local timing = self.timings[key]
+	if not timing then
+		timing = { calls = 0, ms = 0, max = 0 }
+		self.timings[key] = timing
+	end
+	timing.calls, timing.ms = timing.calls + 1, timing.ms + elapsed
+	if elapsed > timing.max then timing.max = elapsed end
+end
+
+-- Counts key per requester: its two nearest calling lines ("key <- A.lua:12
+-- < B.lua:40"), in observation windows only, since debugstack allocates.
+-- `level` 1 is the caller of CountCaller.
+function Perf:CountCaller(key, level)
+	if not self.timings then return end
+	local callers = {}
+	for line in (debugstack((level or 1) + 1, 2, 0) or ""):gmatch("[^\n]+") do
+		local file, number = line:match("([%w_]+%.lua)%D-(%d+)")
+		if file then callers[#callers + 1] = file .. ":" .. number end
+	end
+	self:Count(key .. " <- " .. (#callers > 0 and table.concat(callers, " < ") or "?"))
 end
 
 -- Phase markers for an active measurement only; elsewhere they are no-ops.
@@ -103,6 +169,16 @@ local function ReportCounters(counters)
 	for _, key in ipairs(keys) do ns:Print(key, counters[key], "calls") end
 end
 
+local function ReportTimings(timings)
+	local keys = {}
+	for key in pairs(timings) do keys[#keys + 1] = key end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local timing = timings[key]
+		ns:Print(string.format("handler %s: %d calls, %.3f ms total, %.3f ms max", key, timing.calls, timing.ms, timing.max))
+	end
+end
+
 function Perf:ReportCacheReuse(counters, label)
 	for _, keys in ipairs({ { "resolveCall", "resolveBuild", "resolution" }, { "childConfigCall", "childConfigBuild", "child config" } }) do
 		local calls = counters[keys[1]]
@@ -121,7 +197,7 @@ function Perf:Cancel()
 		self.driver:UnregisterAllEvents()
 		self.driver:Hide()
 	end
-	self.counters, self.baseline, self.elapsed, self.seconds = nil, nil, nil, nil
+	self.counters, self.timings, self.baseline, self.elapsed, self.seconds = nil, nil, nil, nil, nil
 	self.combatArmed, self.startedAt = nil, nil
 end
 
@@ -138,14 +214,15 @@ function Perf:Combat()
 		if event == "PLAYER_REGEN_DISABLED" then
 			driver:UnregisterEvent(event)
 			self.baseline = self:Snapshot()
-			self.counters, self.startedAt = {}, GetTime()
+			self.counters, self.timings, self.startedAt = {}, {}, GetTime()
 			driver:RegisterEvent("PLAYER_REGEN_ENABLED")
 		else
-			local counters, baseline, duration = self.counters, self.baseline, GetTime() - self.startedAt
+			local counters, timings, baseline, duration = self.counters, self.timings, self.baseline, GetTime() - self.startedAt
 			self:Cancel()
 			self:Divider(string.format("combat %.2f s", duration))
 			self:Report(self:Snapshot(), baseline, true)
 			ReportCounters(counters)
+			ReportTimings(timings)
 		end
 	end)
 	ns:Print("next combat armed; /uf perf cancel disarms it")
@@ -160,19 +237,20 @@ function Perf:Watch(seconds)
 	end
 	self:Cancel()
 	self.baseline = self:Snapshot()
-	self.counters, self.elapsed, self.seconds = {}, 0, seconds
+	self.counters, self.timings, self.elapsed, self.seconds = {}, {}, 0, seconds
 	self.driver = self.driver or CreateFrame("Frame")
 	self.driver:Show()
 	-- One cancellable observation clock; only endpoints sample native metrics.
 	self.driver:SetScript("OnUpdate", function(_, elapsed)
 		self.elapsed = self.elapsed + elapsed
 		if self.elapsed < self.seconds then return end
-		local counters, baseline, duration = self.counters, self.baseline, self.elapsed
+		local counters, timings, baseline, duration = self.counters, self.timings, self.baseline, self.elapsed
 		self:Cancel()
 		self:Divider(string.format("watch %g s", seconds))
 		ns:Print(string.format("passive observation %.2f seconds", duration))
 		self:Report(self:Snapshot(), baseline, true)
 		ReportCounters(counters)
+		ReportTimings(timings)
 	end)
 	ns:Print("observing for", seconds, "seconds; /uf perf cancel stops the window")
 end
@@ -235,12 +313,12 @@ function Perf:ReportMeasurement(title, result, counters)
 	self:ReportCacheReuse(counters)
 	local phases = self.Phases(result)
 	self:ReportPhases(phases)
-	local global = ns.Config.db.global
-	global.perfMeasurements = global.perfMeasurements or {}
-	global.perfMeasurements[title] = { format = 2, timestamp = GetServerTime(), context = self:SuiteContext(),
+	local saved = self:Saved()
+	saved.perfMeasurements = saved.perfMeasurements or {}
+	saved.perfMeasurements[title] = { format = 2, timestamp = GetServerTime(), context = self:SuiteContext(),
 		ms = result.elapsedMilliseconds, allocatedBytes = result.allocatedBytes,
 		deallocatedBytes = result.deallocatedBytes, counters = counters, phases = phases }
-	ns:Print("structured measurement: UnitFramesDB.global.perfMeasurements[" .. string.format("%q", title) .. "]; /reload writes it to SavedVariables")
+	ns:Print("structured measurement: UnitFramesPerfDB.perfMeasurements[" .. string.format("%q", title) .. "]; /reload writes it to SavedVariables")
 end
 
 function Perf:Run(title, fn, ...)

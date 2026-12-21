@@ -27,7 +27,7 @@ describe("Performance settings edit probes", function()
 		end
 		for _, operation in ipairs({ "indicators", "titles", "spacing", "member", "target", "slots", "bindings" }) do
 			UF.Perf:Command("edit " .. operation)
-			local report = UF.Config.db.global.perfMeasurements["edit " .. operation]
+			local report = UF.Perf:Saved().perfMeasurements["edit " .. operation]
 			assert.is_not_nil(report, operation)
 			assert.is_true(report.edit.restored)
 			assert.is_true(report.edit.before ~= report.edit.value)
@@ -57,9 +57,9 @@ describe("Performance settings edit probes", function()
 		assert.same(before, CG.Config:GetStyle("member"))
 		assert.is_nil(UF.Perf.counters)
 		assert.is_nil(UF.Perf.measuring)
-		assert.is_nil(UF.Config.db.global.perfMeasurements)
+		assert.is_nil(UF.Perf:Saved().perfMeasurements)
 		UF.Perf:MeasureEdit("member")
-		assert.is_true(UF.Config.db.global.perfMeasurements["edit member"].edit.restored)
+		assert.is_true(UF.Perf:Saved().perfMeasurements["edit member"].edit.restored)
 	end)
 
 	it("restores settings when reporting fails after the measured callback", function()

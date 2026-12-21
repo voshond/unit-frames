@@ -41,7 +41,8 @@ function Perf:RunEdit(operation)
 		if not ok then error(err, 0) end
 	end)
 	local restored, success, restoreError = pcall(store.Replace, store, before)
-	local report = ns.Config.db.global.perfMeasurements and ns.Config.db.global.perfMeasurements[title]
+	local measurements = self:Saved().perfMeasurements
+	local report = measurements and measurements[title]
 	if reported and measured and report then
 		report.edit = { path = path, before = previous, value = value, overrides = before,
 			restored = restored and success == true }

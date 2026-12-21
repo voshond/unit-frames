@@ -37,6 +37,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("retires unused layouts and fully refreshes them before reactivation", function()
+		Helpers.JoinRaid({ 1 })
 		local frame = CG.headers.group1:GetAttribute("child1").Member
 		CG.Config:SetStyle("member", "auras.buffs.enabled", true)
 		CG.Config:Set("panel.mode", "flat")
@@ -168,6 +169,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("lets a header assign a different member and its target in combat without building widgets", function()
+		Helpers.JoinRaid({ 1 })
 		local header = CG.headers.group1
 		local count = #CG.frames
 		Mock.inCombat = true
@@ -258,7 +260,7 @@ describe("ClickGrid status indicators", function()
 		assert.has_no_error(function() threat.Override(member) end)
 		UnitThreatSituation = previous
 		assert.is_true(threat:IsShown())
-		assert.same(threat.Highlight.__state.vertexColor, box.glows["corner.tl"].__state.vertexColor)
+		for _, channel in ipairs(box.glows["corner.tl"].__state.vertexColor) do assert.is_true(Mock.IsSecret(channel)) end
 		-- The unit frames' threat glow shares this curve (threat_spec).
 		UnitThreatSituation = function() return 1 end
 		threat.Override(member)
@@ -274,6 +276,47 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", false)
 		assert.is_nil(member.ThreatIndicator)
 		assert.is_false(threat:IsShown())
+	end)
+
+	-- UNIT-86: threat events fire for every member; most change nothing.
+	it("writes threat colours to the shown presentation only, and nothing for an unchanged status #glow", function()
+		local member = CG.headers.party:GetAttribute("child1").Member
+		local threat = CG:GetGridButton(member).status.ThreatIndicator
+		CG.Config:Set("indicators.threat", true)
+		member.__unit = "raid1"
+		local writes = { highlight = 0, glow = 0 }
+		local highlightColor, glowColor = threat.Highlight.SetVertexColor, UF.Glow.SetColor
+		threat.Highlight.SetVertexColor = function(...)
+			writes.highlight = writes.highlight + 1
+			return highlightColor(...)
+		end
+		UF.Glow.SetColor = function(...)
+			writes.glow = writes.glow + 1
+			return glowColor(...)
+		end
+		local previous = UnitThreatSituation
+		UnitThreatSituation = function() return 2 end
+		threat.Override(member)
+		threat.Override(member)
+		assert.same({ highlight = 1, glow = 0 }, writes, "the hidden glow takes no colour")
+		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.__state.vertexColor)
+
+		CG.Config:Set("indicators.threatStyle", "glow")
+		local box = threat.Glow.box
+		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, box.glows["corner.tl"].__state.vertexColor,
+			"the glow takes the last colour when it shows")
+		writes.highlight, writes.glow = 0, 0
+		threat.Override(member)
+		assert.same({ highlight = 0, glow = 0 }, writes, "an unchanged status writes nothing")
+		UnitThreatSituation = function() return 3 end
+		threat.Override(member)
+		assert.same({ highlight = 0, glow = 1 }, writes)
+		UnitThreatSituation = function() return Mock.Secret(3) end
+		threat.Override(member)
+		threat.Override(member)
+		assert.same({ highlight = 0, glow = 3 }, writes, "a secret status always writes")
+		UnitThreatSituation = previous
+		assert.is_true(threat:IsShown())
 	end)
 
 	it("highlights the hovered cell above its bars with the member style's frame highlight", function()
