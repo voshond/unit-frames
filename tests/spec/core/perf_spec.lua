@@ -77,7 +77,7 @@ describe("Opt-in performance diagnostics", function()
 		UF = Helpers.LoadAddon(true, true)
 		Mock.profilerEnabled = true
 		UF.Perf:Measure("units")
-		local text = UF.Config.db.global.perfText["measure units"]
+		local text = UF.Perf:Saved().perfText["measure units"]
 		assert.equals("measure units", text.title)
 		assert.equals("string", type(text.build))
 		assert.equals("number", type(text.time))
@@ -220,7 +220,7 @@ describe("Opt-in performance diagnostics", function()
 		assert.equals(0, creates, "unit startup does not create previews")
 		UF.Perf:Startup("clickgrid", function() end)
 		assert.equals(1, creates)
-		local saved = UF.Config.db.global.perfMeasurements
+		local saved = UF.Perf:Saved().perfMeasurements
 		assert.is_not_nil(saved["startup clickgrid"])
 		assert.is_true(saved["measure create"].counters.componentCreate > 0)
 		assert.is_nil(next(CG.previews))

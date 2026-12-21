@@ -38,11 +38,13 @@ end
 -- Fresh mock client + freshly loaded UnitFrames (with the stub oUF as ns.oUF).
 -- initialize = true also runs the ADDON_LOADED setup (AceDB, media);
 -- login = true also runs the oUF factories (spawns the unit frames).
--- saved/logs: the UnitFramesDB/UnitFramesLogs saved variables found at load.
-function Helpers.LoadAddon(initialize, login, saved, logs)
+-- saved/logs/perf: the UnitFramesDB/UnitFramesLogs/UnitFramesPerfDB saved
+-- variables found at load.
+function Helpers.LoadAddon(initialize, login, saved, logs, perf)
 	Mock.Install()
 	_G.UnitFramesLogs = logs
 	_G.UnitFramesDB = saved
+	_G.UnitFramesPerfDB = perf
 	local ns = { oUF = NewStubOUF(Mock) }
 	Helpers.LoadToc("UnitFrames/UnitFrames.toc", "UnitFrames", ns)
 	if initialize or login then

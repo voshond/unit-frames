@@ -615,6 +615,14 @@ using unchanged libraries. Mock counts do not measure WoW CPU, native memory,
 rendering or taint. The probe leaves Workbench unloaded during its runtime
 census, then explicitly creates a preview for the final workload.
 
+Saved perf reports (`/uf perf` and `/uf check`) live in `UnitFramesPerfDB`,
+the SavedVariables of `UnitFrames_Perf`. That addon is load-on-demand, holds
+no code and is not in releases, so a player's load never parses the reports.
+The first report of a session loads it. `scripts/install.sh` installs it with
+the other addons; the client sees a new addon folder only after a restart.
+Without it, the chat says so and reports last until `/reload`. A load moves
+reports that older builds kept in `UnitFramesDB.global` into it.
+
 `/uf perf` samples coarse Lua memory outside timed operations and reports
 recent profiler milliseconds per tick, session peaks and session threshold
 counts. `/uf perf watch 60` reports threshold deltas and addon-owned operation
@@ -630,7 +638,7 @@ spawning and Edit Mode registration have separate attribution.
 
 Successful active measurements retain their complete phases, counters, timing,
 allocations and environment/settings context under
-`UnitFramesDB.global.perfMeasurements["measure units"]` (or the corresponding
+`UnitFramesPerfDB.perfMeasurements["measure units"]` (or the corresponding
 operation title). Each title retains only its latest successful measurement.
 `/uf perf startup` arms measurements for unit and ClickGrid startup on the next
 reload; these use the `"startup units"` and `"startup clickgrid"` titles. New
@@ -658,7 +666,7 @@ targets and preview state stable for comparable results. Combat, roster or
 configuration changes cancel the run, as does profiler deactivation.
 
 `/uf perf suite report` prints the latest attempt. Its structured data persists
-under `UnitFramesDB.global.perfSuiteReport`, including completion status, raw
+under `UnitFramesPerfDB.perfSuiteReport`, including completion status, raw
 samples, timing/allocation summaries, exclusive phases, counters, environment
 and settings context, and endpoint snapshots. The context also records selected
 ClickGrid layout, target visibility, prepared/active frame counts and preview
@@ -668,7 +676,7 @@ record the installed revision before comparing them. Local copies currently
 retain the repository TOC metadata, so a `dev` version alone identifies no revision.
 
 Each attempt replaces the latest report. Before replacement, an existing completed
-report is automatically copied to `UnitFramesDB.global.perfSuiteBaselineReport`
+report is automatically copied to `UnitFramesPerfDB.perfSuiteBaselineReport`
 if no comparison baseline exists. `/uf perf suite save` explicitly replaces that
 comparison baseline with the latest completed report; `/uf perf suite saved`
 prints it. Partial/failed attempts cannot be explicitly saved as baselines.
@@ -691,19 +699,21 @@ when unprepared. Wait for the final combined-capture status, then `/reload`
 and tell the agent the reports are saved. Startup, creation probes and
 settings-edit probes remain explicitly separate operations.
 
-Every report is also kept as plain text: `UnitFramesDB.global.perfText[title]`
+Every report is also kept as plain text: `UnitFramesPerfDB.perfText[title]`
 holds the client build, addon version, time and one line per chat line, and a
 read-only box shows the reports of that frame. Its Copy button selects the
 text for Ctrl+C. After measuring, `/reload` or log out to flush
 SavedVariables, then read the saved diagnostics from the repository root:
 
 ```sh
-luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua'
+luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames_Perf.lua'
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' suite
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' saved
 luajit scripts/read-perf.lua '/path/to/UnitFrames.lua' 'measure clickgrid'
 ```
 
+A `UnitFrames.lua` path reads the `UnitFrames_Perf.lua` next to it; files
+from older builds, with the reports in `UnitFramesDB.global`, still read.
 The default selection is `all`: the latest suite and all saved active/startup
 measurements. `saved` selects the pinned comparison baseline. The reader prints
 all measurement phases, reusing the addon's formatting, without writing to the
@@ -745,7 +755,8 @@ the client.
 #### In-game check (`/uf check`)
 
 `/uf check` walks the plan's client checks in one window and keeps its place
-across reloads (`UnitFramesDB.global.inGameCheck`). It arms the startup
+across reloads (`UnitFramesPerfDB.inGameCheck`; the `inGameCheckOpen` flag in
+`UnitFramesDB.global` tells a load to read it). It arms the startup
 measurement (the Reload click measures it), takes the `/uf perf` snapshot,
 and runs `/uf perf raid40` twice. The first run sets the theme's border style
 (`borderTexture`, which frames and aura icons inherit) to Blizzard Tooltip and

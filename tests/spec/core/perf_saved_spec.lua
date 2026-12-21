@@ -1,9 +1,9 @@
 describe("Saved performance diagnostics reader", function()
-	local function Read(selection)
+	local function Read(selection, path)
 		local messages = {}
 		local chunk = assert(loadfile("scripts/read-perf.lua"))
 		setfenv(chunk, setmetatable({
-			arg = { "tests/fixtures/perf_saved.lua", selection },
+			arg = { path or "tests/fixtures/perf_saved.lua", selection },
 			print = function(message) messages[#messages + 1] = message end,
 		}, { __index = _G }))
 		chunk()
@@ -43,6 +43,14 @@ describe("Saved performance diagnostics reader", function()
 		local ok, err = pcall(Read, "missing")
 		assert.is_false(ok)
 		assert.is_not_nil(err:find("No saved measurement: missing", 1, true))
+	end)
+
+	it("reads UnitFrames_Perf.lua next to a UnitFrames.lua path", function()
+		local output = Read("measure units", "tests/fixtures/perf_split/UnitFrames.lua")
+		assert.equals("Saved diagnostics: tests/fixtures/perf_split/UnitFrames_Perf.lua", output[1])
+		assert.is_not_nil(table.concat(output, "\n"):find("26.500 ms", 1, true))
+		local direct = Read("measure units", "tests/fixtures/perf_split/UnitFrames_Perf.lua")
+		assert.equals("Saved diagnostics: tests/fixtures/perf_split/UnitFrames_Perf.lua", direct[1])
 	end)
 
 	it("uses the local remembered path when only a selection is supplied", function()
