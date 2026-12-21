@@ -9,11 +9,13 @@ mkdir -p "$fixture/scripts"
 for addon in UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding; do
 	cp -a "$repo_dir/$addon" "$fixture/"
 done
-cp "$repo_dir/LICENSE" "$repo_dir/.gitignore" "$repo_dir/.framesui-version" "$fixture/"
+cp "$repo_dir/LICENSE" "$repo_dir/.gitignore" "$fixture/"
 cp "$repo_dir/scripts/release.sh" "$repo_dir/scripts/validate-release.lua" \
 	"$repo_dir/scripts/build-info.sh" "$repo_dir/scripts/build-dev.sh" \
-	"$repo_dir/scripts/publish-curseforge.sh" "$repo_dir/scripts/test-tag.sh" \
-	"$repo_dir/scripts/fetch-framesui.sh" "$fixture/scripts/"
+	"$repo_dir/scripts/publish-curseforge.sh" "$repo_dir/scripts/test-tag.sh" "$fixture/scripts/"
+# An older checkout's embedded FramesUI copy, which no build may ship.
+mkdir -p "$fixture/UnitFrames/Libs/FramesUI/Core"
+printf 'local MAJOR, MINOR = "FramesUI-1.0", 48\n' > "$fixture/UnitFrames/Libs/FramesUI/Core/Init.lua"
 cp "$repo_dir/tests/fixtures/stub-runner/run-tests.sh" "$fixture/scripts/"
 mkdir -p "$fixture/tests"
 cp "$repo_dir/tests/fixtures/stub-runner/pass" "$fixture/tests/marker"
@@ -22,7 +24,7 @@ git init -q
 git config user.name 'Release test'
 git config user.email 'release-test@example.invalid'
 # Libraries are separate build inputs, as in the real repo.
-git add .gitignore .framesui-version LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding
+git add .gitignore LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding
 git reset -q -- UnitFrames/Libs UnitFrames_Media/Libs
 git -c core.hooksPath=/dev/null commit -qm 'Release fixture'
 git tag v0.0.0-beta.1
@@ -34,6 +36,7 @@ dev_commit="$(git rev-parse HEAD)"
 dev_version="dev-$(git rev-parse --short=12 HEAD)"
 luajit scripts/validate-release.lua "$release_test_tmp/dev-clean" "$dev_version" development "$dev_commit" >/dev/null
 git diff --exit-code
+[[ ! -e "$release_test_tmp/dev-clean/UnitFrames/Libs/FramesUI" ]]
 if bash scripts/build-dev.sh "$release_test_tmp/dev-clean" >/dev/null 2>&1; then
 	echo 'Development build overwrote an existing directory.' >&2; exit 1
 fi
@@ -59,6 +62,7 @@ mkdir -p "$release_test_tmp/unpacked"
 unzip -q "$archive" -d "$release_test_tmp/unpacked"
 [[ "$(find "$release_test_tmp/unpacked" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 5 ]]
 [[ ! -e "$release_test_tmp/unpacked/UnitFrames/untracked.sh" ]]
+[[ ! -e "$release_test_tmp/unpacked/UnitFrames/Libs/FramesUI" ]]
 cmp "$release_test_tmp/unpacked/UnitFrames/Core/Init.lua" <(git show v0.0.0-beta.1:UnitFrames/Core/Init.lua)
 cp LICENSE "$release_test_tmp/unpacked/"
 luajit scripts/validate-release.lua "$release_test_tmp/unpacked" 0.0.0-beta.1 release "$dev_commit" >/dev/null
@@ -84,6 +88,13 @@ if bash scripts/release.sh v0.0.0-beta.1 "$release_test_tmp/missing-library" >/d
 	echo 'Release script packaged a missing dependency.' >&2; exit 1
 fi
 mv "$release_test_tmp/LibStub.lua" UnitFrames/Libs/LibStub/LibStub.lua
+
+# A bundled FramesUI copy must fail validation.
+cp -a UnitFrames/Libs/FramesUI "$release_test_tmp/unpacked/UnitFrames/Libs/FramesUI"
+if luajit scripts/validate-release.lua "$release_test_tmp/unpacked" 0.0.0-beta.1 >/dev/null 2>&1; then
+	echo 'Validator accepted a bundled FramesUI copy.' >&2; exit 1
+fi
+rm -rf -- "$release_test_tmp/unpacked/UnitFrames/Libs/FramesUI"
 
 # Missing transitive XML files or license notices must fail validation.
 mv "$release_test_tmp/unpacked/UnitFrames/Libs/oUF/elements/health.lua" "$release_test_tmp/health.lua"

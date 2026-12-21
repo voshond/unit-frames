@@ -16,6 +16,8 @@ fi
 addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding)
 for addon in "${addons[@]}"; do
 	cp -a "$repo_dir/$addon" "$output_dir/"
+	# FramesUI is the separate addon the core depends on; drop an older checkout's embedded copy.
+	rm -rf -- "$output_dir/$addon/Libs/FramesUI"
 done
 stamp_build_info "$output_dir" "$build_version" development "$build_commit" "${addons[@]}"
 cp "$repo_dir/LICENSE" "$output_dir/"
