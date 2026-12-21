@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs style live buttons the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
+
 local MAGIC = { 0.21, 0.32, 0.43, 0.54 }
 
 local function Halo(button) return _G.UnitFrames.AuraIcon.GetGlowHolder(button, "halo") end

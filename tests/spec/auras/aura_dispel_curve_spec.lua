@@ -1,5 +1,9 @@
 local Helpers = require("helpers")
 
+-- These specs style live buttons the mock has no auras for (UNIT-84).
+before_each(function() Helpers.UseEagerAuras(true) end)
+after_each(function() Helpers.UseEagerAuras(false) end)
+
 local COLORS = {
 	None = { 0.13, 0.24, 0.35, 0.46 },
 	Magic = { 0.21, 0.32, 0.43, 0.54 },

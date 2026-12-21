@@ -27,11 +27,21 @@ function Helpers.UseLegacyBorder(enabled)
 	legacyBorder = enabled == true
 end
 
+-- Helpers.UseEagerAuras(true) makes every later core load build each aura
+-- part's groups (ten buttons each) when the part is enabled, as before
+-- UNIT-84, instead of on the unit's first aura: for specs about the styling
+-- of live buttons, which the mock has no auras for.
+local eagerAuras = false
+function Helpers.UseEagerAuras(enabled)
+	eagerAuras = enabled == true
+end
+
 function Helpers.LoadToc(toc, name, ns, ...)
 	local result = Loader.LoadToc(toc, name, ns, ...)
 	if legacyBorder and name == "UnitFrames" then
 		for key, value in pairs(ns.Config.LEGACY_BORDER) do ns.Schema.Find(ns.Theme.schema, key).default = value end
 	end
+	if eagerAuras and name == "UnitFrames" then ns.Components.Auras.lazy = false end
 	return result
 end
 

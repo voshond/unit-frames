@@ -298,9 +298,10 @@ function Auras:Prepare()
 	return created
 end
 
--- Adds the groups the unit's auras now need and configures them.
+-- Adds the groups the unit's auras now need and configures them. Eager
+-- parts build only when enabled or applied.
 function Auras:Grow()
-	if self:Prepare() then
+	if self.lazy and self:Prepare() then
 		self:OnApply(self.resolved)
 		self:SetEnabled(self.enabled)
 	end
