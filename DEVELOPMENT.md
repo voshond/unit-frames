@@ -870,6 +870,50 @@ luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
 luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
 ```
 
+### Load clock
+
+`/uf perf` cannot see file loading or the time between the first file and the
+first drawn frame. `scripts/load-clock.py` measures both on the installed
+copies, with no client restart:
+
+```sh
+# on the client machine
+scripts/load-clock.py '/path/to/Interface/AddOns' apply     # then /reload twice
+luajit scripts/read-load-clock.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua'
+scripts/load-clock.py '/path/to/Interface/AddOns' restore   # then /reload
+```
+
+It marks every Lua file of the UnitFrames addons and of every embedded
+FramesUI copy, the `ADDON_LOADED` timeline, both `Perf:Startup` calls and the
+first five frames. Each load is one run in `UnitFramesDB.global.loadClockRuns`.
+The reader prints the time per addon folder, the slowest files, the timeline
+and every loaded addon's profiler metrics and Lua memory.
+
+#### Startup measurement (2026-12-21)
+
+Build d69f2cb, FramesUI v1.48.0, client 1.60.1 71542, Thalaron Neverwinter,
+solo, 11 addons loaded. Five reloads, three with the Blizzard Tooltip border
+and two with FramesUI. Times are from the first mark to the first frame.
+
+| Part | Blizzard Tooltip | FramesUI |
+|---|---|---|
+| First mark to first frame | 6.1 to 6.4 s | 5.3 to 5.4 s |
+| ClickGrid startup (`CG:Start`) | 3.45 to 3.58 s | 2.69 to 2.75 s |
+| Unit frame startup (6 frames) | 251 to 273 ms | 214 to 242 ms |
+| UnitFrames files, libraries and `ADDON_LOADED` | 139 to 144 ms | same |
+| of that, the embedded FramesUI copy | 62 to 67 ms | same |
+| Every other FramesUI copy (4 addons) | 23 to 33 ms each | same |
+
+ClickGrid startup builds all nine headers (135 cells) while solo. The armed
+report (`/uf perf startup`, FramesUI border, 2721 ms) counts 2115 aura
+buttons created, 1800 styled and 3600 dispel registrations (7200 with the
+Blizzard Tooltip border); the aura phases take about 1580 ms of it and it
+allocates 255 MB. The UnitFrames copy of FramesUI (MINOR 48) lost to a newer
+copy on this client and still cost 62 to 67 ms: the client compiles all 48
+files of every copy. Ten seconds of solo combat cost 0.057 ms per profiler
+tick with no tick over 5 ms. There is no startup measurement from before the
+FramesUI migration to compare with.
+
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;
 arbitrary caller specs retain independent dynamic schemas. Derive a definition
