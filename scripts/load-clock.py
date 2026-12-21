@@ -6,8 +6,9 @@ Run it on the client machine against the INSTALLED addons, never the repo:
   scripts/load-clock.py <Interface/AddOns dir> restore  # then /reload once more
 
 apply keeps a copy of each folder it changes in /tmp/uf-loadclock-backup and
-puts one mark line in front of every Lua file of the UnitFrames addons and of
-every embedded FramesUI copy (*/Libs/FramesUI). The files are already in the
+puts one mark line in front of every Lua file of the UnitFrames addons, of the
+FramesUI and FramesUI_Widgets addons and of every FramesUI copy another addon
+still embeds (*/Libs/FramesUI). The files are already in the
 TOCs, so a /reload picks the marks up without a client restart. 20 seconds
 after PLAYER_ENTERING_WORLD the marks, the ADDON_LOADED timeline and each
 addon's profiler metrics go to UnitFramesDB.global.loadClockRuns (the last 8
@@ -20,6 +21,7 @@ import os, shutil, sys
 addons, mode = sys.argv[1], sys.argv[2]
 backup = "/tmp/uf-loadclock-backup"
 targets = sorted(name for name in os.listdir(addons) if name.startswith("UnitFrames"))
+targets += [name for name in ("FramesUI", "FramesUI_Widgets") if os.path.isdir(os.path.join(addons, name))]
 targets += sorted(os.path.join(name, "Libs", "FramesUI") for name in os.listdir(addons)
 	if not name.startswith("UnitFrames") and os.path.isdir(os.path.join(addons, name, "Libs", "FramesUI")))
 BOOT = ('if not UFLCF then UFLC=UFLC or {} UFLCF=CreateFrame("Frame") local f,n=UFLCF,0 '
