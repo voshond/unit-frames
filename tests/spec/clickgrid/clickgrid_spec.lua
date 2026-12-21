@@ -5,12 +5,15 @@ describe("ClickGrid companion", function()
 	local UF, CG
 	before_each(function() UF, CG = Helpers.LoadClickGrid() end)
 
-	it("keeps standalone units separate and prepares party and all raid subgroup capacity", function()
+	it("keeps standalone units separate and prepares raid subgroup capacity once a raid forms", function()
 		assert.equals(CG, UF.ClickGrid)
 		for _, key in ipairs(UF.Units.order) do
 			assert.is_not_nil(UF.Units.definitions[key])
 			assert.is_false(key == "member" or key == "clickgrid")
 		end
+		assert.equals(1, #UF.oUF.headers)
+		assert.equals(15, #CG.frames)
+		Helpers.JoinRaid({ 1 })
 		assert.equals(9, #UF.oUF.headers)
 		assert.equals(135, #CG.frames)
 		for key, header in pairs(CG.headers) do
@@ -39,6 +42,7 @@ describe("ClickGrid companion", function()
 	end)
 
 	it("resolves each style once per refresh and keeps member aura config apart from slots", function()
+		Helpers.JoinRaid({ 1 })
 		CG:Refresh()
 		local a = CG.headers.party:GetAttribute("child1")
 		local b = CG.headers.group3:GetAttribute("child2")
@@ -182,7 +186,7 @@ describe("ClickGrid companion", function()
 				+ CG.Layout.TitleHeight(cfg.titles) + 2 * cfg.border.padding
 		end
 		assert.equals(Height(2), CG.panel:GetHeight())
-		assert.equals("[group:raid] raid; [@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo",
+		assert.equals("[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo",
 			CG.panel.__state.drivers.roster)
 		assert.equals(5, CG.headers.party:GetAttribute("unitsPerColumn"))
 		assert.is_not_nil(CG.headers.party:GetAttribute("child5"))
@@ -212,6 +216,7 @@ describe("ClickGrid companion", function()
 	end)
 
 	it("creates alternate layouts outside combat and preserves all 40 primary slots", function()
+		Helpers.JoinRaid({ 1 })
 		assert.is_true(CG.Config:Set("panel.mode", "flat"))
 		local header = CG.headers.raid
 		assert.is_not_nil(header:GetAttribute("child40"))
@@ -230,6 +235,7 @@ describe("ClickGrid companion", function()
 	end)
 
 	it("preserves independent five-by-five preferences and forty-member secure capacity in both flows", function()
+		Helpers.JoinRaid({ 1 })
 		CG.Config:Set("panel.mode", "flat")
 		CG.Config:Set("panel.columns", 5)
 		CG.Config:Set("panel.rows", 5)
@@ -261,6 +267,7 @@ describe("ClickGrid companion", function()
 	end)
 
 	it("reserves title size and gap without changing grid spacing", function()
+		Helpers.JoinRaid({ 1 })
 		local cfg = CG.Config:Resolved()
 		local original = CG.Layout.Compute(cfg.panel, CG.metrics.member, CG.metrics.target, cfg.titles, cfg.border)
 		assert.equals("Group 1", CG:GetHeaderTitles(CG.headers.group1).label:GetText())

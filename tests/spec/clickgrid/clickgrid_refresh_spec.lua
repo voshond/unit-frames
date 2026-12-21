@@ -3,7 +3,11 @@ local Mock = Helpers.Mock
 
 describe("ClickGrid targeted refresh", function()
 	local UF, CG
-	before_each(function() UF, CG = Helpers.LoadClickGrid() end)
+	-- In a raid every subgroup header is live: counts cover all 45 member cells.
+	before_each(function()
+		UF, CG = Helpers.LoadClickGrid()
+		Helpers.JoinRaid({ 1 })
+	end)
 
 	local function Observe(edit)
 		UF.Perf.counters = {}
