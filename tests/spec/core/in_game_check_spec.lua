@@ -134,8 +134,9 @@ describe("In-game check #check", function()
 		local loads = {}
 		local function Load(open)
 			local perf = { inGameCheck = { step = 2, lines = {}, runs = {}, started = 0 } }
-			UF = Helpers.LoadAddon(true, false, { global = { inGameCheckOpen = open } }, nil, perf)
+			UF = Helpers.LoadAddon(false, false, { global = { inGameCheckOpen = open } }, nil, perf)
 			C_AddOns.LoadAddOn = function(name) loads[#loads + 1] = name; return true end
+			Mock.FireEvent("ADDON_LOADED", "UnitFrames")
 			Mock.FireEvent("PLAYER_ENTERING_WORLD")
 			Mock.RunTimers()
 		end
