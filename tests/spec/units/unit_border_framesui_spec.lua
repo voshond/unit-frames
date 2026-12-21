@@ -97,7 +97,6 @@ describe("Unit frame border in the FramesUI style #framesui", function()
 		-- reads UIParent's pixel unit.
 		uf.border.GetEffectiveScale = function() return 0.25 * scale(uf.border) end
 		UIParent.GetEffectiveScale = function() return 0.25 * uiScale(UIParent) end
-		finally(function() UIParent.GetEffectiveScale = uiScale end)
 		Helpers.Mock.FireEvent("UI_SCALE_CHANGED")
 		assert.same({ Border.Metrics(uf.border, uf.resolved.border) }, { box:GetMetrics() })
 		assert.is_true(box:GetMetrics() ~= size)
@@ -113,7 +112,6 @@ describe("Unit frame border in the FramesUI style #framesui", function()
 			applied = applied + 1
 			return apply(...)
 		end
-		finally(function() Border.ApplyTo = apply end)
 		Helpers.Mock.FireEvent("UI_SCALE_CHANGED")
 		Helpers.Mock.FireEvent("DISPLAY_SIZE_CHANGED")
 		assert.equals(0, applied)

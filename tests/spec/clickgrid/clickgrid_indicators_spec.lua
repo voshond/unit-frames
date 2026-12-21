@@ -288,7 +288,6 @@ describe("ClickGrid status indicators", function()
 			writes.glow = writes.glow + 1
 			return glowColor(...)
 		end
-		finally(function() UF.Glow.SetColor = glowColor end)
 		local previous = UnitThreatSituation
 		UnitThreatSituation = function() return 2 end
 		threat.Override(member)

@@ -823,6 +823,47 @@ in sessions 356 to 370 (session 369 has only the lab's intended blocked
 | FUM-40, FUM-41 debuff tint and halo | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs typed debuffs |
 | FUM-42 panel resize in combat | Not tested in the game: the owner accepted it untested (plan decision group-checks-untested); it needs a real group. Milestone criterion 4 now reads: the agent-run combat checks passed and these four are recorded as accepted untested |
 
+#### Threat, glow and scale handlers in combat (UNIT-86)
+
+`/uf perf combat` and `/uf perf watch` time the event handlers. Each
+`handler <key>` line gives the calls, the total and the longest run in
+milliseconds: `threat` (unit frames), `threatGrid` (ClickGrid cells) and
+`scale` (the one UI scale and screen size watcher, `ns.UI:OnPixelChange`).
+Counters: `threatGlowWrite` and `threatGlowSkip` per threat colour written or
+skipped, `glowColorWrite` per `Glow.SetColor`, `gridDispelRegister` per
+ClickGrid dispel piece registered. `decorationReflow <- File.lua:line < ...`
+names the two lines that asked for each reflow. These lines exist only in the
+two observation windows, because `debugstack` allocates.
+
+Changes:
+
+- A threat event with a plain status or percent equal to the last one writes
+  nothing. Secret values always write, because they cannot be compared.
+- A ClickGrid cell colours only the shown presentation (highlight or glow). A
+  style switch writes the last colour to the new presentation.
+- Border boxes and aura borders re-measure from one watcher, and only when
+  UIParent's pixel unit changed. FramesUI's own `RefreshAll` on these events
+  is in the pinned library and is not changed here.
+- The 75 `decorationReflow` calls in 10 s solo: from the code, the requester
+  is `PendingDamage:UpdateLethal`. Every health update and DoT draw on the
+  target asked for a reflow. Now only a change of the kill icon's gate asks
+  for one. Confirm it in game with the `decorationReflow <-` lines.
+
+Offline numbers (`luajit scripts/threat-probe.lua` under the mock, 45
+ClickGrid cells, 10 threat events with an unchanged status per cell; the mock
+counts `SetVertexColor`, `SetAlpha`, `Show`, `Hide` and `SetShown`):
+
+| Case | main (d69f2cb) | UNIT-86 |
+| --- | --- | --- |
+| ClickGrid cells, glow style | 3600 writes (8 per cell and event) | 0 |
+| ClickGrid cells, highlight style | 0 counted (the mock does not log the highlight write) | 0 |
+| Target frame, 10 events | 80 writes | 0 |
+| Scale event with the same pixel unit | 0 counted | 0, both re-measure loops skipped |
+
+In-game numbers: run `/uf perf combat` with the 40-member preview open or in a
+group, before and after this change, and add the `handler` lines and the
+`decorationReflow` total here.
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
