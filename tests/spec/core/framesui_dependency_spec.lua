@@ -53,6 +53,15 @@ describe("FramesUI addon dependency #framesui", function()
 		assert.is_true(ns.UI.ready)
 	end)
 
+	-- An existing install: a fresh one opens Getting started, a window.
+	it("leaves FramesUI_Widgets unloaded at login with frames and ClickGrid", function()
+		local _, CG = Helpers.LoadClickGrid(false, {})
+		CG.Config:Set("panel.hideBlizzardFrames", true)
+		Mock.FireEvent("PLAYER_ENTERING_WORLD", true, false)
+		Mock.RunTimers()
+		assert.is_false(Helpers.WidgetsLoaded())
+	end)
+
 	it("loads FramesUI_Widgets when /uf check opens its window", function()
 		local ns = Helpers.LoadAddon(true, true)
 		Mock.FireEvent("PLAYER_ENTERING_WORLD", true, false)
