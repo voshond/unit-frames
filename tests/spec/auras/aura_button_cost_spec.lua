@@ -203,6 +203,29 @@ describe("Aura button cost #perf", function()
 		end)
 	end)
 
+	-- UNIT-84: the startup report's aura counters for a solo player
+	-- without auras, ClickGrid's nine headers included.
+	it("creates no aura button at a solo startup without auras #clickgrid", function()
+		local UF, CG = Helpers.LoadClickGrid()
+		assert.equals(9, #UF.oUF.headers)
+		CG:Refresh()
+		for _, unit in ipairs(UF.Units.order) do UF.Units:Refresh(unit) end
+		-- Native slots (category auras, indicators) keep their one button each:
+		-- no part's group button exists, none is styled and nothing is tinted.
+		local groupButtons, styled, tinted = 0, 0, 0
+		for _, object in ipairs(Helpers.Mock.objects) do
+			local state = rawget(object, "__state")
+			if state and state.dispelTextures then
+				if object.ufKind == "buffs" or object.ufKind == "debuffs" then groupButtons = groupButtons + 1 end
+				if object.ufStyleToken then styled = styled + 1 end
+				tinted = tinted + (next(state.dispelTextures) and 1 or 0)
+			end
+		end
+		assert.equals(0, groupButtons)
+		assert.equals(0, styled)
+		assert.equals(0, tinted)
+	end)
+
 	for _, border in ipairs({ "UnitFrames Pixel", "FramesUI" }) do
 		it("registers no glow pieces while the debuff glow is off (" .. border .. ")", function()
 			ns.Config:SetUnitValue("player", "auras", { dispelBorder = true, border = { enabled = true, border = border } })
