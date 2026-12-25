@@ -118,6 +118,7 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION_IDS: ${{ vars.CF_GAME_VERSION_IDS }}
+          CF_FRAMESUI_SLUG: ${{ vars.CF_FRAMESUI_SLUG }}
           CF_CHANGELOG: ${{ github.event.release.body }}
           CF_PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
