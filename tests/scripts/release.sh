@@ -107,7 +107,7 @@ if luajit scripts/validate-release.lua "$release_test_tmp/unpacked" 0.0.0-beta.1
 	echo 'Validator accepted a missing font license.' >&2; exit 1
 fi
 
-export CF_PROJECT_ID=123 CF_GAME_VERSION_IDS=456,789
+export CF_PROJECT_ID=123 CF_GAME_VERSION_IDS=456,789 CF_FRAMESUI_SLUG=framesui-test
 export CF_CHANGELOG=$'Quoted "notes"\nsecond line'
 metadata="$(bash scripts/publish-curseforge.sh --dry-run "$archive" v0.0.0-beta.1)"
 jq -e '.releaseType == "beta" and .gameVersions == [456,789] and .changelog == "Quoted \"notes\"\nsecond line"' <<< "$metadata" >/dev/null
@@ -115,6 +115,13 @@ for tag in v0.0.0-alpha.1 v0.0.0 v0.0.0+build-metadata 1.0.0 1.0.0-alpha.1 1.0.0
 	metadata="$(bash scripts/publish-curseforge.sh --dry-run "$archive" "$tag")"
 	case "$tag" in *alpha*) expected=alpha ;; *beta*) expected=beta ;; *) expected=release ;; esac
 	jq -e --arg type "$expected" '.releaseType == $type' <<< "$metadata" >/dev/null
+done
+# The ZIP leaves FramesUI out: every upload names it as a required dependency.
+jq -e '.relations.projects == [{slug: "framesui-test", type: "requiredDependency"}]' <<< "$metadata" >/dev/null
+for slug in '' 'Not A Slug'; do
+	if CF_FRAMESUI_SLUG="$slug" bash scripts/publish-curseforge.sh --dry-run "$archive" v0.0.0 >/dev/null 2>&1; then
+		echo "Uploader accepted the FramesUI slug '$slug'." >&2; exit 1
+	fi
 done
 if CF_GAME_VERSION_IDS='1,garbage' bash scripts/publish-curseforge.sh --dry-run "$archive" v0.0.0 >/dev/null 2>&1; then
 	echo 'Uploader accepted an invalid game-version list.' >&2; exit 1
@@ -129,7 +136,11 @@ chmod +x "$release_test_tmp/bin/curl"
 export PATH="$release_test_tmp/bin:$PATH" CF_API_TOKEN=offline-test-token
 export CF_TEST_UPLOAD_LOG="$release_test_tmp/uploads" CF_TEST_METADATA="$release_test_tmp/metadata.json"
 [[ "$(bash scripts/publish-curseforge.sh "$archive" v0.0.0)" == 42 ]]
-jq -e '.changelog == "Quoted \"notes\"\nsecond line" and .releaseType == "release"' "$CF_TEST_METADATA" >/dev/null
+jq -e '.changelog == "Quoted \"notes\"\nsecond line" and .releaseType == "release"
+	and .relations.projects[0].slug == "framesui-test"' "$CF_TEST_METADATA" >/dev/null
+if CF_FRAMESUI_SLUG= bash scripts/publish-curseforge.sh "$archive" v0.0.0 >/dev/null 2>&1; then
+	echo 'Uploader ran without the FramesUI project.' >&2; exit 1
+fi
 if CF_TEST_MISSING_VERSION=true bash scripts/publish-curseforge.sh "$archive" v0.0.0 >/dev/null 2>&1; then
 	echo 'Uploader ignored a missing game-version ID.' >&2; exit 1
 fi
