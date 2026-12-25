@@ -62,6 +62,7 @@ end
 function Start(self)
 	self:Measure()
 	self.panel = CreateFrame("Frame", "UnitFramesClickGridPanel", UIParent, "SecureHandlerStateTemplate")
+	function self.panel.SmartCast(_, ...) self.Announce:Arm(...) end
 	self.background = CreateFrame("Frame", nil, self.panel, "BackdropTemplate")
 	self.background:SetAllPoints()
 	self.panel:SetAttribute("_onstate-roster", [[

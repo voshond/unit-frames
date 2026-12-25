@@ -119,6 +119,11 @@ client after adding it. For local builds and incremental updates, see the
   another spell. Dead members, units outside the group and the player keep
   the normal binding. Both smart casts are saved per character and
   specialization, like the bindings.
+- **Announce in group chat** (off by default, one toggle each under Smart
+  resurrect and Smart summon): says whom you cast on, with an editable message
+  where `%t` is the member's name. It goes to raid, party or instance chat when
+  the cast starts, so a failed click says nothing. Another cast on the same
+  member within 10 seconds stays silent, and so do casts from outside the grid.
 - Independent native buff/debuff rows, own-cast/dispel filters, timers,
   stacks, borders, duration limits and native sorting. The buff row is on by
   default with **My heals & shields**: your own heals over time, shields and

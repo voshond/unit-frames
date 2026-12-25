@@ -5,31 +5,12 @@ describe("ClickGrid smart casts #bindings", function()
 	local UF, CG, B, frame
 	local keys, grouped
 
-	-- The restricted environment's own functions, which the mock does not
-	-- install: modifier, combat and group state and the help/dead conditionals.
-	local function InstallRestricted()
-		keys, grouped = {}, { party1 = true, party1target = true }
-		_G.IsAltKeyDown = function() return keys.alt == true end
-		_G.IsControlKeyDown = function() return keys.ctrl == true end
-		_G.IsShiftKeyDown = function() return keys.shift == true end
-		_G.PlayerInCombat = function() return Mock.inCombat == true end
-		_G.UnitPlayerOrPetInParty = function(unit) return grouped[unit] == true end
-		_G.UnitPlayerOrPetInRaid = function() return false end
-		_G.SecureCmdOptionParse = function(text)
-			local unit, state, result = text:match("^%[@([^,]+),help,(%a+)%] (%a+)$")
-			if unit and (state == "dead") == (UnitIsDead(unit) == true) then return result end
-		end
-	end
-
 	local function Class(file)
 		_G.UnitClass = function() return file, file, 1 end
 		Mock.FireEvent("SPELLS_CHANGED")
 	end
 
-	-- The wrapper as the client runs it: OnClick's pre-body takes button, down.
-	local function Click(button, down)
-		return Mock.RunRestrictedSnippet(CG.panel, "local button, down = ...\n" .. B.SMART_CLICK, frame, button, down == true)
-	end
+	local function Click(button, down) return Helpers.SmartClick(CG, frame, button, down) end
 	local function Press(button) return Click(button, true) end
 
 	local function Resolved(key)
@@ -39,10 +20,10 @@ describe("ClickGrid smart casts #bindings", function()
 	before_each(function()
 		UF, CG = Helpers.LoadClickGrid()
 		B = CG.Bindings
-		InstallRestricted()
 		local cell = CG.headers.party:GetAttribute("child1")
 		cell:SetAttribute("unit", "party1")
 		frame = cell.Member
+		keys, grouped = Helpers.InstallSmartClicks(CG)
 	end)
 
 	it("wraps every grid button once and stays inert for classes without smart spells", function()

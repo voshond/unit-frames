@@ -43,14 +43,14 @@ for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
 for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
 B.buttonValues, B.modifierValues = buttonValues, modifierValues
 B.SMART = {
-	{ key = "resurrect", label = "Smart resurrect", button = 1, slots = {
+	{ key = "resurrect", label = "Smart resurrect", button = 1, message = "Resurrecting %t", slots = {
 		{ virtual = "ufcgresooc", toggle = "outOfCombat", spell = "outOfCombatSpell", label = "out of combat",
 			defaults = { DRUID = 437138, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
 		{ virtual = "ufcgrescombat", toggle = "inCombat", spell = "inCombatSpell", label = "in combat",
 			defaults = { DRUID = 20484 } },
 	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
 		.. " binding. Released ghosts and living members keep the normal binding." },
-	{ key = "summon", label = "Smart summon", button = 3, slots = {
+	{ key = "summon", label = "Smart summon", button = 3, message = "Summoning %t, please click the portal", slots = {
 		{ virtual = "ufcgport", spell = "spell", label = "", targeted = true, defaults = { WARLOCK = 698 } },
 	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
 		.. " instead of the click's binding." },
@@ -73,6 +73,12 @@ for _, feature in ipairs(B.SMART) do
 			tooltip = "Spell ID or localized name. Empty uses your class's own.",
 			hidden = function(c) return not c.enabled or toggle ~= nil and not c[toggle] end }
 	end
+	schema[#schema + 1] = { key = "announce", type = "toggle", label = "Announce in group chat", default = false, hidden = SmartOff,
+		tooltip = "Say whom you cast on in raid, party or instance chat when the cast starts. Outside a group, or while the"
+			.. " game blocks addon chat, nothing is sent." }
+	schema[#schema + 1] = { key = "message", type = "text", label = "Message", default = feature.message,
+		tooltip = "%t is the member's name. Empty uses the default message.",
+		hidden = function(c) return not c.enabled or not c.announce end }
 	feature.schema = schema
 	B.schema[#B.schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = schema }
 end
@@ -134,7 +140,8 @@ end
 -- has not released, in the current combat phase; summon on a living party or
 -- raid member. The summon's press targets the member, and its release casts
 -- only when that press aimed at the same unit; every other press is dropped,
--- because the unit button acts on both. Any other click keeps its binding. Runs
+-- because the unit button acts on both. The panel's SmartCast hears of each
+-- smart cast, for its announcement. Any other click keeps its binding. Runs
 -- in the restricted environment: the unit is the button's own or its cell's.
 B.SMART_CLICK = [[
 	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
@@ -148,7 +155,11 @@ B.SMART_CLICK = [[
 	if not down and button == self:GetAttribute("ufcg-resurrect-button") and modifiers == self:GetAttribute("ufcg-resurrect-modifiers")
 		and not UnitIsGhost(unit) and SecureCmdOptionParse("[@" .. unit .. ",help,dead] dead") then
 		local virtual = PlayerInCombat() and "ufcgrescombat" or "ufcgresooc"
-		if self:GetAttribute("*spell-" .. virtual) then return virtual end
+		local spell = self:GetAttribute("*spell-" .. virtual)
+		if spell then
+			control:CallMethod("SmartCast", virtual, unit, spell)
+			return virtual
+		end
 	end
 	if self:GetAttribute("*type-ufcgport") and button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
 		and unit ~= "player" and (UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit))
@@ -157,7 +168,9 @@ B.SMART_CLICK = [[
 			self:SetAttribute("ufcg-aimed", unit)
 			return "ufcgportaim"
 		end
-		return self:GetAttribute("ufcg-aimed") == unit and "ufcgport"
+		if self:GetAttribute("ufcg-aimed") ~= unit then return false end
+		control:CallMethod("SmartCast", "ufcgport", unit, self:GetAttribute("*spell-ufcgport"))
+		return "ufcgport"
 	end
 	if down then
 		self:SetAttribute("ufcg-aimed", nil)
