@@ -244,6 +244,31 @@ function Helpers.LoadClickGrid(workbench, saved)
 	return ns, cg, ns.Workbench
 end
 
+-- The restricted environment the smart click snippet uses and the mock lacks:
+-- modifier, combat and group state, the help/dead conditionals, and the
+-- handle's CallMethod, which runs its method as addon code. Returns the held
+-- modifier keys and the units in the group, both for specs to change.
+function Helpers.InstallSmartClicks(cg)
+	local keys, grouped = {}, { party1 = true, party1target = true }
+	_G.IsAltKeyDown = function() return keys.alt == true end
+	_G.IsControlKeyDown = function() return keys.ctrl == true end
+	_G.IsShiftKeyDown = function() return keys.shift == true end
+	_G.PlayerInCombat = function() return Mock.inCombat == true end
+	_G.UnitPlayerOrPetInParty = function(unit) return grouped[unit] == true end
+	_G.UnitPlayerOrPetInRaid = function() return false end
+	_G.SecureCmdOptionParse = function(text)
+		local unit, state, result = text:match("^%[@([^,]+),help,(%a+)%] (%a+)$")
+		if unit and (state == "dead") == (UnitIsDead(unit) == true) then return result end
+	end
+	cg.panel.CallMethod = function(self, name, ...) Mock.RunTainted(self[name], self, ...) end
+	return keys, grouped
+end
+
+-- One click of the smart wrapper as the client runs it (OnClick's pre-body).
+function Helpers.SmartClick(cg, frame, button, down)
+	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)
+end
+
 -- Puts the player in a raid: subgroups[i] is member i's subgroup. ClickGrid
 -- builds its raid headers on the roster update this fires.
 function Helpers.JoinRaid(subgroups)

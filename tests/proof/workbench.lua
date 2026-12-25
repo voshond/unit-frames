@@ -75,12 +75,13 @@ local function ClickSpells(part)
 			workbench.handle.frame:SetSize(700, 460)
 			return workbench.handle.frame
 		end
-		workbench:SelectSection("friendly")
+		if part == "announce" then cg.Config:SetSmart("resurrect", "announce", true) end
+		workbench:SelectSection(part == "announce" and "resurrect" or "friendly")
 		local content = workbench.inspector.scroll:GetContent()
 		content:SetParent(UIParent)
 		content:ClearAllPoints()
 		content:SetPoint("TOPLEFT")
-		content:SetSize(320, 200)
+		content:SetSize(320, part == "announce" and 420 or 200)
 		workbench.inspector:Refresh()
 		return content
 	end
@@ -166,6 +167,7 @@ return {
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-binding-slot", build = ClickSpells("slot") },
+	{ name = "clickgrid-announce", build = ClickSpells("announce") },
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },
 	{ name = "clickgrid-buffs-inside", build = BuffShowcase(2) },
 	{ name = "clickgrid-buffs-bar", build = BuffShowcase(3) },

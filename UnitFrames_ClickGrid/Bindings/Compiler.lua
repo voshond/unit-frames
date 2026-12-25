@@ -34,24 +34,23 @@ end
 
 -- Smart casts: a trigger click on a member in the right state casts a class
 -- spell instead of the click's binding. Each slot is one virtual button with
--- its class defaults; an empty spell uses them. Druids have no out-of-combat
--- resurrection in this client: Rebirth serves both. A targeted slot's spell
+-- its class defaults; an empty spell uses them. A targeted slot's spell
 -- ignores the unit attribute and acts on the current target (Ritual of
--- Summoning), so its click targets the unit first through a macro.
+-- Summoning): the mouse press targets the unit and the release casts.
 B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
 local buttonValues, modifierValues = {}, {}
 for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
 for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
 B.buttonValues, B.modifierValues = buttonValues, modifierValues
 B.SMART = {
-	{ key = "resurrect", label = "Smart resurrect", button = 1, slots = {
+	{ key = "resurrect", label = "Smart resurrect", button = 1, message = "Resurrecting %t", slots = {
 		{ virtual = "ufcgresooc", toggle = "outOfCombat", spell = "outOfCombatSpell", label = "out of combat",
-			defaults = { DRUID = 20484, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
+			defaults = { DRUID = 437138, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
 		{ virtual = "ufcgrescombat", toggle = "inCombat", spell = "inCombatSpell", label = "in combat",
 			defaults = { DRUID = 20484 } },
 	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
 		.. " binding. Released ghosts and living members keep the normal binding." },
-	{ key = "summon", label = "Smart summon", button = 3, slots = {
+	{ key = "summon", label = "Smart summon", button = 3, message = "Summoning %t, please click the portal", slots = {
 		{ virtual = "ufcgport", spell = "spell", label = "", targeted = true, defaults = { WARLOCK = 698 } },
 	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
 		.. " instead of the click's binding." },
@@ -74,6 +73,12 @@ for _, feature in ipairs(B.SMART) do
 			tooltip = "Spell ID or localized name. Empty uses your class's own.",
 			hidden = function(c) return not c.enabled or toggle ~= nil and not c[toggle] end }
 	end
+	schema[#schema + 1] = { key = "announce", type = "toggle", label = "Announce in group chat", default = false, hidden = SmartOff,
+		tooltip = "Say whom you cast on in raid, party or instance chat when the cast starts. Outside a group, or while the"
+			.. " game blocks addon chat, nothing is sent." }
+	schema[#schema + 1] = { key = "message", type = "text", label = "Message", default = feature.message,
+		tooltip = "%t is the member's name. Empty uses the default message.",
+		hidden = function(c) return not c.enabled or not c.announce end }
 	feature.schema = schema
 	B.schema[#B.schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = schema }
 end
@@ -133,25 +138,43 @@ end
 -- The secure pre-click wrapper of every grid button. A matching trigger click
 -- becomes a smart virtual button: resurrect on a dead, assistable unit that
 -- has not released, in the current combat phase; summon on a living party or
--- raid member, targeting them first. Any other click keeps its binding. Runs
+-- raid member. The summon's press targets the member, and its release casts
+-- only when that press aimed at the same unit; every other press is dropped,
+-- because the unit button acts on both. The panel's SmartCast hears of each
+-- smart cast, for its announcement. Any other click keeps its binding. Runs
 -- in the restricted environment: the unit is the button's own or its cell's.
 B.SMART_CLICK = [[
 	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
-	if not unit then return end
+	if not unit then
+		if down then return false end
+		return
+	end
 	unit = unit .. (self:GetAttribute("unitsuffix") or "")
 	local modifiers = (IsAltKeyDown() and "alt-" or "") .. (IsControlKeyDown() and "ctrl-" or "")
 		.. (IsShiftKeyDown() and "shift-" or "")
-	if button == self:GetAttribute("ufcg-resurrect-button") and modifiers == self:GetAttribute("ufcg-resurrect-modifiers")
+	if not down and button == self:GetAttribute("ufcg-resurrect-button") and modifiers == self:GetAttribute("ufcg-resurrect-modifiers")
 		and not UnitIsGhost(unit) and SecureCmdOptionParse("[@" .. unit .. ",help,dead] dead") then
 		local virtual = PlayerInCombat() and "ufcgrescombat" or "ufcgresooc"
-		if self:GetAttribute("*spell-" .. virtual) then return virtual end
+		local spell = self:GetAttribute("*spell-" .. virtual)
+		if spell then
+			control:CallMethod("SmartCast", virtual, unit, spell)
+			return virtual
+		end
 	end
-	local port = self:GetAttribute("*spell-ufcgport")
-	if port and button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
+	if self:GetAttribute("*type-ufcgport") and button == self:GetAttribute("ufcg-summon-button") and modifiers == self:GetAttribute("ufcg-summon-modifiers")
 		and unit ~= "player" and (UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit))
 		and SecureCmdOptionParse("[@" .. unit .. ",help,nodead] alive") then
-		self:SetAttribute("*macrotext-ufcgport", "/target " .. unit .. "\n/cast " .. port)
+		if down then
+			self:SetAttribute("ufcg-aimed", unit)
+			return "ufcgportaim"
+		end
+		if self:GetAttribute("ufcg-aimed") ~= unit then return false end
+		control:CallMethod("SmartCast", "ufcgport", unit, self:GetAttribute("*spell-ufcgport"))
 		return "ufcgport"
+	end
+	if down then
+		self:SetAttribute("ufcg-aimed", nil)
+		return false
 	end
 ]]
 
@@ -276,6 +299,14 @@ function B:Compile(config)
 			armed = armed or name ~= nil
 			Set("*type-" .. slot.virtual, name and (slot.targeted and "macro" or "spell") or nil)
 			Set("*spell-" .. slot.virtual, name)
+			if slot.targeted then
+				-- The client ignores a target action set directly on a button
+				-- without a click binding, so it is reached through helpbutton,
+				-- as the grid's own bindings are.
+				Set("*macrotext-" .. slot.virtual, name and "/cast " .. name or nil)
+				Set("*helpbutton-" .. slot.virtual .. "aim", name and slot.virtual .. "target" or nil)
+				Set("*type-" .. slot.virtual .. "target", name and "target" or nil)
+			end
 		end
 		local prefix
 		for _, modifier in ipairs(self.modifiers) do
@@ -292,6 +323,7 @@ end
 -- written, so one edit does not rewrite every binding on every frame. A
 -- removal the frame has never had is recorded without a write.
 local applied = setmetatable({}, { __mode = "k" })
+local presses = setmetatable({}, { __mode = "k" })
 local NIL = {}
 
 function B:Apply(frame, plan)
@@ -313,6 +345,12 @@ function B:Apply(frame, plan)
 			frame:SetAttribute(attribute.key, attribute.value)
 			last[attribute.key] = value
 		end
+	end
+	-- Clicks act on release; only an armed summon also needs its button's press.
+	local button = frame:GetAttribute("ufcg-summon-button")
+	if presses[frame] ~= button then
+		if button then frame:RegisterForClicks("AnyUp", button .. "Down") else frame:RegisterForClicks("AnyUp") end
+		presses[frame] = button
 	end
 end
 

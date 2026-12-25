@@ -105,8 +105,7 @@ client after adding it. For local builds and incremental updates, see the
 - **Smart resurrect** (Click spells page, on by default): a left click on a dead
   friendly member, or on a member's target, casts a resurrection instead of
   the click's binding. Out of combat it casts the class spell (Resurrection,
-  Redemption, Ancestral Spirit, or Rebirth for Druids, who have no other
-  resurrection). In combat only Druids get one, Rebirth. Choose another
+  Redemption, Ancestral Spirit or Revive). In combat only Druids get one, Rebirth. Choose another
   trigger button and modifiers, switch either phase off, or type another
   spell for it. Spells cast by name, so the highest known rank is used.
   A secure pre-click wrapper decides when you click, so it works in combat.
@@ -114,10 +113,17 @@ client after adding it. For local builds and incremental updates, see the
   note shows the active spells.
 - **Smart summon** (Click spells page, on by default): a Warlock's middle click
   on a living party or raid member casts Ritual of Summoning on them instead
-  of the click's binding. Set its own trigger button and modifiers, or type
+  of the click's binding. The ritual acts on your target, so pressing the
+  button targets the member and releasing it casts; the member stays your
+  target. Set its own trigger button and modifiers, or type
   another spell. Dead members, units outside the group and the player keep
   the normal binding. Both smart casts are saved per character and
   specialization, like the bindings.
+- **Announce in group chat** (off by default, one toggle each under Smart
+  resurrect and Smart summon): says whom you cast on, with an editable message
+  where `%t` is the member's name. It goes to raid, party or instance chat when
+  the cast starts, so a failed click says nothing. Another cast on the same
+  member within 10 seconds stays silent, and so do casts from outside the grid.
 - Independent native buff/debuff rows, own-cast/dispel filters, timers,
   stacks, borders, duration limits and native sorting. The buff row is on by
   default with **My heals & shields**: your own heals over time, shields and
@@ -230,8 +236,8 @@ Before relying on the panel for healing, verify on the actual Forever client:
    tooltips, and switching cells or Workbench entries after a drop.
    Smart resurrect on dead members, member targets and released ghosts, in
    and out of combat, with each trigger button and modifier. Smart summon on
-   party and raid members, that Ritual of Summoning takes the clicked unit as
-   its target, and that the player and dead members keep their binding.
+   party and raid members, that one click summons the clicked unit with no
+   target or another target selected, and that the player and dead members keep their binding.
 3. Targets appearing/disappearing, native buff slots, aura timers/counts/dispel
    colors, private auras, status transitions and opaque values during combat.
 4. Full-health/damaged shields in both placements, style/theme/profile switches,

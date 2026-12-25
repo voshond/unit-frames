@@ -5,31 +5,13 @@ describe("ClickGrid smart casts #bindings", function()
 	local UF, CG, B, frame
 	local keys, grouped
 
-	-- The restricted environment's own functions, which the mock does not
-	-- install: modifier, combat and group state and the help/dead conditionals.
-	local function InstallRestricted()
-		keys, grouped = {}, { party1 = true, party1target = true }
-		_G.IsAltKeyDown = function() return keys.alt == true end
-		_G.IsControlKeyDown = function() return keys.ctrl == true end
-		_G.IsShiftKeyDown = function() return keys.shift == true end
-		_G.PlayerInCombat = function() return Mock.inCombat == true end
-		_G.UnitPlayerOrPetInParty = function(unit) return grouped[unit] == true end
-		_G.UnitPlayerOrPetInRaid = function() return false end
-		_G.SecureCmdOptionParse = function(text)
-			local unit, state, result = text:match("^%[@([^,]+),help,(%a+)%] (%a+)$")
-			if unit and (state == "dead") == (UnitIsDead(unit) == true) then return result end
-		end
-	end
-
 	local function Class(file)
 		_G.UnitClass = function() return file, file, 1 end
 		Mock.FireEvent("SPELLS_CHANGED")
 	end
 
-	-- The wrapper as the client runs it: OnClick's pre-body takes button, down.
-	local function Click(button)
-		return Mock.RunRestrictedSnippet(CG.panel, "local button, down = ...\n" .. B.SMART_CLICK, frame, button, false)
-	end
+	local function Click(button, down) return Helpers.SmartClick(CG, frame, button, down) end
+	local function Press(button) return Click(button, true) end
 
 	local function Resolved(key)
 		return UF.Schema.Resolve(B.schema, CG.Config:GetBindings())[key]
@@ -38,10 +20,10 @@ describe("ClickGrid smart casts #bindings", function()
 	before_each(function()
 		UF, CG = Helpers.LoadClickGrid()
 		B = CG.Bindings
-		InstallRestricted()
 		local cell = CG.headers.party:GetAttribute("child1")
 		cell:SetAttribute("unit", "party1")
 		frame = cell.Member
+		keys, grouped = Helpers.InstallSmartClicks(CG)
 	end)
 
 	it("wraps every grid button once and stays inert for classes without smart spells", function()
@@ -57,12 +39,12 @@ describe("ClickGrid smart casts #bindings", function()
 	end)
 
 	describe("resurrect", function()
-		it("casts Rebirth on a dead druid target in and out of combat by name", function()
+		it("casts Revive on a dead druid target out of combat and Rebirth in combat, by name", function()
 			Class("DRUID")
 			assert.equals("LeftButton", frame:GetAttribute("ufcg-resurrect-button"))
 			assert.equals("", frame:GetAttribute("ufcg-resurrect-modifiers"))
 			assert.equals("spell", frame:GetAttribute("*type-ufcgresooc"))
-			assert.equals("Spell 20484", frame:GetAttribute("*spell-ufcgresooc"))
+			assert.equals("Spell 437138", frame:GetAttribute("*spell-ufcgresooc"))
 			assert.equals("Spell 20484", frame:GetAttribute("*spell-ufcgrescombat"))
 			assert.is_nil(Click("LeftButton"), "a living member keeps the binding")
 			Mock.dead.party1 = true
@@ -127,7 +109,18 @@ describe("ClickGrid smart casts #bindings", function()
 			Mock.inCombat = false
 			Mock.FireEvent("PLAYER_REGEN_ENABLED")
 			assert.is_nil(frame:GetAttribute("*spell-ufcgrescombat"))
-			assert.equals("Spell 20484", frame:GetAttribute("*spell-ufcgresooc"))
+			assert.equals("Spell 437138", frame:GetAttribute("*spell-ufcgresooc"))
+		end)
+
+		it("never spends Rebirth out of combat for a druid without Revive, and says why", function()
+			Mock.unknownSpells[437138] = true
+			Class("DRUID")
+			Mock.dead.party1 = true
+			assert.is_nil(Click("LeftButton"))
+			assert.equals(1, #CG.bindingErrors)
+			assert.is_not_nil(CG.bindingErrors[1]:find("Smart resurrect / out of combat", 1, true))
+			Mock.inCombat = true
+			assert.equals("ufcgrescombat", Click("LeftButton"))
 		end)
 	end)
 
@@ -139,14 +132,51 @@ describe("ClickGrid smart casts #bindings", function()
 			assert.equals("macro", frame:GetAttribute("*type-ufcgport"))
 			assert.equals("Spell 698", frame:GetAttribute("*spell-ufcgport"))
 			assert.is_nil(frame:GetAttribute("ufcg-resurrect-button"), "warlocks have no resurrection")
-			assert.equals("ufcgport", Click("MiddleButton"))
-			assert.equals("/target party1\n/cast Spell 698", frame:GetAttribute("*macrotext-ufcgport"),
-				"the ritual summons the current target, so the click targets the member first")
+			assert.equals("/cast Spell 698", frame:GetAttribute("*macrotext-ufcgport"))
+			assert.equals("ufcgportaim", Press("MiddleButton"), "the press targets the member")
+			assert.equals("ufcgporttarget", frame:GetAttribute("*helpbutton-ufcgportaim"))
+			assert.equals("target", frame:GetAttribute("*type-ufcgporttarget"))
+			assert.is_nil(frame:GetAttribute("*type-ufcgportaim"), "the client drops a direct target action")
+			assert.equals("ufcgport", Click("MiddleButton"), "the release casts on that target")
 			assert.is_nil(Click("LeftButton"))
 			Mock.dead.party1 = true
 			assert.is_nil(Click("MiddleButton"), "the dead keep the binding")
 			Mock.dead.party1, grouped.party1 = nil, nil
 			assert.is_nil(Click("MiddleButton"), "units outside the group keep the binding")
+		end)
+
+		it("casts only after a press that aimed at the same member", function()
+			Class("WARLOCK")
+			assert.is_false(Click("MiddleButton"), "no press")
+			Press("MiddleButton")
+			CG.headers.party:GetAttribute("child1"):SetAttribute("unit", "party2")
+			grouped.party2 = true
+			assert.is_false(Click("MiddleButton"), "the cell changed its member")
+			Press("MiddleButton")
+			keys.shift = true
+			assert.is_false(Press("MiddleButton"), "a press without the trigger does nothing")
+			keys.shift = nil
+			assert.is_false(Click("MiddleButton"), "and clears the aim")
+		end)
+
+		it("takes the press of its trigger button only, and only while armed", function()
+			assert.same({ "AnyUp" }, frame.__state.clicks)
+			Class("WARLOCK")
+			assert.same({ "AnyUp", "MiddleButtonDown" }, frame.__state.clicks)
+			CG.Config:SetSmart("summon", "button", 4)
+			assert.same({ "AnyUp", "Button4Down" }, frame.__state.clicks)
+			CG.Config:SetSmart("summon", "enabled", false)
+			assert.same({ "AnyUp" }, frame.__state.clicks)
+		end)
+
+		it("drops presses on dead members and on cells without a unit", function()
+			Class("WARLOCK")
+			Mock.dead.party1 = true
+			assert.is_false(Press("MiddleButton"))
+			CG.headers.party:GetAttribute("child1"):SetAttribute("unit", nil)
+			frame:SetAttribute("unit", nil)
+			assert.is_false(Press("MiddleButton"))
+			assert.is_nil(Click("MiddleButton"))
 		end)
 
 		it("never summons the player", function()
@@ -164,6 +194,7 @@ describe("ClickGrid smart casts #bindings", function()
 			assert.equals("alt-", frame:GetAttribute("ufcg-summon-modifiers"))
 			assert.is_nil(Click("LeftButton"))
 			keys.alt = true
+			assert.equals("ufcgportaim", Press("LeftButton"))
 			assert.equals("ufcgport", Click("LeftButton"))
 			assert.equals("Smart summon (Alt + Left): Spell 698", B:DescribeSmart(B.SMART[2], Resolved("summon")))
 			assert.is_true(CG.Config:SetSmart("summon", "enabled", false))
@@ -174,7 +205,7 @@ describe("ClickGrid smart casts #bindings", function()
 
 	it("describes the active spells on the binding grid", function()
 		Class("DRUID")
-		assert.equals("Smart resurrect (Left): Spell 20484 out of combat, Spell 20484 in combat",
+		assert.equals("Smart resurrect (Left): Spell 437138 out of combat, Spell 20484 in combat",
 			B:DescribeSmart(B.SMART[1], Resolved("resurrect")))
 		assert.equals("Smart summon: no spell for your class", B:DescribeSmart(B.SMART[2], Resolved("summon")))
 	end)
