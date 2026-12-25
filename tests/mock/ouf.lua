@@ -128,9 +128,13 @@ return function(Mock)
 		function header:Show()
 			self.__state.shown = true
 			if not self:IsVisible() then return end
-			if self:GetAttribute("startingIndex") < 0 and not self:GetAttribute("child1") then
+			-- Like SecureGroupHeaders.lua: creates the children it lacks, keeps the others.
+			local startingIndex = self:GetAttribute("startingIndex")
+			if startingIndex and startingIndex < 0 then
 				local capacity = self:GetAttribute("unitsPerColumn") * self:GetAttribute("maxColumns")
-				for i = 1, capacity do
+				local first = 1
+				while self:GetAttribute("child" .. first) do first = first + 1 end
+				for i = first, capacity do
 					local cell = Mock.NewObject("Button", self, name .. "UnitButton" .. i)
 					cell.__strict = true
 					cell.__state.protected = true

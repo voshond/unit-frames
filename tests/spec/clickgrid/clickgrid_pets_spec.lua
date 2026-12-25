@@ -340,6 +340,7 @@ describe("ClickGrid pets", function()
 		Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, 2, { 1, 1 }
 		CG.Config:Set("panel.mode", "flat")
 		CG.Config:SetStyle("pet", "display", "group")
+		Helpers.BuildRaid()
 		local anchor = CG.headers.pets:GetAnchor("TOPLEFT")
 		assert.equals(CG.headers.raid, anchor[2])
 		assert.equals("BOTTOMLEFT", anchor[3])

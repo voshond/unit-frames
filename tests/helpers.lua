@@ -229,13 +229,15 @@ function Helpers.InstallGroupAPI()
 end
 
 -- saved: the ClickGrid profile found at load ({ settings, member, target, pet }).
-function Helpers.LoadClickGrid(workbench, saved)
+-- beforeLogin() may set up the group the player logs in with.
+function Helpers.LoadClickGrid(workbench, saved, beforeLogin)
 	local db = saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
 	local ns = Helpers.LoadAddon(true, true, db)
 	Mock.InstallUI()
 	Helpers.InstallGroupAPI()
 	local cg = Helpers.LoadToc("UnitFrames_ClickGrid/UnitFrames_ClickGrid.toc", "UnitFrames_ClickGrid")
 	Mock.FireEvent("ADDON_LOADED", "UnitFrames_ClickGrid")
+	if beforeLogin then beforeLogin() end
 	Mock.FireEvent("PLAYER_LOGIN")
 	if workbench then
 		Helpers.LoadToc("UnitFrames_Workbench/UnitFrames_Workbench.toc", "UnitFrames_Workbench")
@@ -269,11 +271,24 @@ function Helpers.SmartClick(cg, frame, button, down)
 	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)
 end
 
+-- Runs the frames ClickGrid needs to build the raid cells still missing.
+-- Returns how many there were.
+function Helpers.BuildRaid()
+	local builder, frames = UnitFrames.ClickGrid.raidBuilder, 0
+	while builder:IsShown() do
+		frames = frames + 1
+		assert(frames < 100, "The raid build does not end")
+		builder:RunScript("OnUpdate", 0.016)
+	end
+	return frames
+end
+
 -- Puts the player in a raid: subgroups[i] is member i's subgroup. ClickGrid
--- builds its raid headers on the roster update this fires.
+-- starts to build its raid cells on the roster update this fires.
 function Helpers.JoinRaid(subgroups)
 	Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, #subgroups, subgroups
 	Mock.FireEvent("GROUP_ROSTER_UPDATE")
+	Helpers.BuildRaid()
 end
 
 local proof

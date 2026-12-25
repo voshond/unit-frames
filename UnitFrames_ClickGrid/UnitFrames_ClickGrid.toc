@@ -28,6 +28,7 @@ Groups\Refresh.lua
 Groups\Panel.lua
 Integration\GroupTools.lua
 Integration\BlizzardFrames.lua
+Groups\Headers.lua
 Groups\Runtime.lua
 Preview.lua
 PetPreview.lua
