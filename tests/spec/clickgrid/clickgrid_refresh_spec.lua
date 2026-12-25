@@ -232,6 +232,44 @@ describe("ClickGrid targeted refresh", function()
 	end)
 end)
 
+describe("ClickGrid click-binding plans", function()
+	local UF, CG
+	before_each(function() UF, CG = Helpers.LoadClickGrid() end)
+
+	local function Applies(edit)
+		UF.Perf.counters = {}
+		edit()
+		local counters = UF.Perf.counters
+		UF.Perf.counters = nil
+		return counters.clickgridBindingsApply or 0, counters.clickgridBindingsCompile or 0
+	end
+
+	it("touches no frame when a spell or macro event leaves the plan as it was", function()
+		for _, event in ipairs({ "SPELLS_CHANGED", "UPDATE_MACROS", "PLAYER_TALENT_UPDATE" }) do
+			local applies, compiles = Applies(function() Mock.FireEvent(event) end)
+			assert.equals(0, applies, event)
+			assert.equals(1, compiles, event)
+		end
+	end)
+
+	it("gives a changed plan to every active frame", function()
+		local applies = Applies(function()
+			CG.Config:SetAction(2, "shift", "friendly", { action = "spell", spell = "2061" })
+		end)
+		assert.equals(#CG.frames, applies)
+		for index = 1, 5 do
+			assert.equals(2061, CG.headers.party:GetAttribute("child" .. index).Member:GetAttribute("shift-spell-heal2"))
+		end
+	end)
+
+	it("announces a compile that changed nothing", function()
+		local announced = 0
+		UF.Events.RegisterCallback({}, "ClickGridBindingsCompiled", function() announced = announced + 1 end)
+		Mock.FireEvent("SPELLS_CHANGED")
+		assert.equals(1, announced)
+	end)
+end)
+
 describe("ClickGrid targeted preview refresh", function()
 	local UF, CG, wb
 	before_each(function()

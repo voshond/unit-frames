@@ -176,13 +176,20 @@ function CG:ApplyBindings(notify)
 	UF.Perf:Count("clickgridBindingsCompile")
 	local plan, errors = self.Bindings:Compile(self.Config:GetBindings())
 	self.bindingErrors = errors
-	if not self.Bindings:IsExternal() then
-		for _, frame in ipairs(self.frames) do
-			if not self:GetGridButton(frame).inactive then
-				self.Bindings:Apply(frame, plan)
-				if ClickCastFrames then ClickCastFrames[frame] = nil end
-			end
+	-- An equal plan stays the same object, which frames that have it skip.
+	if not self.Bindings.SamePlan(self.bindingPlan, plan) then self.bindingPlan = plan end
+	self:BindFrames(1)
+	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
+end
+
+-- Gives the active frames from index `first` on the current binding plan.
+function CG:BindFrames(first)
+	if self.Bindings:IsExternal() then return end
+	for index = first, #self.frames do
+		local frame = self.frames[index]
+		if not self:GetGridButton(frame).inactive then
+			self.Bindings:Apply(frame, self.bindingPlan)
+			if ClickCastFrames then ClickCastFrames[frame] = nil end
 		end
 	end
-	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
 end

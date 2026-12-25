@@ -318,16 +318,29 @@ function B:Compile(config)
 	return plan, errors
 end
 
+function B.SamePlan(a, b)
+	if not a or #a ~= #b then return false end
+	for index, attribute in ipairs(a) do
+		local other = b[index]
+		if attribute.key ~= other.key or attribute.value ~= other.value then return false end
+	end
+	return true
+end
+
 -- What each frame was last given, kept off the secure frames. A plan sets
 -- several hundred attributes, most of them removals; only changed ones are
 -- written, so one edit does not rewrite every binding on every frame. A
 -- removal the frame has never had is recorded without a write.
 local applied = setmetatable({}, { __mode = "k" })
+local plans = setmetatable({}, { __mode = "k" })
 local presses = setmetatable({}, { __mode = "k" })
 local NIL = {}
 
 function B:Apply(frame, plan)
 	assert(not InCombatLockdown(), "Click bindings must be applied outside combat")
+	if plans[frame] == plan then return end
+	plans[frame] = plan
+	UF.Perf:Count("clickgridBindingsApply")
 	local last = applied[frame]
 	if not last then
 		last = {}
