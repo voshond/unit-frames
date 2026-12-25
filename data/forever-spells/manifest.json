@@ -1,62 +1,62 @@
 {
-  "build": "1.60.1.71542",
+  "build": "1.60.1.71619",
   "format": 1,
   "interface": 16001,
   "tables": {
     "SkillLineAbility": {
-      "filename": "SkillLineAbility.1.60.1.71542.csv",
+      "filename": "SkillLineAbility.1.60.1.71619.csv",
       "rows": 7854,
       "sha256": "daaf05cbf00eeabc75701fbfb294bc679734a046bbcf13a1e3fd1881ead41603",
-      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71542&locale=enUS"
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellAuraVisibility": {
-      "filename": "SpellAuraVisibility.1.60.1.71542.csv",
-      "rows": 189,
-      "sha256": "1db9ef98338f3ead5c655bf1515c209944b7e8d7b031e54aa1e7f408a245932a",
-      "url": "https://wago.tools/db2/SpellAuraVisibility/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellAuraVisibility.1.60.1.71619.csv",
+      "rows": 195,
+      "sha256": "f1300dc482ef81d074acae439fd262501e01c8c0b9da992101c0bb6c6cd868d8",
+      "url": "https://wago.tools/db2/SpellAuraVisibility/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellClassOptions": {
-      "filename": "SpellClassOptions.1.60.1.71542.csv",
-      "rows": 6126,
-      "sha256": "9d30bc0592349f1b556c65363f987e3eb41f1dddfb774b8e8c718d6553a9afa3",
-      "url": "https://wago.tools/db2/SpellClassOptions/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellClassOptions.1.60.1.71619.csv",
+      "rows": 6131,
+      "sha256": "e44de4a0ef4a6494de892ef9711e500a761664ba247fb1846e42a92d671ec90e",
+      "url": "https://wago.tools/db2/SpellClassOptions/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellDuration": {
-      "filename": "SpellDuration.1.60.1.71542.csv",
+      "filename": "SpellDuration.1.60.1.71619.csv",
       "rows": 137,
       "sha256": "7960cf119cbc31cf204192db793fc38cd8c5e5b40839fc36a838c8b41be05e06",
-      "url": "https://wago.tools/db2/SpellDuration/csv?build=1.60.1.71542&locale=enUS"
+      "url": "https://wago.tools/db2/SpellDuration/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellEffect": {
-      "filename": "SpellEffect.1.60.1.71542.csv",
-      "rows": 44518,
-      "sha256": "3166bf0ce3662af9c8ea1ef3f6646c1d6ee6dc971335012384cc8f4af6421ebf",
-      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellEffect.1.60.1.71619.csv",
+      "rows": 44538,
+      "sha256": "fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306",
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellInterrupts": {
-      "filename": "SpellInterrupts.1.60.1.71542.csv",
-      "rows": 10257,
-      "sha256": "8bb4a3583b608e16facf64bebb569e9ec312d8dd2662e9ef9791222af4776529",
-      "url": "https://wago.tools/db2/SpellInterrupts/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellInterrupts.1.60.1.71619.csv",
+      "rows": 10260,
+      "sha256": "882e9b9abd01f219b6857a5e0f9c001ac36dfe4ce8d93fccf49e0987fcc957a5",
+      "url": "https://wago.tools/db2/SpellInterrupts/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellMisc": {
-      "filename": "SpellMisc.1.60.1.71542.csv",
-      "rows": 33165,
-      "sha256": "786eee7d94e0af32b48f161dc0b14bd40da6fa8d022e866aa5ae7267a0b9599d",
-      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellMisc.1.60.1.71619.csv",
+      "rows": 33175,
+      "sha256": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70",
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellName": {
-      "filename": "SpellName.1.60.1.71542.csv",
-      "rows": 33189,
-      "sha256": "d4ab65a6d1be2bb58a415f79fa7785b537bb4fa84052ddc1fa4181127f280fd4",
-      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellName.1.60.1.71619.csv",
+      "rows": 33199,
+      "sha256": "3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f",
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71619&locale=enUS"
     },
     "SpellPower": {
-      "filename": "SpellPower.1.60.1.71542.csv",
-      "rows": 3527,
-      "sha256": "7ab85bceebd55d17d75a62d421dc607a1fed8ca3068e625fba14e78672a2ba2e",
-      "url": "https://wago.tools/db2/SpellPower/csv?build=1.60.1.71542&locale=enUS"
+      "filename": "SpellPower.1.60.1.71619.csv",
+      "rows": 3528,
+      "sha256": "c7cc5b402a7cd74b700c5db421277c05f065358d4b24bf2adcc3a42e94549891",
+      "url": "https://wago.tools/db2/SpellPower/csv?build=1.60.1.71619&locale=enUS"
     }
   },
-  "uiCommit": "d3c9f5a2632e742b0314bd01ac547abf30d4b8f5"
+  "uiCommit": "2b3f09328bec9bc7ccc08aa3a15090d0307d86ac"
 }
