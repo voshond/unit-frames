@@ -6,7 +6,7 @@ release_test_tmp="$(mktemp -d)"
 trap 'rm -rf -- "$release_test_tmp"' EXIT
 fixture="$release_test_tmp/repo"
 mkdir -p "$fixture/scripts"
-for addon in UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding; do
+for addon in UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding UnitFrames_Perf; do
 	cp -a "$repo_dir/$addon" "$fixture/"
 done
 cp "$repo_dir/LICENSE" "$repo_dir/.gitignore" "$fixture/"
@@ -24,7 +24,7 @@ git init -q
 git config user.name 'Release test'
 git config user.email 'release-test@example.invalid'
 # Libraries are separate build inputs, as in the real repo.
-git add .gitignore LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding
+git add .gitignore LICENSE scripts tests UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding UnitFrames_Perf
 git reset -q -- UnitFrames/Libs UnitFrames_Media/Libs
 git -c core.hooksPath=/dev/null commit -qm 'Release fixture'
 git tag v0.0.0-beta.1
@@ -37,6 +37,7 @@ dev_version="dev-$(git rev-parse --short=12 HEAD)"
 luajit scripts/validate-release.lua "$release_test_tmp/dev-clean" "$dev_version" development "$dev_commit" >/dev/null
 git diff --exit-code
 [[ ! -e "$release_test_tmp/dev-clean/UnitFrames/Libs/FramesUI" ]]
+[[ -f "$release_test_tmp/dev-clean/UnitFrames_Perf/Perf.lua" ]]
 if bash scripts/build-dev.sh "$release_test_tmp/dev-clean" >/dev/null 2>&1; then
 	echo 'Development build overwrote an existing directory.' >&2; exit 1
 fi
@@ -61,6 +62,7 @@ unzip -tq "$archive" >/dev/null
 mkdir -p "$release_test_tmp/unpacked"
 unzip -q "$archive" -d "$release_test_tmp/unpacked"
 [[ "$(find "$release_test_tmp/unpacked" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 5 ]]
+[[ ! -e "$release_test_tmp/unpacked/UnitFrames_Perf" ]]
 [[ ! -e "$release_test_tmp/unpacked/UnitFrames/untracked.sh" ]]
 [[ ! -e "$release_test_tmp/unpacked/UnitFrames/Libs/FramesUI" ]]
 cmp "$release_test_tmp/unpacked/UnitFrames/Core/Init.lua" <(git show v0.0.0-beta.1:UnitFrames/Core/Init.lua)

@@ -35,15 +35,16 @@ end
 global = assert(global or (saved.UnitFramesDB and saved.UnitFramesDB.global),
 	"No UnitFramesPerfDB or UnitFramesDB.global in " .. path)
 
-local ns = { Print = function(_, ...)
+local ns = { Perf = {}, Print = function(_, ...)
 	local values = {}
 	for index = 1, select("#", ...) do values[index] = tostring(select(index, ...)) end
 	print((table.concat(values, " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
 end }
-for _, name in ipairs({ "Perf", "PerfPhases", "PerfSuiteReport" }) do
-	assert(loadfile("UnitFrames/Core/" .. name .. ".lua"))("UnitFrames", ns)
+for _, name in ipairs({ "Perf", "Phases", "SuiteReport" }) do
+	local chunk = assert(loadfile("UnitFrames_Perf/" .. name .. ".lua"))
+	setfenv(chunk, setmetatable({ UnitFrames = ns }, { __index = _G }))()
 end
--- Reading writes no text copy of the report (PerfText.lua).
+-- Reading writes no text copy of the report (Text.lua).
 function ns.Perf.StartText() end
 
 local function Measurement(title, report)

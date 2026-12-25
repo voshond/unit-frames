@@ -53,21 +53,30 @@ function Helpers.WidgetsLoaded()
 	return Mock.loadedAddons.FramesUI_Widgets ~= nil
 end
 
--- C_AddOns.LoadAddOn as the client has it for FramesUI's load-on-demand
--- widgets: the first call loads their files and fires ADDON_LOADED before it
--- returns, later calls return true at once. Other names go to load(name), a
--- spec's stub (by default they load).
+-- Addons that load on demand for real in every spec.
+local ON_DEMAND = { FramesUI_Widgets = Helpers.WIDGETS_TOC, UnitFrames_Perf = "UnitFrames_Perf/UnitFrames_Perf.toc" }
+
+-- Loads one as the client's C_AddOns.LoadAddOn does: the first call loads its
+-- files and fires ADDON_LOADED before it returns, later calls return true at once.
+function Helpers.LoadOnDemand(name)
+	if not Mock.loadedAddons[name] then
+		Loader.LoadToc(ON_DEMAND[name], name)
+		Mock.FireEvent("ADDON_LOADED", name)
+	end
+	return true
+end
+
+-- C_AddOns.LoadAddOn with a spec's stub load(name) for every other name (by
+-- default they load). The stub sees UnitFrames_Perf too, first: it loads for
+-- real unless the stub returns false.
 function Helpers.StubLoadAddOn(load)
 	C_AddOns.LoadAddOn = function(name)
-		if name ~= "FramesUI_Widgets" then
-			if load then return load(name) end
-			return true
+		if name == "FramesUI_Widgets" then return Helpers.LoadOnDemand(name) end
+		if load then
+			local loaded, reason = load(name)
+			if name ~= "UnitFrames_Perf" or loaded == false then return loaded, reason end
 		end
-		if not Mock.loadedAddons[name] then
-			Loader.LoadToc(Helpers.WIDGETS_TOC, name)
-			Mock.FireEvent("ADDON_LOADED", name)
-		end
-		return true
+		return not ON_DEMAND[name] or Helpers.LoadOnDemand(name)
 	end
 end
 
@@ -93,9 +102,10 @@ end
 -- initialize = true also runs the ADDON_LOADED setup (AceDB, media);
 -- login = true also runs the oUF factories (spawns the unit frames).
 -- saved/logs/perf: the UnitFramesDB/UnitFramesLogs/UnitFramesPerfDB saved
--- variables found at load.
-function Helpers.LoadAddon(initialize, login, saved, logs, perf)
+-- variables found at load. beforeLoad() may change the mocked client first.
+function Helpers.LoadAddon(initialize, login, saved, logs, perf, beforeLoad)
 	Mock.Install()
+	if beforeLoad then beforeLoad() end
 	_G.UnitFramesLogs = logs
 	_G.UnitFramesDB = saved
 	_G.UnitFramesPerfDB = perf
@@ -108,6 +118,13 @@ function Helpers.LoadAddon(initialize, login, saved, logs, perf)
 		ns.oUF:RunFactories()
 	end
 	return ns
+end
+
+-- Loads the performance tools (UnitFrames_Perf) into a loaded addon and passes
+-- its values on: UF, CG = Helpers.WithPerf(Helpers.LoadClickGrid()).
+function Helpers.WithPerf(ns, ...)
+	assert(ns.Perf:Load())
+	return ns, ...
 end
 
 -- Blizzard's aura button code (library README, Aura buttons): native

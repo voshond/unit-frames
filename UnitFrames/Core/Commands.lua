@@ -7,9 +7,12 @@ local HELP = {
 	"/uf minimap - show or hide the minimap icon",
 	"/uf logs [clear] - show or clear saved diagnostic entries",
 	"/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes",
-	"/uf perf help - show developer performance commands",
-	"/uf check [reset] - walk through the in-game checks and save the results",
 }
+-- From UnitFrames_Perf, which releases leave out.
+if ns.isDevelopment then
+	HELP[#HELP + 1] = "/uf perf help - show developer performance commands"
+	HELP[#HELP + 1] = "/uf check [reset] - walk through the in-game checks and save the results"
+end
 
 -- Loads the Workbench on demand and shows it, optionally at an entry and the
 -- settings page holding `path` (e.g. "auras").
@@ -89,13 +92,19 @@ SLASH_UNITFRAMES2 = "/unitframes"
 SlashCmdList.UNITFRAMES = function(msg)
 	local command = strtrim(msg or ""):lower()
 	local arguments = command:match("^perf%s*(.*)$")
-	if command == "perf" or command:match("^perf%s") then ns.Perf:Command(arguments); return end
+	if command == "perf" or command:match("^perf%s") then
+		if ns.Perf:Load() then ns.Perf:Command(arguments) end
+		return
+	end
 	if command == "logs" or command:match("^logs%s") then
 		ns.Logs:Command(command:match("^logs%s*(.*)$"))
 		return
 	end
 	if command == "dots" or command:match("^dots%s") then DotsCommand(command:match("^dots%s*(.*)$")); return end
-	if command == "check" or command:match("^check%s") then ns.InGameCheck:Command(command:match("^check%s*(.*)$")); return end
+	if command == "check" or command:match("^check%s") then
+		if ns.Perf:Load() then ns.InGameCheck:Command(command:match("^check%s*(.*)$")) end
+		return
+	end
 	local handler = commands[command]
 	if handler then
 		handler()

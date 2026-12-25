@@ -4,7 +4,7 @@ local Mock = Helpers.Mock
 describe("Opt-in performance diagnostics", function()
 	local UF, messages
 	before_each(function()
-		UF = Helpers.LoadAddon(true, true)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true))
 		messages = {}
 		UF.Print = function(_, ...) messages[#messages + 1] = { ... } end
 	end)
@@ -74,7 +74,7 @@ describe("Opt-in performance diagnostics", function()
 
 	it("keeps each report as plain text in SavedVariables and shows it in a read-only box to copy", function()
 		-- The addon's own Print, which feeds the text copy.
-		UF = Helpers.LoadAddon(true, true)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true))
 		Mock.profilerEnabled = true
 		UF.Perf:Measure("units")
 		local text = UF.Perf:Saved().perfText["measure units"]
@@ -239,7 +239,7 @@ describe("Opt-in performance diagnostics", function()
 	end)
 
 	it("measures cold preview creation once after an armed ClickGrid startup", function()
-		local _, CG = Helpers.LoadClickGrid()
+		local _, CG = Helpers.WithPerf(Helpers.LoadClickGrid())
 		UF = CG.UF
 		UF.Print = function(_, ...) messages[#messages + 1] = { ... } end
 		Mock.profilerEnabled = true
@@ -261,7 +261,7 @@ describe("Opt-in performance diagnostics", function()
 	end)
 
 	it("measures creating a released ClickGrid preview as a startup stand-in", function()
-		local _, CG = Helpers.LoadClickGrid()
+		local _, CG = Helpers.WithPerf(Helpers.LoadClickGrid())
 		UF = CG.UF
 		UF.Print = function(_, ...) messages[#messages + 1] = { ... } end
 		Mock.profilerEnabled = true

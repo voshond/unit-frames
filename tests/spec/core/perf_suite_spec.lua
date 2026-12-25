@@ -12,7 +12,7 @@ describe("Automated performance baseline suite", function()
 	end
 
 	before_each(function()
-		UF = Helpers.LoadAddon(true, true)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true))
 		Mock.profilerEnabled = true
 		UF.Print = function() end
 	end)
@@ -56,7 +56,7 @@ describe("Automated performance baseline suite", function()
 		assert.is_nil(UF.Perf.driver:GetScript("OnEvent"))
 		assert.is_nil(UF.Workbench)
 		assert.has_no_error(function() UF.Perf:Command("suite report") end)
-		UF = Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB))
 		assert.equals(report, UF.Perf:Saved().perfSuiteReport)
 		assert.is_nil(UF.Perf.suite)
 		assert.is_nil(UF.Perf.driver)
@@ -64,7 +64,7 @@ describe("Automated performance baseline suite", function()
 	end)
 
 	it("records client, addons and independent settings and includes prepared ClickGrid", function()
-		local _, CG = Helpers.LoadClickGrid()
+		local _, CG = Helpers.WithPerf(Helpers.LoadClickGrid())
 		UF = CG.UF
 		UF.Print = function() end
 		Mock.profilerEnabled = true
@@ -116,7 +116,7 @@ describe("Automated performance baseline suite", function()
 		assert.same(UF.Perf:Saved().perfSuiteReport, UF.Perf:Saved().perfSuiteBaselineReport)
 		assert.is_true(UF.Perf:Saved().perfSuiteReport ~= UF.Perf:Saved().perfSuiteBaselineReport)
 		assert.has_no_error(function() UF.Perf:SuiteCommand("saved") end)
-		UF = Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB))
 		assert.is_not_nil(UF.Perf:Saved().perfSuiteBaselineReport)
 	end)
 

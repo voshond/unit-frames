@@ -82,7 +82,6 @@ function Showcase:ApplyCard(card, values, resolved, class, active)
 end
 
 function Showcase:Apply()
-	if self.released then return end
 	local class = UF.BuffSpells.PlayerClass()
 	local resolved = CG.Config.styles.member:Resolved()
 	local active = Presets.Detect(resolved, CG.Config:Resolved().slots)
@@ -90,12 +89,3 @@ function Showcase:Apply()
 	for _, card in ipairs(self.cards) do self:ApplyCard(card, values, resolved, class, active) end
 end
 
-function Showcase:Release()
-	if self.released then return end
-	self.released = true
-	for _, card in ipairs(self.cards) do
-		card.member:Release()
-		for _, widget in ipairs({ card.box, card.title, card.note }) do widget:Release() end
-	end
-	self.frame:Hide()
-end

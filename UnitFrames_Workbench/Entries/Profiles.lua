@@ -311,15 +311,17 @@ local function CreateStage(stage)
 
 	function handle:Resolved() return Resolved() end
 
-	function handle:Release()
-		for _, button in ipairs(self.buttons) do button:Release() end
-		positionsCheck:Release()
+	-- A string or a message from the last visit does not come back.
+	function handle:Suspend()
 		box:ClearFocus()
-		box:Release()
-		note:Release()
-		message:Release()
+		nameBox:ClearFocus()
+		box:SetText("")
+		nameBox:SetText("")
+		self:SetMessage("")
 		frame:Hide()
 	end
+
+	function handle:Resume() frame:Show() end
 
 	handle:Apply()
 	return handle
@@ -349,6 +351,7 @@ Workbench:Register({
 	-- Switching, copying and resetting restyle everything; the form follows.
 	refreshOn = { "ProfileChanged" },
 	create = CreateStage,
+	keepStage = true,
 	styleTarget = StyleTarget,
 	reset = ResetEditor,
 })

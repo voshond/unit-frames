@@ -702,13 +702,11 @@ describe("ClickGrid Workbench", function()
 		assert.equals(select(4, Cell("8:5"):GetPoint()), 84 + 3 + 4 * 83)
 	end)
 
-	it("releases the binding grid's drop targets when switching entries", function()
+	it("hides the binding grid's drop targets when switching entries", function()
 		wb:Select("clickgrid.bindings")
-		local handle, line = wb.handle, wb.handle.cells["1:1"].lines.friendly
+		local line = wb.handle.cells["1:1"].lines.friendly
 		wb:Select("clickgrid.panel")
-		assert.is_true(handle.released)
-		assert.is_nil(line.slot.slot:GetScript("OnReceiveDrag"))
-		assert.is_nil(line.slot.slot:GetScript("OnClick"))
+		assert.is_false(line.slot.slot:IsVisible())
 	end)
 
 	it("gives a drop slot's name and status the full width above its buttons", function()

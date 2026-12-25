@@ -48,7 +48,7 @@ each change.
 
 Type **`/uf wb`** in chat to open the settings window, called the **Workbench**.
 Use **`/uf`** or **`/uf help`** for the command list. The addon prints a short
-hint when it loads; developer performance commands are under `/uf perf help`.
+hint when it loads.
 
 The **minimap icon** opens the Workbench too. Right-click it to hide it, or
 switch it under **Global Settings > General**. `/uf minimap` brings it back.
@@ -148,47 +148,10 @@ have not been verified.
 See [DEVELOPMENT.md](DEVELOPMENT.md) for setup, tests, the code map and
 implementation notes.
 
-For optional performance diagnostics, `/uf perf` reports loaded addon memory
-and profiler metrics. `/uf perf watch 60` observes a bounded window;
-`/uf perf combat` arms a report for the next complete combat, including counter
-and profiler threshold deltas; `/uf perf cancel` stops either observation.
-Reports use session peaks and recent averages, not combat-only CPU timings.
-Outside combat, `/uf perf measure units` actively
-measures a unit refresh; `clickgrid`, `preview` and `schema` are also supported.
-`/uf perf measure auras` isolates native aura container/button creation and
-dispel border registration. Like `measure create` (a ClickGrid preview), it
-retains engine widgets until reload; use fresh reloads for comparable runs.
-Diagnostics do not load Workbench and stay off until requested.
-
-For an automatic out-of-combat baseline, run `/uf perf suite baseline` with
-the native addon profiler enabled. It measures schema resolution and unit
-refreshes, plus ClickGrid refreshes if that addon is already prepared. Each
-operation gets two discarded warmups and ten recorded calls, spaced across
-frames at least 0.1 seconds apart. Keep your settings, targets and preview
-state stable during the run. Combat, roster changes, settings edits and
-profiler deactivation stop the suite; `/uf perf cancel` also stops it.
-
-`/uf perf suite report` shows the latest suite result, including its completion
-status, median/slowest timings, allocation summaries and total call counts.
-The bounded structured report in `UnitFramesPerfDB.perfSuiteReport` also
-contains individual samples, exclusive phase costs, deallocations, client and
-addon version/commit metadata, loaded addons, profile/settings, group size,
-Workbench state, and before/after profiler snapshots. `/reload` writes it to
-the `UnitFrames_Perf.lua` SavedVariables file of the development-only
-`UnitFrames_Perf` addon; each suite attempt replaces
-the previous report, including cancelled or failed attempts. Development
-copies may have an unspecified commit in their TOC metadata.
-
-Compare runs with the same client, profile, unit/group and preview conditions.
-These are synchronous refresh costs; deferred rendering and real combat work
-need separate observations with `/uf perf combat`. Creation tests (`auras`
-and `create`) remain separate because their engine widgets survive release
-until reload. The suite does not create synthetic combat or load extra addons.
-
 `/uf logs` shows the last 10 addon-owned errors and 20 general diagnostic
 entries, retained across reloads in `UnitFramesLogs` with Unix timestamps.
-`/uf logs clear` clears them. Caught aura restyle failures and active measurement
-results/failures are recorded; this does not replace a global Lua error reporter.
+`/uf logs clear` clears them. Caught aura restyle failures are recorded; this
+does not replace a global Lua error reporter.
 
 `/uf dots` echoes the DoT damage tracker's decisions (casts, ticks, drops) to
 chat, to check its estimates in play; `/uf dots reset` forgets the tick sizes

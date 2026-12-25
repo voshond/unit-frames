@@ -7,7 +7,7 @@ return {
 		scenarios = { "tests/proof/units.lua", "tests/proof/workbench.lua", "tests/proof/onboarding.lua" },
 	},
 	syntax = {
-		include = { "UnitFrames", "UnitFrames_Workbench", "UnitFrames_ClickGrid", "UnitFrames_Onboarding" },
+		include = { "UnitFrames", "UnitFrames_Workbench", "UnitFrames_ClickGrid", "UnitFrames_Onboarding", "UnitFrames_Perf" },
 		exclude = { "*/Libs/*" },
 	},
 }

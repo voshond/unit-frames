@@ -1,4 +1,4 @@
-local _, ns = ...
+local ns = UnitFrames
 
 -- Every /uf perf report as plain text: kept by its title in
 -- UnitFramesPerfDB.perfText (client build, time, one line per printed

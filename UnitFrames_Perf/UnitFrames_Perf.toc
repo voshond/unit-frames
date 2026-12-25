@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: UnitFrames |cff4fa3ffPerf|r
-## Notes: Development only: keeps /uf perf and /uf check reports in their own SavedVariables file. Releases leave it out.
+## Notes: Development only: the /uf perf and /uf check commands and their reports. Releases leave it out.
 ## Author: Martin Konstantin Herrmann
 ## Version: dev
 ## X-Build-Channel: development
@@ -8,3 +8,11 @@
 ## Dependencies: UnitFrames
 ## LoadOnDemand: 1
 ## SavedVariables: UnitFramesPerfDB
+
+Perf.lua
+Text.lua
+Phases.lua
+SuiteReport.lua
+Suite.lua
+Edits.lua
+InGameCheck.lua

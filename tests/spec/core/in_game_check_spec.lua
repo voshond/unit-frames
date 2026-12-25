@@ -18,7 +18,7 @@ describe("In-game check #check", function()
 
 	before_each(function()
 		local _
-		UF, _, _ = Helpers.LoadClickGrid(true)
+		UF, _, _ = Helpers.WithPerf(Helpers.LoadClickGrid(true))
 		check, saved = UF.InGameCheck, UF.Perf:Saved()
 		Mock.profilerEnabled = true
 		UF.Print = function() end
@@ -142,7 +142,7 @@ describe("In-game check #check", function()
 		end
 		Load(nil)
 		assert.same({}, loads)
-		assert.is_nil(UF.InGameCheck.window)
+		assert.is_nil(UF.InGameCheck)
 		Load(true)
 		assert.same({ "UnitFrames_Perf" }, loads)
 		assert.is_true(UF.InGameCheck.window:IsShown())
@@ -163,17 +163,29 @@ describe("In-game check #check", function()
 		assert.is_true(global.inGameCheckOpen)
 	end)
 
-	it("keeps reports for the session and says so when UnitFrames_Perf is missing", function()
-		UF = Helpers.LoadAddon(true, true)
+	it("says so when a copy has no UnitFrames_Perf, and drops what waits for it", function()
+		UF = Helpers.LoadAddon(false, false, { global = { measureStartup = true, inGameCheckOpen = true,
+			perfText = { snapshot = { lines = {} } } } })
 		Helpers.StubLoadAddOn(function() return false, "MISSING" end)
-		UnitFramesPerfDB = nil
+		Mock.FireEvent("ADDON_LOADED", "UnitFrames")
+		local global = UF.Config.db.global
+		assert.is_nil(global.measureStartup)
+		assert.is_nil(global.inGameCheckOpen)
+		assert.is_nil(global.perfText)
+		for _, message in ipairs(Mock.messages) do
+			assert.is_nil(message[2]:find("UnitFrames_Perf", 1, true), "a login says nothing about it")
+		end
 		local printed = {}
 		UF.Print = function(_, message) printed[#printed + 1] = message end
-		SlashCmdList.UNITFRAMES("perf")
-		assert.is_nil(UnitFramesPerfDB)
-		assert.is_not_nil(UF.Perf:Saved().perfText.snapshot)
-		assert.is_not_nil(printed[1]:find("UnitFrames_Perf is not available (MISSING)", 1, true))
-		assert.is_nil(UF.Config.db.global.perfText)
+		for _, command in ipairs({ "perf", "perf watch 5", "check" }) do
+			printed = {}
+			assert.has_no_error(function() SlashCmdList.UNITFRAMES(command) end)
+			assert.equals(1, #printed, command)
+			assert.is_not_nil(printed[1]:find("UnitFrames_Perf is not available (MISSING)", 1, true))
+		end
+		-- The hooks still run what they are given.
+		assert.equals(7, UF.Perf:Startup("probe", function(value) return value end, 7))
+		UF.Units:Refresh("player")
 	end)
 
 	it("refuses to start a measured step in combat and keeps its place when the suite cannot start", function()

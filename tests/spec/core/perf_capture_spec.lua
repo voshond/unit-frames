@@ -24,7 +24,7 @@ describe("Combined performance capture", function()
 	end
 
 	before_each(function()
-		UF = Helpers.LoadAddon(true, true)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true))
 		Prepare()
 	end)
 
@@ -60,7 +60,7 @@ describe("Combined performance capture", function()
 
 	it("includes prepared ClickGrid without mixing detailed counters into suite totals", function()
 		local cg
-		UF, cg = Helpers.LoadClickGrid()
+		UF, cg = Helpers.WithPerf(Helpers.LoadClickGrid())
 		Prepare()
 		cg.Refresh = function() UF.Perf:Count("clickgridRefresh") end
 		UF.Perf:Command("capture")
@@ -77,7 +77,7 @@ describe("Combined performance capture", function()
 
 	it("runs the raid 40 baseline in one command: preview, saved suite and detailed reports", function()
 		local cg, wb
-		UF, cg, wb = Helpers.LoadClickGrid(true)
+		UF, cg, wb = Helpers.WithPerf(Helpers.LoadClickGrid(true))
 		Prepare()
 		cg.Refresh = function() UF.Perf:Count("clickgridRefresh") end
 		UF.Perf:Command("raid40")
@@ -101,7 +101,7 @@ describe("Combined performance capture", function()
 
 	it("runs every ClickGrid edit probe after the detailed reports and restores each edit", function()
 		local cg
-		UF, cg = Helpers.LoadClickGrid()
+		UF, cg = Helpers.WithPerf(Helpers.LoadClickGrid())
 		Prepare()
 		local settings = UF.Util.Copy(cg.Config:Get())
 		local member = UF.Util.Copy(cg.Config:GetStyle("member"))
@@ -132,7 +132,7 @@ describe("Combined performance capture", function()
 
 	it("still cancels on user configuration changes between edit probes", function()
 		local cg
-		UF, cg = Helpers.LoadClickGrid()
+		UF, cg = Helpers.WithPerf(Helpers.LoadClickGrid())
 		Prepare()
 		UF.Perf:Command("capture")
 		Tick(41)
@@ -147,7 +147,7 @@ describe("Combined performance capture", function()
 
 	it("fails the capture and stops further probes when an edit probe fails", function()
 		local cg
-		UF, cg = Helpers.LoadClickGrid()
+		UF, cg = Helpers.WithPerf(Helpers.LoadClickGrid())
 		Prepare()
 		local settings = UF.Util.Copy(cg.Config:Get())
 		local refresh = cg.Refresh

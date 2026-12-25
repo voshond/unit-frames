@@ -32,6 +32,8 @@ Entries register themselves:
     fitToStage = true,               opt-in for ordinary, plain-sized preview frames
     fillStage = true,                the frame is anchored to fill the stage (implies autoSize);
                                      the entry lays itself out from its own OnSizeChanged
+    keepStage = true,                the handle is made once and kept: it has Suspend() and Resume() for
+                                     leaving and coming back, instead of Release()
     refreshOn = { "Event", { "Event", match } },  restyle the preview on these core events
                                      (a table entry only matches when the first payload equals `match`)
                                      notifyOnly = true on a watch updates the inspector/stage only,
@@ -46,7 +48,7 @@ Entries register themselves:
 create returns a handle:
   frame                          the stage frame to centre and size
   schema                         style schema (unless styleTarget replaces it)
-  Apply(config), Resolved(), Release()
+  Apply(config), Resolved(), Release() (with keepStage: Suspend() and Resume())
   parts                          optional, components by key for data hooks
   SetThemeManaged(managed)       optional; the session then restyles on ThemeChanged
   SetSizeChangedCallback(fn)     optional, with fitToStage: ordinary sizes only

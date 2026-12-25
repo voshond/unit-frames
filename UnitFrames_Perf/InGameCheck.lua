@@ -1,10 +1,10 @@
-local _, ns = ...
+local ns = UnitFrames
 
 --[[
 The owner's in-game check in one command: /uf check. It walks the plan's
 client checks in order and keeps its place in UnitFramesPerfDB.inGameCheck
-across reloads; UnitFramesDB.global.inGameCheckOpen (a flag) tells a load
-that a check goes on, so other loads never read the perf file.
+across reloads; UnitFramesDB.global.inGameCheckOpen (a flag) tells the core
+that a check goes on, so other logins never load this addon.
 
 - reload: arms the startup measurement; the owner's Reload click measures it.
 - auto: the /uf perf snapshot.
@@ -278,22 +278,20 @@ function Check:Command(argument)
 	if saved.inGameCheck.done then self:Finish() else self:Show() end
 end
 
-ns.Events.RegisterCallback(Check, "Initialized", function()
+-- At a login with an open check, goes on after the frames have loaded (and
+-- the armed startup measured them).
+function Check:Continue()
 	local global = ns.Config.db.global
-	local legacy = global.inGameCheck
-	ns.Perf:MoveLegacy()
-	if legacy and not legacy.done then global.inGameCheckOpen = true end
 	if not global.inGameCheckOpen then return end
 	local state = State()
-	if not (state and not state.done) then
+	if not state or state.done then
 		global.inGameCheckOpen = nil
 		return
 	end
-	-- After the frames have loaded (and the armed startup measured them).
 	local watcher = CreateFrame("Frame")
 	watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 	watcher:SetScript("OnEvent", function(frame)
 		frame:UnregisterAllEvents()
 		C_Timer.After(2, function() Check:Resume() end)
 	end)
-end)
+end

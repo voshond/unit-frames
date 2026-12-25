@@ -13,7 +13,8 @@ else
 	mkdir -p "$repo_dir/.build"
 	output_dir="$(mktemp -d "$repo_dir/.build/$build_version.XXXXXX")"
 fi
-addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding)
+# UnitFrames_Perf holds the development commands; releases leave it out.
+addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding UnitFrames_Perf)
 for addon in "${addons[@]}"; do
 	cp -a "$repo_dir/$addon" "$output_dir/"
 	# FramesUI is the separate addon the core depends on; drop an older checkout's embedded copy.

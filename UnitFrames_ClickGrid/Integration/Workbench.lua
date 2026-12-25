@@ -96,10 +96,18 @@ function CG:RegisterBuffPresetEntry(wb)
 		scope = "All ClickGrid members: buff set and placement",
 		refreshOn = { "ClickGridConfigChanged", "ThemeChanged" },
 		settingsTargets = function() return { { id = "style", schema = schema } } end,
+		keepStage = true,
 		create = function(stage)
 			selection = nil
 			local handle = CG.BuffShowcase:New(stage, wb.UI)
 			handle.selection = Current()
+			function handle:Suspend() self.frame:Hide() end
+			-- Starts from the saved set again.
+			function handle:Resume()
+				selection = nil
+				self.selection = Current()
+				self.frame:Show()
+			end
 			return handle
 		end,
 		styleTarget = function(handle)
@@ -191,6 +199,7 @@ function CG:RegisterBindingEntry(wb)
 		destinations = { { label = "Click-spell binding editor", aliases = "left click heal friendly hostile specialization drag drop spell macro",
 			pageId = "@bindings", hint = "Select a grid cell to edit its friendly or hostile action for the current specialization. Clique may own live clicks." } },
 		size = { 700, 460 }, refreshOn = { "ClickGridConfigChanged", "ClickGridBindingsCompiled" },
+		keepStage = true,
 		create = function(stage)
 			local UI = wb.UI -- the Workbench window's FramesUI context
 			local handle = { frame = CreateFrame("Frame", nil, stage), cells = {}, columns = {}, rows = {} }
@@ -206,7 +215,7 @@ function CG:RegisterBindingEntry(wb)
 			-- line's cell and reaction at once; the line's slot clears the cursor only
 			-- after saving. A rejected cursor (value nil) only says why.
 			function handle:Receive(line, value, reason)
-				if self.released then return false end
+				if not frame:IsShown() then return false end
 				-- Set before saving: a saved change redraws the grid through its config event.
 				editor.button, editor.modifier, self.message = line.button, line.modifier, nil
 				local ok = false
@@ -220,7 +229,7 @@ function CG:RegisterBindingEntry(wb)
 			end
 			-- A click with an empty cursor opens the line's settings page instead.
 			function handle:Select(line)
-				if self.released then return end
+				if not frame:IsShown() then return end
 				editor.button, editor.modifier, self.message = line.button, line.modifier, nil
 				wb:SelectSection(line.reaction)
 				wb:RefreshInspector()
@@ -343,21 +352,11 @@ function CG:RegisterBindingEntry(wb)
 				end
 				self:Layout()
 			end
-			function handle:Release()
-				self.released = true
-				frame:SetScript("OnSizeChanged", nil)
-				for _, cell in pairs(self.cells) do
-					for _, line in pairs(cell.lines) do
-						line.slot:Release()
-						line.tag:Release()
-					end
-					cell.box:Release()
-				end
-				for _, label in ipairs(self.columns) do label:Release() end
-				for _, label in ipairs(self.rows) do label:Release() end
-				note:Release()
+			function handle:Suspend()
+				self.message = nil
 				frame:Hide()
 			end
+			function handle:Resume() frame:Show() end
 			handle:Apply()
 			return handle
 		end,
