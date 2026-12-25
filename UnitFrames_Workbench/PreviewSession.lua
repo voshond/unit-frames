@@ -6,7 +6,15 @@ wb.PreviewSession = Session
 -- One active preview and source. Inspector pages never capture this session;
 -- their current targets are replaced when the controller selects another entry.
 function Session:Init(entry, state, scratch, parent)
-	local handle = entry.create(parent)
+	-- The client never frees a frame. A stage drawn from many widgets
+	-- (keepStage) is made once: it hides between visits instead of being
+	-- released and built again.
+	local handle = entry.stageHandle
+	if handle then handle:Resume()
+	else
+		handle = entry.create(parent)
+		if entry.keepStage then entry.stageHandle = handle end
+	end
 	self.entry, self.state, self.scratch, self.handle = entry, state, scratch, handle
 	if handle.SetThemeManaged then
 		handle:SetThemeManaged(true)
@@ -108,5 +116,5 @@ function Session:Release()
 	self.onRefresh = nil
 	if self.eventFrame then self.eventFrame:UnregisterAllEvents() end
 	self:WatchSize(nil)
-	self.handle:Release()
+	if self.entry.keepStage then self.handle:Suspend() else self.handle:Release() end
 end
