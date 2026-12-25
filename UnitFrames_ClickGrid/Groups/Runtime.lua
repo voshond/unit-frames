@@ -84,6 +84,15 @@ function Refresh(self, changes)
 	for preview in pairs(self.previews) do preview:Apply(changes) end
 end
 
+-- The open previews alone, ahead of the panel (CG:RequestThemeRefresh).
+function CG:RefreshPreviews(changes)
+	if next(self.previews) == nil then return end
+	UF.Schema.Shared(function()
+		self:Measure()
+		for preview in pairs(self.previews) do preview:Apply(changes) end
+	end)
+end
+
 -- Compiles the current specialization's bindings and writes the changed
 -- attributes to every frame. `notify` announces the result to the binding
 -- grid when no config change does (spell, macro and spec updates).

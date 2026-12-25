@@ -21,12 +21,43 @@ function CG:Print(...)
 end
 
 -- All protected changes are coalesced; secure roster updates remain native.
-function CG:RequestRefresh(kind, path)
-	if not self.started then return end
-	self.pendingChanges = self.MergeChanges(self.pendingChanges or {}, self:RefreshChanges(kind, path))
+local function RequestChanges(self, changes)
+	self.pendingChanges = self.MergeChanges(self.pendingChanges or {}, changes)
 	self.pending = true
 	if InCombatLockdown() then return end
 	self:FlushRefresh()
+end
+
+function CG:RequestRefresh(kind, path)
+	if not self.started then return end
+	RequestChanges(self, self:RefreshChanges(kind, path))
+end
+
+-- How long a theme setting must rest before the panel follows it. A dragged
+-- slider changes its value every frame, and a refresh of a full raid panel
+-- takes far longer than a frame. Previews follow every change.
+local THEME_REST_SECONDS = 0.2
+
+function CG:RequestThemeRefresh(path)
+	if not self.started then return end
+	if self.themeTimer then self.themeTimer:Cancel() end
+	self.themeTimer = nil
+	-- A profile change replaces everything at once.
+	if not path then
+		self.themeChanges = nil
+		return self:RequestRefresh()
+	end
+	local changes = self:ThemeChanges(path)
+	if changes then
+		self.themeChanges = self.MergeChanges(self.themeChanges or {}, changes)
+		if not InCombatLockdown() then self:RefreshPreviews(changes) end
+	end
+	if not self.themeChanges then return end
+	self.themeTimer = C_Timer.NewTimer(THEME_REST_SECONDS, function()
+		local rested = self.themeChanges
+		self.themeTimer, self.themeChanges = nil, nil
+		RequestChanges(self, rested)
+	end)
 end
 
 function CG:FlushRefresh()
@@ -78,7 +109,7 @@ events:SetScript("OnEvent", function(_, event, name)
 	end
 end)
 
-UF.Events.RegisterCallback(CG, "ThemeChanged", function() CG:RequestRefresh() end)
+UF.Events.RegisterCallback(CG, "ThemeChanged", function(_, path) CG:RequestThemeRefresh(path) end)
 -- Core emits ThemeChanged after every profile change, refreshing the panel
 -- and all preview styles through the same owner.
 

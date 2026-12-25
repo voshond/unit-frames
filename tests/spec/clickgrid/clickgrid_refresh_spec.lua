@@ -270,11 +270,96 @@ describe("ClickGrid click-binding plans", function()
 	end)
 end)
 
+describe("ClickGrid theme changes", function()
+	local UF, CG
+	before_each(function() UF, CG = Helpers.LoadClickGrid() end)
+
+	local function Member() return CG.headers.party:GetAttribute("child1").Member.uf end
+
+	local function Count(edit)
+		UF.Perf.counters = {}
+		edit()
+		local counters = UF.Perf.counters
+		UF.Perf.counters = nil
+		return counters
+	end
+
+	it("follows a dragged slider once, after it rests", function()
+		local counters = Count(function()
+			for size = 13, 20 do
+				UF.Config:SetThemeValue("borderSize", size)
+				Mock.Advance(0.05, 0.05)
+			end
+		end)
+		assert.is_nil(counters.clickgridRefresh)
+		counters = Count(function() Mock.Advance(0.3, 0.1) end)
+		assert.equals(1, counters.clickgridTargetedRefresh)
+		assert.is_nil(counters.clickgridFullRefresh)
+		assert.is_nil(counters.clickgridBindingsCompile)
+		assert.equals(20, Member().resolved.border.size)
+	end)
+
+	it("restyles bars for a colour without a panel layout, and nothing for an unused one", function()
+		UF.Config:SetThemeValue("colors.mana", { 0.1, 0.2, 0.3, 1 })
+		local counters = Count(function() Mock.Advance(0.3) end)
+		assert.equals(1, counters.clickgridTargetedRefresh)
+		assert.is_nil(counters.clickgridPanelLayout)
+		UF.Config:SetThemeValue("colors.experience", { 0.1, 0.2, 0.3, 1 })
+		assert.is_nil(Count(function() Mock.Advance(0.3) end).clickgridRefresh)
+	end)
+
+	it("matches a full refresh for each kind of theme value", function()
+		for path, value in pairs({ font = "Arial Narrow", borderSize = 20, borderTexture = "Blizzard Tooltip",
+			["auras.durationSize"] = 9, backgroundColor = { 0.1, 0.1, 0.1, 1 } }) do
+			UF.Config:SetThemeValue(path, value)
+			Mock.Advance(0.3)
+			local function State()
+				local button = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member)
+				return UF.Util.Copy({ member = Member().resolved, layout = CG.layout, metrics = CG.metrics,
+					slots = button.slots.resolved, status = button.status.resolved,
+					target = CG.headers.party:GetAttribute("child1").Target.uf.resolved })
+			end
+			local targeted = State()
+			CG:Refresh()
+			assert.same(targeted, State(), path)
+		end
+	end)
+
+	it("refreshes everything at once after a profile change", function()
+		UF.Config:SetThemeValue("borderSize", 15)
+		local counters = Count(function() UF.Config:ProfileChanged() end)
+		assert.equals(1, counters.clickgridFullRefresh)
+		assert.is_nil(Count(function() Mock.Advance(0.3) end).clickgridRefresh)
+	end)
+
+	it("leaves a change that comes to rest in combat for the end of combat", function()
+		UF.Config:SetThemeValue("borderSize", 17)
+		Mock.inCombat = true
+		assert.has_no_error(function() Mock.Advance(0.3) end)
+		assert.is_true(CG.pendingChanges.member)
+		assert.is_nil(CG.pendingChanges.full)
+		Mock.inCombat = false
+		Mock.FireEvent("PLAYER_REGEN_ENABLED")
+		assert.equals(17, Member().resolved.border.size)
+	end)
+end)
+
 describe("ClickGrid targeted preview refresh", function()
 	local UF, CG, wb
 	before_each(function()
 		UF, CG, wb = Helpers.LoadClickGrid(true)
 		wb:Open("clickgrid.panel")
+	end)
+
+	it("follows each theme step in the preview while the panel waits", function()
+		local member = CG.headers.party:GetAttribute("child1").Member.uf
+		for size = 13, 15 do
+			UF.Config:SetThemeValue("borderSize", size)
+			assert.equals(size, wb.handle.cells[1].member.resolved.border.size)
+			assert.is_true(member.resolved.border.size ~= size)
+		end
+		Mock.Advance(0.3)
+		assert.equals(15, member.resolved.border.size)
 	end)
 
 	it("updates live and static preview indicators without applying either root composition", function()
