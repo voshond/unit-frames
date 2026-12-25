@@ -94,7 +94,7 @@
 Run from the repository root:
 
 ```sh
-luajit tests/run.lua -j
+luajit tests/run.lua
 luajit tests/run.lua units/
 luajit tests/run.lua --tag shields
 luajit tests/run.lua workbench -t "preview"
@@ -102,7 +102,7 @@ luajit tests/run.lua workbench -t "preview"
 
 - Specs live in `tests/spec/<area>/` (`core`, `contract`, `components`, `auras`, `units`, `workbench`, `editmode`, `clickgrid`, `tracking`, `onboarding`). Put new specs in the area of the code they exercise; a feature spec keeps its live and Workbench preview tests together. When behaviour also has tests in other areas, tag them in the `describe`/`it` name (`#shields`) and keep existing tags.
 - The runner (`wowtest`) and the proof renderer (`wowproof`) come from the shared wow-ui-testing library, pinned by commit in `.wut-version` and fetched into the ignored `.wut/` by `scripts/fetch-wut.sh` (`tests/run.lua` and `scripts/proof.sh` fetch it when missing). `tests/wut.config.lua` configures the runner. Don't edit `.wut/`; library changes go to the wow-ui-testing repository, tried here with `WUT_DIR=<checkout>`, then a `.wut-version` bump.
-- Path filters match **spec paths** (`units/` is exactly that folder, `name_spec.lua` exactly that file); `-t` matches test names and `--tag` matches tags. `-j [N]` runs spec files in parallel; `--times` (runner or `scripts/run-tests.sh`) reports per-spec durations; `luajit -jp=F tests/run.lua ...` profiles. The runner includes addon Lua syntax checks. No external busted installation is needed.
+- Path filters match **spec paths** (`units/` is exactly that folder, `name_spec.lua` exactly that file); `-t` matches test names and `--tag` matches tags. Every run offloads to the host `arch` when it answers and otherwise uses two workers here (`tests/workers.lua`); don't add `-j` or `WOWTEST_REMOTE` yourself. `-j N` sets the local workers; `--times` (runner or `scripts/run-tests.sh`) reports per-spec durations; `luajit -jp=F tests/run.lua ...` profiles. The runner includes addon Lua syntax checks. No external busted installation is needed.
 - `tests/helpers.lua` loads TOCs into a fresh mocked client through the library's `wowmock.loader`; `tests/mock/wow.lua` extends the library's `wowmock` (fake secrets, the client UI) with the UnitFrames globals to reset, and `tests/mock/ouf.lua` supplies the usual oUF stand-in. Generic mock behaviour belongs in wow-ui-testing, not here. Some specs exercise embedded oUF paths explicitly.
 - The mock is held to the library's full API snapshot of the pinned client build (`.wut/wowmock/snapshots/`): undocumented widget methods, rejected arguments, secrets passed where addon (tainted) code may not pass them, and protected calls in combat raise errors. The library regenerates and checks the snapshot; `tests/spec/contract/api_contract_spec.lua` checks our event names and that addon code doesn't use mock-only helpers. Missing client API goes into wowmock from the snapshot (wow-ui-testing, tried here with `WUT_DIR`), not from memory.
 - Specs simulating Blizzard secure code or engine state use `Mock.SecureDelegate`/`Mock.RunUntainted` (secure delegates such as `UnitFrameUtil.UpdateUnitPvPIndicator`) and `Mock.SetEngineSize` (engine-given, possibly secret dimensions) instead of calling addon-facing APIs with values addon code could not pass.
