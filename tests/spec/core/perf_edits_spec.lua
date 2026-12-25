@@ -4,7 +4,7 @@ local Mock = Helpers.Mock
 describe("Performance settings edit probes", function()
 	local UF, CG, messages
 	before_each(function()
-		UF, CG = Helpers.LoadClickGrid()
+		UF, CG = Helpers.WithPerf(Helpers.LoadClickGrid())
 		Mock.profilerEnabled = true
 		messages = {}
 		UF.Print = function(_, ...) messages[#messages + 1] = { ... } end

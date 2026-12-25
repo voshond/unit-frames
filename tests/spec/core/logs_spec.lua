@@ -7,7 +7,7 @@ local Mock = Helpers.Mock
 
 describe("Persistent addon diagnostics", function()
 	local UF
-	before_each(function() UF = Helpers.LoadAddon(true) end)
+	before_each(function() UF = Helpers.WithPerf(Helpers.LoadAddon(true)) end)
 
 	it("bounds timestamped errors and general entries independently across reloads", function()
 		for i = 1, 25 do

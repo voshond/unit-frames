@@ -4,7 +4,7 @@ local Mock = Helpers.Mock
 describe("Performance phase attribution", function()
 	local UF, messages
 	before_each(function()
-		UF = Helpers.LoadAddon(true, true)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true))
 		Mock.profilerEnabled = true
 		messages = {}
 		UF.Print = function(_, ...) messages[#messages + 1] = { ... } end
@@ -73,7 +73,7 @@ describe("Performance phase attribution", function()
 		UF.Perf:ReportPhases(saved.phases, #saved.phases)
 		assert.equals(2 * (#saved.phases + 1), #messages)
 		assert.is_not_nil(messages[1][1]:find("showing 18 of 18", 1, true))
-		UF = Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB)
+		UF = Helpers.WithPerf(Helpers.LoadAddon(true, true, UnitFramesDB, nil, UnitFramesPerfDB))
 		assert.same(snapshot, UF.Perf:Saved().perfMeasurements["measure schema"])
 	end)
 

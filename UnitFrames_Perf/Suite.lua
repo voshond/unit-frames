@@ -1,4 +1,4 @@
-local _, ns = ...
+local ns = UnitFrames
 local Perf = ns.Perf
 local WARMUPS, RUNS, INTERVAL = 2, 10, 0.1
 -- Detailed reports after a raid 40 baseline.

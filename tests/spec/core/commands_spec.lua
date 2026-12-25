@@ -53,7 +53,24 @@ describe("Slash command help", function()
 		assert.is_nil(ns.Workbench)
 	end)
 
+	it("lists the development commands only in development copies", function()
+		ns = Helpers.LoadAddon(false, false, nil, nil, nil, function()
+			local read = C_AddOns.GetAddOnMetadata
+			C_AddOns.GetAddOnMetadata = function(name, field)
+				if field == "X-Build-Channel" then return "release" end
+				return read(name, field)
+			end
+		end)
+		messages = {}
+		ns.Print = function(_, ...) messages[#messages + 1] = { ... } end
+		SlashCmdList.UNITFRAMES("help")
+		assert.equals(7, #messages)
+		for _, message in ipairs(messages) do assert.is_nil(message[1]:find("/uf perf", 1, true) or message[1]:find("/uf check", 1, true)) end
+	end)
+
 	it("shows performance subcommands only through perf help without measuring", function()
+		ns.Config:Initialize()
+		assert.is_true(ns.Perf:Load())
 		ns.Perf.Snapshot = function() error("help must not snapshot") end
 		ns.Perf.Measure = function() error("help must not measure") end
 		ns.Perf.MeasureEdit = function() error("help must not edit settings") end

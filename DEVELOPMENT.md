@@ -204,6 +204,7 @@ in source is needed before tagging.
 | `UnitFrames_ClickGrid/` | Party/raid panel, member targets, indicators, auras and click-spell bindings |
 | `UnitFrames_Onboarding/` | Load-on-demand Getting started guide: preset looks, tweaks, extras and Workbench hand-off |
 | `UnitFrames_Media/` | Additional fonts and their licences |
+| `UnitFrames_Perf/` | Load-on-demand performance tools and the in-game check; not in releases |
 | `tests/` | Regression specs, UnitFrames' mock extensions and UI-proof scenarios |
 | `scripts/` | Library fetching, installation, release and the spell catalogue |
 | `.wut/` | The fetched [wow-ui-testing](https://github.com/voshond/wow-ui-testing) library (ignored by Git) |
@@ -638,13 +639,17 @@ using unchanged libraries. Mock counts do not measure WoW CPU, native memory,
 rendering or taint. The probe leaves Workbench unloaded during its runtime
 census, then explicitly creates a preview for the final workload.
 
-Saved perf reports (`/uf perf` and `/uf check`) live in `UnitFramesPerfDB`,
-the SavedVariables of `UnitFrames_Perf`. That addon is load-on-demand, holds
-no code and is not in releases, so a player's load never parses the reports.
-The first report of a session loads it. `scripts/install.sh` installs it with
-the other addons; the client sees a new addon folder only after a restart.
-Without it, the chat says so and reports last until `/reload`. A load moves
-reports that older builds kept in `UnitFramesDB.global` into it.
+The performance tools are an addon of their own, `UnitFrames_Perf`: the
+`/uf perf` and `/uf check` commands and their reports, saved in
+`UnitFramesPerfDB`. It is load-on-demand and not in releases, so players load
+neither its code nor its reports. The first command of a session loads it. A
+login loads it only for an armed startup measurement or an open in-game check.
+The core keeps the hooks runtime code calls (`UnitFrames/Core/Perf.lua`):
+`Count`, `Startup` and the ones that do nothing until the tools replace them.
+`scripts/install.sh` and `scripts/build-dev.sh` include it; the client sees a
+new addon folder only after a restart. Without it, the commands say so.
+`/uf perf combat` arms a report for the next complete combat, with counter and
+profiler threshold changes, and `/uf perf cancel` stops any observation.
 
 `/uf perf` samples coarse Lua memory outside timed operations and reports
 recent profiler milliseconds per tick, session peaks and session threshold

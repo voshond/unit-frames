@@ -1,4 +1,4 @@
-local _, ns = ...
+local ns = UnitFrames
 local Perf = ns.Perf
 
 local function Statistics(samples, key)
