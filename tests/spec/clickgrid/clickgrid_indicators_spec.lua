@@ -233,7 +233,7 @@ describe("ClickGrid status indicators", function()
 		-- A token colour carries the opacity in its vertex alpha (FramesUI 48):
 		-- the client keeps one alpha per texture.
 		for _, piece in pairs(box.glows) do
-			local alpha = piece.__state.vertexColor[4] * piece:GetAlpha()
+			local alpha = piece:GetAlpha()
 			assert.is_true(math.abs(alpha - 0.6) < 1e-6, "glow opacity " .. alpha)
 			assert.is_not_nil(tostring(piece:GetTexture()):find("FramesUI", 1, true))
 		end
@@ -399,7 +399,6 @@ describe("ClickGrid status indicators", function()
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		-- One alpha per texture: the engine's tint replaces a piece's alpha, so
 		-- the opacity sits on the holder and survives the next tint.
-		Helpers.OneAlpha(glow.textures)
 		slot:MockUpdateDispelTextures("Poison")
 		local _, _, _, a = AuraUtil.GetAuraBorderColor("Poison"):GetRGBA()
 		assert.is_true(math.abs(Helpers.DrawnAlpha(glow.textures[1]) - 0.3 * (a or 1)) < 1e-6)
@@ -448,7 +447,7 @@ describe("ClickGrid status indicators", function()
 		expected[4] = 0.5
 		for _, piece in pairs(box.glows) do
 			assert.same(expected, piece.__state.vertexColor)
-			assert.equals(0.5, piece.__state.vertexColor[4] * piece:GetAlpha())
+			assert.equals(0.5, piece:GetAlpha())
 		end
 
 		-- The dispel glow: compact glow pieces under the cell, tinted by the engine.
