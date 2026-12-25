@@ -53,7 +53,10 @@ local driver = ready.driver
 for _ = 1, 60 do driver:GetScript("OnUpdate")(driver, 1 / 60) end
 print(string.format("60 ready-check hold ticks: paints=%d reflows=%d", paints, reflows))
 
+-- Raid cells exist only in a raid; a flat raid leaves the subgroups inactive.
+Helpers.JoinRaid({ 1, 2 })
 CG.Config:Set("panel.mode", "flat")
+Helpers.BuildRaid()
 local inactive = CG.headers.group1:GetAttribute("child1").Member
 local applies, apply = 0, inactive.uf.Apply
 inactive.uf.Apply = function(self, ...) applies = applies + 1; return apply(self, ...) end

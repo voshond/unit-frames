@@ -1,3 +1,4 @@
+dofile("tests/wut.lua")
 package.path = "tests/?.lua;" .. package.path
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
