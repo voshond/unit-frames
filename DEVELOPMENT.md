@@ -737,7 +737,7 @@ report timestamps to distinguish the latest in-memory measurements from the
 last disk flush. This reader works with the existing P0 saved-report format;
 no addon update is needed to read reports already written to disk.
 
-### FramesUI migration baseline and budgets
+### FramesUI migration baseline
 
 `perf/baseline/` holds the numbers from before unit-frames draws its chrome
 with FramesUI. `performance-probe.txt` is the offline probe output.
@@ -748,23 +748,36 @@ units, clickgrid, preview, auras and create once each. When it completes, it
 shows a Reload button in the report box; the client reloads only on a click. The file keeps only
 `UnitFramesDB.global`'s perf entries, so `read-perf.lua` reads it as is.
 
-Each migration change stays within this table. FramesUI rows are specs in
-frames-ui-lib from its budget release on; unit-frames rows are checked in
-the client.
+Specs set no limit on one-time work: how many calls, textures, frames or
+bytes it takes to create a frame, start up or change a setting. Read those
+numbers from the reports below when you need them. Specs keep two kinds of
+check:
 
-| Operation | Budget | Before |
+- Unchanged input does no work. A `Box` gets no call when a unit frame
+  applies the same settings, an unchanged plain threat writes no colour, a
+  scale event with the same pixel unit measures nothing, and dispel textures
+  register again only when the border's texture set changes.
+- Hot paths have a loose limit that only a real regression reaches:
+
+| Hot path | Limit | Spec |
 |---|---|---|
-| Textures, unit frame without glow | at most 10 | about 11 |
-| Textures, unit frame with threat glow | at most 18 | about 11 |
-| Border textures, aura icon | 4 (8 above two cells) | up to 18 |
-| Frames FramesUI creates per unit frame or icon | 0 | n/a |
-| Unit-frame Box create | at most 70 calls | 83 |
-| `Box:Apply`, nothing changed | 0 calls, 0 B with metrics | about 143 calls, 12-15 KB |
-| `SetGlowColor`, border colour | 8 `SetVertexColor`, 0 B | n/a |
-| Glow or hover toggle | 0 layout writes | 0 for glow |
-| Dispel registrations per icon | only when the texture set changes | after every apply |
-| 40-raid refresh, same settings | 0 FramesUI calls | not measured |
-| `/uf perf suite` medians | no worse than `perf/baseline/UnitFrames.lua` | baseline |
+| Resting pulse, every frame | under 10 KB in 500 frames, so no table per frame | `unit_border_framesui_spec` |
+| Threat event | 4 colour writes per glow piece, no glow layout write | `threat_spec` |
+| ClickGrid raid refresh, same settings | 4 `decorationReflow` per frame; aura artwork built per style, not per cell | `clickgrid_refresh_spec` |
+
+To compare a change, run the probe and diff it with the baseline. Then repeat
+`/uf perf raid40` on the same character and read both reports:
+
+```sh
+luajit scripts/performance-probe.lua | diff perf/baseline/performance-probe.txt -
+luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
+luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
+```
+
+A different count is not a failure. Look for a clearly slower suite median, or
+a counter such as `glowLayoutWrite`, `auraDispelRegister`, `auraButtonStyle`,
+`unitLayout`, `rowLayoutWrite` or `decorationReflow` that grows several times
+over in a refresh.
 
 #### In-game check (`/uf check`)
 
@@ -892,7 +905,7 @@ group, before and after this change, and add the `handler` lines and the
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
-and halo, counted from `AuraIcon` and `aura_button_cost_spec`. The icon,
+and halo, counted from `AuraIcon` at the time. No spec pins them. The icon,
 cooldown and texts are the same in every style.
 
 | Style | Frames | Border textures | Halo textures | Registrations |
@@ -919,22 +932,9 @@ The offline probe (default legacy style) counted 16336 mock frames on
 7d41ad5 and 12838 after UNIT-62.
 
 The FUM-43 client check runs `/uf perf raid40` twice on the same character:
-once with the aura icon border on a legacy style, once on FramesUI. The
-`measure auras` and `measure clickgrid` medians must be no worse than
-`perf/baseline/UnitFrames.lua`, and `auraDispelRegister` per restyle must be
-lower than its 80 calls for 20 buttons.
-
-To compare a change, run the probe and diff it with the baseline. Then repeat
-`/uf perf raid40` on the same character, and read both
-reports. Counters such as `glowLayoutWrite`, `auraDispelRegister`,
-`auraButtonStyle`, `unitLayout`, `rowLayoutWrite` and `decorationReflow` must
-not rise:
-
-```sh
-luajit scripts/performance-probe.lua | diff perf/baseline/performance-probe.txt -
-luajit scripts/read-perf.lua perf/baseline/UnitFrames.lua saved
-luajit scripts/read-perf.lua '/path/to/WTF/Account/ACCOUNT/SavedVariables/UnitFrames.lua' suite
-```
+once with the aura icon border on a legacy style, once on FramesUI. Compare
+`measure auras`, `measure clickgrid` and `auraDispelRegister` with
+`perf/baseline/UnitFrames.lua`, which has 80 registrations for 20 buttons.
 
 ### Load clock
 

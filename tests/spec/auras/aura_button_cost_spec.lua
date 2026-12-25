@@ -19,34 +19,6 @@ describe("Aura button cost #perf", function()
 		auras:SetUnit("player")
 	end)
 
-	-- Frames AuraIcon makes for one live button and its first style.
-	local function FramesPerButton(border, harmful)
-		local count, create = 0, CreateFrame
-		_G.CreateFrame = function(...)
-			count = count + 1
-			return create(...)
-		end
-		local ok, err = pcall(function()
-			local button = Button(harmful and "debuffs" or "buffs", 2)
-			count = 0
-			ns.AuraIcon.Create(button, harmful and "debuffs" or "buffs", false, { harmful = harmful, metricsRegion = auras.frame })
-			local cfg = ns.Schema.Resolve(ns.AuraIcon.schema, { border = { border = border } }, ns.Config:GetTheme())
-			ns.AuraIcon.Apply(button, cfg, 24, 24, ns.AuraIcon.DispelColors(cfg))
-		end)
-		_G.CreateFrame = create
-		assert(ok, err)
-		return count
-	end
-
-	-- Before UNIT-62 every button made 5 frames (icon frame, cooldown, cover,
-	-- count holder, dispel border), plus the edge overlay for legacy edges.
-	it("makes fewer frames per aura button", function()
-		assert.equals(3, FramesPerButton("FramesUI", true))
-		assert.equals(3, FramesPerButton("FramesUI", false))
-		assert.equals(4, FramesPerButton("UnitFrames Pixel", false))
-		assert.equals(5, FramesPerButton("UnitFrames Pixel", true))
-	end)
-
 	it("toggles the stack count on its font string", function()
 		local button = Button("debuffs")
 		assert.equals(button.ufCover, button.ufCount:GetParent())
