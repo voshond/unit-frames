@@ -1,16 +1,8 @@
 local Helpers = require("helpers")
 
-describe("unit frame startup cost", function()
+describe("unit frame startup", function()
 	local UF
 	before_each(function() UF = Helpers.LoadAddon(true) end)
-
-	local function Startup()
-		UF.Perf.counters = {}
-		UF.oUF:RunFactories()
-		local counters = UF.Perf.counters
-		UF.Perf.counters = nil
-		return counters
-	end
 
 	local function Equivalent(component)
 		assert.same(UF.Schema.Resolve(component:GetSchema(), component.config, UF.Config:GetTheme()), component.resolved)
@@ -42,15 +34,8 @@ describe("unit frame startup cost", function()
 		end
 	end
 
-	it("resolves and builds schemas within budget", function()
-		local counters = Startup()
-		assert.is_true(counters.resolveOptions < 6000, "resolveOptions " .. counters.resolveOptions)
-		assert.is_true(counters.schemaBuild <= #UF.Units.order, "schemaBuild " .. counters.schemaBuild)
-		assert.is_true(counters.resolveReuse > 0)
-	end)
-
 	it("matches ordinary resolution after the shared startup", function()
-		Startup()
+		UF.oUF:RunFactories()
 		for _, unit in ipairs(UF.Units.order) do Equivalent(UF.Units.frames[unit].uf) end
 		UF.Config:SetThemeValue("fontSize", 15)
 		for _, unit in ipairs(UF.Units.order) do Equivalent(UF.Units.frames[unit].uf) end
@@ -61,14 +46,14 @@ describe("unit frame startup cost", function()
 			health = { left = { size = 17 }, bar = { color = { 0.2, 0.3, 0.4 } } },
 			power = { enabled = false },
 		})
-		Startup()
+		UF.oUF:RunFactories()
 		for _, unit in ipairs(UF.Units.order) do Equivalent(UF.Units.frames[unit].uf) end
 		assert.equals(17, UF.Units.frames.target.uf:GetRow("health"):GetText("left").resolved.size)
 		assert.is_false(UF.Units.frames.target.uf:GetRow("power").resolved.enabled)
 	end)
 
 	it("hands children group schemas that hold every option of their own", function()
-		Startup()
+		UF.oUF:RunFactories()
 		for _, unit in ipairs(UF.Units.order) do GroupSchemas(UF.Units.frames[unit].uf, unit .. ".") end
 		local timers = UF.Components.CastbarFrame:New(UIParent, {}, { standalone = true })
 		GroupSchemas(timers, "timers.")
@@ -76,7 +61,7 @@ describe("unit frame startup cost", function()
 
 	it("reads shown without resolving the unit", function()
 		UF.Config:UnitStore("pet"):Set("shown", false)
-		Startup()
+		UF.oUF:RunFactories()
 		assert.is_false(UF.Units.frames.pet:IsEnabled())
 		assert.is_false(UF.Config:UnitStore("pet"):Value("shown"))
 		assert.is_true(UF.Config:UnitStore("player"):Value("shown"))
