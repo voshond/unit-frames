@@ -1,5 +1,5 @@
 return {
-	build = "1.60.1.71542",
+	build = "1.60.1.71619",
 	atlases = {
 		["background"] = { file = 6368253, width = 1612, height = 912, left = 0.00048828125, right = 0.78759765625, top = 0.00048828125, bottom = 0.44580078125, tilesH = false, tilesV = false },
 		["Class"] = { file = 1121272, width = 32, height = 32, left = 0.3701171875, right = 0.4013671875, top = 0.634765625, bottom = 0.666015625, tilesH = false, tilesV = false },

@@ -18,9 +18,6 @@ end
 -- FramesUI writes the glow's opacity as the vertex alpha of a raw colour.
 local HIDDEN = { 0, 0, 0, 1 }
 
--- A glow piece's alpha as the client draws it: one alpha per texture.
-local function Alpha(piece) return piece.__state.vertexColor[4] * piece:GetAlpha() end
-
 local function Threat(status, percent)
 	return function() return status == 3, status, percent, percent, 1000 end
 end
@@ -188,7 +185,7 @@ describe("Threat glow #threat", function()
 		ns.Config:SetUnitValue("target", "threat.size", 20)
 		local box = uf.threatGlow.box
 		for _, glow in pairs(box.glows) do
-			assert.equals(0.6, Alpha(glow))
+			assert.equals(0.6, glow:GetAlpha())
 			assert.is_not_nil(tostring(glow:GetTexture()):find("FramesUI", 1, true), "FramesUI glow art")
 		end
 		assert.is_nil(box.fill)
@@ -414,7 +411,7 @@ describe("Threat glow in the FramesUI style #threat #framesui", function()
 
 	it("maps glow size, opacity and corners onto the Box", function()
 		ns.Config:SetUnitValue("target", "threat.opacity", 0.5)
-		assert.equals(0.5, Alpha(box.glows["edge.top"]))
+		assert.equals(0.5, box.glows["edge.top"]:GetAlpha())
 		ns.Config:SetUnitValue("target", "threat.size", 4)
 		assert.equals(1, box.glowReach)
 		ns.Config:SetUnitValue("target", "threat.size", 32)
