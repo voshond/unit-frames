@@ -58,6 +58,7 @@ describe("ClickGrid Workbench", function()
 		CG.Config:Set("panel.rows", 5)
 		Mock.inRaid, Mock.groupSize = true, 25
 		Mock.FireEvent("GROUP_ROSTER_UPDATE")
+		Helpers.BuildRaid()
 		wb.dataTarget.set("count", 25)
 		local preview, header = wb.handle, CG.headers.raid
 		assert.is_false(preview.labels.raid:IsShown())

@@ -1,54 +1,5 @@
 local _, CG = ...
-local UF, oUF = CG.UF, CG.UF.oUF
-
--- Title font strings per secure header, kept off the header itself:
--- { label = section title, columns = flat raid column titles }.
-local headerTitles = {}
-
-function CG:GetHeaderTitles(header)
-	return headerTitles[header]
-end
-
-function CG:CreateHeader(key, capacity, filter, role, pet)
-	UF.Perf:Count("headerCreate")
-	-- SpawnHeader hides Blizzard party frames only if showParty is supplied
-	-- here. Configure it later through normal header attributes instead.
-	local header = oUF:SpawnHeader("UnitFramesClickGrid" .. key, pet and "SecureGroupPetHeaderTemplate" or "SecureGroupHeaderTemplate", {
-		template = pet and "UnitFramesClickGridPetCellTemplate" or "UnitFramesClickGridCellTemplate", showRaid = true, showPlayer = true,
-		showSolo = true, groupFilter = filter, roleFilter = role,
-		unitsPerColumn = capacity, maxColumns = 1, startingIndex = -capacity,
-		["oUF-initialConfigFunction"] = [[
-			local header = self:GetParent()
-			if not self:GetAttribute("oUF-onlyProcessChildren") then
-				header = header:GetParent()
-				self:SetAttribute("useparent-unit", true)
-				self:SetAttribute("toggleForVehicle", not self:GetAttribute("ufcg-target") and not self:GetAttribute("ufcg-pet"))
-			end
-			self:SetWidth(header:GetAttribute("member-width"))
-			self:SetHeight(header:GetAttribute("cell-height"))
-		]],
-	})
-	local metrics = pet and self.metrics.pet or self.metrics.member
-	header:SetAttribute("member-width", metrics.width)
-	header:SetAttribute("cell-height", metrics.height)
-	-- The native header's negative starting index requests capacity dummy
-	-- children. They are fully styled before any combat roster assignment.
-	header:Show()
-	for i = 1, capacity do
-		local cell = header:GetAttribute("child" .. i)
-		assert(cell, "Secure header did not prepare its full capacity")
-		cell:SetSize(metrics.width, metrics.height)
-	end
-	header:Hide()
-	header:SetParent(self.panel)
-	header:SetAttribute("startingIndex", 1)
-	header:SetAttribute("showSolo", false)
-	self.headers[key] = header
-	local titles = { label = header:CreateFontString(nil, "OVERLAY"), columns = {} }
-	titles.label:Hide()
-	headerTitles[header] = titles
-	return header
-end
+local UF = CG.UF
 
 local Start
 
@@ -80,57 +31,17 @@ function Start(self)
 			end
 		end
 	]])
-	local previous = oUF:GetActiveStyle()
-	oUF:SetActiveStyle(self.STYLE)
 	self:CreateHeader("party", 5)
 	self.headers.party:SetAttribute("showParty", true)
 	self.headers.party:SetAttribute("showRaid", false)
-	oUF:SetActiveStyle(previous)
 	self.started = true
 	UF.EditMode:Register(self.panel, "clickgrid.panel", "UnitFrames: ClickGrid", { point = "CENTER", x = 0, y = 0 }, "clickgrid.panel")
 	self:Refresh()
 	self:RegisterWorkbench()
 end
 
--- The raid layout's secure headers for `panel`: the flat raid grid or the
--- eight subgroups, and the tank section.
-local function RaidHeaderKeys(panel)
-	local keys = {}
-	if panel.mode == "flat" then keys[1] = "raid"
-	else
-		for group = 1, 8 do keys[group] = "group" .. group end
-	end
-	if panel.tanks then keys[#keys + 1] = "tanks" end
-	return keys
-end
-
--- Raid headers hold most of the panel's cells, so they are built the first
--- time a layout runs inside a raid. Layouts only run out of combat: a raid
--- formed in combat gets them from the refresh queued until combat ends.
-function CG:EnsureHeaders(panel)
-	local previous = oUF:GetActiveStyle()
-	oUF:SetActiveStyle(self.STYLE)
-	local keys = RaidHeaderKeys(panel)
-	if IsInRaid() then
-		for _, key in ipairs(keys) do
-			if not self.headers[key] then
-				if key == "raid" then self:CreateHeader("raid", 40)
-				elseif key == "tanks" then self:CreateHeader("tanks", 40, nil, "TANK")
-				else self:CreateHeader(key, 5, key:match("%d")) end
-			end
-		end
-	end
-	self.raidReady = true
-	for _, key in ipairs(keys) do
-		if not self.headers[key] then self.raidReady = false end
-	end
-	if self.metrics.pet.mode == "group" and not self.headers.pets then
-		local header = self:CreateHeader("pets", 40, nil, nil, true)
-		header:SetAttribute("showParty", true)
-		SecureHandlerSetFrameRef(self.panel, "pets", header)
-	end
-	if self.metrics.pet.mode == "inline" then self:EnsureInlinePets(panel) end
-	oUF:SetActiveStyle(previous)
+local function OnlyRoster(changes)
+	return changes ~= nil and changes.roster and next(changes) == "roster" and next(changes, "roster") == nil
 end
 
 local Refresh
@@ -152,12 +63,16 @@ function Refresh(self, changes)
 	if layoutChanged then self:LayoutPanel() end
 	local bindings = full or changes.bindings
 	for _, frame in ipairs(self.frames) do
-		local cell = frame:GetParent()
-		if not self.activeHeaders[cell:GetParent()] then
-			self:DeactivateFrame(frame)
-		else
+		local header = frame:GetParent():GetParent()
+		if self.activeHeaders[header] then
 			local activated = self:RefreshFrame(frame, changes, self.layout)
 			bindings = bindings or activated
+		elseif self.building and self.building[header] then
+			-- Already styled for the raid still being built. Other changes
+			-- than the roster restyle it when it shows.
+			if not OnlyRoster(changes) then self:GetGridButton(frame).refreshed = nil end
+		else
+			self:DeactivateFrame(frame)
 		end
 	end
 	if bindings then
@@ -169,6 +84,15 @@ function Refresh(self, changes)
 	for preview in pairs(self.previews) do preview:Apply(changes) end
 end
 
+-- The open previews alone, ahead of the panel (CG:RequestThemeRefresh).
+function CG:RefreshPreviews(changes)
+	if next(self.previews) == nil then return end
+	UF.Schema.Shared(function()
+		self:Measure()
+		for preview in pairs(self.previews) do preview:Apply(changes) end
+	end)
+end
+
 -- Compiles the current specialization's bindings and writes the changed
 -- attributes to every frame. `notify` announces the result to the binding
 -- grid when no config change does (spell, macro and spec updates).
@@ -176,13 +100,20 @@ function CG:ApplyBindings(notify)
 	UF.Perf:Count("clickgridBindingsCompile")
 	local plan, errors = self.Bindings:Compile(self.Config:GetBindings())
 	self.bindingErrors = errors
-	if not self.Bindings:IsExternal() then
-		for _, frame in ipairs(self.frames) do
-			if not self:GetGridButton(frame).inactive then
-				self.Bindings:Apply(frame, plan)
-				if ClickCastFrames then ClickCastFrames[frame] = nil end
-			end
+	-- An equal plan stays the same object, which frames that have it skip.
+	if not self.Bindings.SamePlan(self.bindingPlan, plan) then self.bindingPlan = plan end
+	self:BindFrames(1)
+	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
+end
+
+-- Gives the active frames from index `first` on the current binding plan.
+function CG:BindFrames(first)
+	if self.Bindings:IsExternal() then return end
+	for index = first, #self.frames do
+		local frame = self.frames[index]
+		if not self:GetGridButton(frame).inactive then
+			self.Bindings:Apply(frame, self.bindingPlan)
+			if ClickCastFrames then ClickCastFrames[frame] = nil end
 		end
 	end
-	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
 end

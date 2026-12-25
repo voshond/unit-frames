@@ -46,8 +46,9 @@ function CG:EnsureInlinePets(panel)
 	for key, header in pairs(self.headers) do
 		local wanted = key == "party" or key == "tanks" and panel.tanks
 			or panel.mode == "flat" and key == "raid" or panel.mode ~= "flat" and key:match("^group%d$")
-		if wanted and not self.inlineHeaders[header] then
-			local index = 1
+		if wanted then
+			-- A header may have grown since its cells got their pets.
+			local index = (self.inlineHeaders[header] or 0) + 1
 			local cell = header:GetAttribute("child" .. index)
 			while cell do
 				if not cell.Pet then
@@ -65,7 +66,7 @@ function CG:EnsureInlinePets(panel)
 				index = index + 1
 				cell = header:GetAttribute("child" .. index)
 			end
-			self.inlineHeaders[header] = true
+			self.inlineHeaders[header] = index - 1
 		end
 	end
 	oUF:SetActiveStyle(previous)

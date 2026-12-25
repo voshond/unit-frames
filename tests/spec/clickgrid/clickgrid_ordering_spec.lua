@@ -21,6 +21,7 @@ describe("ClickGrid role ordering", function()
 			assert.equals("1", CG.headers.group1:GetAttribute("groupFilter"))
 		end
 		CG.Config:Set("panel.mode", "flat")
+		Helpers.BuildRaid()
 		assert.equals("ASSIGNEDROLE", CG.headers.raid:GetAttribute("groupBy"))
 		CG.Config:Set("panel.roleOrder", "roster")
 		assert.is_nil(CG.headers.party:GetAttribute("groupBy"))

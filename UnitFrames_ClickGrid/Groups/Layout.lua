@@ -37,6 +37,17 @@ local function FilledGrid(cfg, columns, count)
 	return math.min(columns, count), math.ceil(count / columns)
 end
 
+-- Subgroup or flat raid columns a layout uses at most.
+local function Columns(cfg)
+	return cfg.mode == "subgroups" and math.min(8, cfg.columns) or cfg.columns
+end
+
+-- The tank section's columns and rows. The rows round the slots up.
+function Layout.TankGrid(cfg)
+	local columns = math.min(Columns(cfg), cfg.tankSlots)
+	return columns, math.ceil(cfg.tankSlots / columns)
+end
+
 -- `groups` lists the populated raid subgroups in order (default: enough for
 -- `raidCount`). Empty subgroups follow them as parked sections outside the
 -- panel size, so members joining in combat still get a native slot.
@@ -50,7 +61,7 @@ function Layout.Compute(cfg, member, target, titles, border, raidCount, partyCou
 	local targetX = member.width + petWidth + cfg.targetGap
 	local cellWidth = member.width + petWidth + (target.shown and target.width + cfg.targetGap or 0)
 	local cellHeight = math.max(member.height, target.shown and target.height or 0)
-	local cols = cfg.mode == "subgroups" and math.min(8, cfg.columns) or cfg.columns
+	local cols = Columns(cfg)
 	local result = { cellWidth = cellWidth, cellHeight = cellHeight, sections = {}, partySizes = {},
 		targetX = targetX,
 		titlePadding = below and bottom or top }
@@ -65,8 +76,7 @@ function Layout.Compute(cfg, member, target, titles, border, raidCount, partyCou
 	result.solo = result.partySizes[1]
 	local y, width = top + leading, 0
 	if cfg.tanks then
-		local tankCols = math.min(cols, cfg.tankSlots)
-		local tankRows = math.ceil(cfg.tankSlots / tankCols)
+		local tankCols, tankRows = Layout.TankGrid(cfg)
 		local grid = Layout.Grid(tankCols, tankRows, cellWidth, cellHeight, cfg.spacingX, cfg.spacingY)
 		result.sections.tanks = { x = left, y = y, grid = grid }
 		y, width = y + grid.height + cfg.sectionGap + titleHeight, grid.width

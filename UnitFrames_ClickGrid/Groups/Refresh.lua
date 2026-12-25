@@ -38,6 +38,18 @@ function CG:RefreshChanges(kind, path)
 	return { full = true }
 end
 
+-- Theme colours no group bar shows.
+local UNUSED_COLORS = { experience = true, rested = true, comboPoints = true }
+
+-- What a theme change restyles, nil for nothing. Every other theme value
+-- reaches the bars, fixed slots, titles and panel border; colours move
+-- nothing. Click bindings and Blizzard's frames never follow the theme.
+function CG:ThemeChanges(path)
+	local color = path:match("^colors%.(.+)$")
+	if color and UNUSED_COLORS[color] then return nil end
+	return { member = true, target = true, pet = true, indicators = true, slots = not color, layout = not color }
+end
+
 function CG:ApplyUnitStyle(uf, kind, changes, layout, force)
 	local full = not changes or changes.full
 	local fillHeight = kind == "target" and layout.cellHeight or kind == "pet" and self.metrics.pet.fillHeight or nil

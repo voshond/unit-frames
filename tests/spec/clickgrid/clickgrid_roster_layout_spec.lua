@@ -1,10 +1,7 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
-local function Raid(subgroups)
-	Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, #subgroups, subgroups
-	Mock.FireEvent("GROUP_ROSTER_UPDATE")
-end
+local Raid = Helpers.JoinRaid
 
 describe("ClickGrid raid roster layout", function()
 	local UF, CG

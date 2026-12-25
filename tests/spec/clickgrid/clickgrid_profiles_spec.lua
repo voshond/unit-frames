@@ -39,17 +39,21 @@ describe("ClickGrid profile strings #profiles", function()
 		assert.is_nil(CG.headers.tanks)
 		CG.panel:Hide()
 		assert.is_true(UF.Profiles:Switch("Flat with tanks"))
-		for _, key in ipairs({ "raid", "tanks" }) do
+		Helpers.BuildRaid()
+		-- Five tank slots wrap into two rows of four columns.
+		for key, cells in pairs({ raid = 40, tanks = 8 }) do
 			local header = CG.headers[key]
 			assert.equals(CG.panel, header:GetParent())
-			assert.is_not_nil(header:GetAttribute("child40"))
+			assert.is_not_nil(header:GetAttribute("child" .. cells))
+			assert.is_nil(header:GetAttribute("child" .. cells + 1))
 			assert.equals(1, header:GetAttribute("startingIndex"))
 		end
 		assert.equals(UF.Units.STYLE, UF.oUF:GetActiveStyle())
 		assert.is_true(UF.Profiles:Switch(original))
 		CG.panel:Hide()
 		assert.is_true(UF.Profiles:Switch("Flat with tanks"))
-		assert.equals(375, #CG.frames)
+		-- Party, subgroup, flat and tank cells, each a member, target and pet.
+		assert.equals(3 * (5 + 40 + 40 + 8), #CG.frames)
 	end)
 
 	it("travels with the style string and is validated before anything is written", function()
