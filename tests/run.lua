@@ -8,8 +8,11 @@ tests/wut.config.lua. Run from the repository root:
   luajit tests/run.lua shields_spec.lua exactly that spec file
   luajit tests/run.lua -t "full health" only tests whose full name contains the text
   luajit tests/run.lua --tag shields    only tests tagged #shields (in a describe or it name)
-  luajit tests/run.lua -j               spec files in parallel, one process per CPU (-j 4: four)
+  luajit tests/run.lua -j 4             four workers on this machine
   luajit tests/run.lua --times          also report how long each spec file took
+
+The host arch runs most spec files when it answers; without it the run stays
+here with two workers (tests/workers.lua).
 
 Path filters are combined with "or"; -t and --tag narrow further. Every run
 also syntax-checks every addon Lua file. A run that selects no tests fails.
@@ -25,5 +28,7 @@ if output:match("(%d+)%s*$") ~= "0" then
 end
 
 local wutDir = dofile("tests/wut.lua")
+local arguments = dofile("tests/workers.lua").Arguments(arg)
+for i = 1, math.max(#arg, #arguments) do arg[i] = arguments[i] end
 arg[0] = wutDir .. "/wowtest/cli.lua"
 dofile(arg[0])

@@ -2,7 +2,7 @@
 # Shared entry point for CI, release tests and manual verification.
 #   bash scripts/run-tests.sh [--times] [-j [N]] [repository directory]
 #   --times   report how long the release check and each spec file took
-#   -j [N]    run spec files in N parallel processes (default: one per CPU)
+#   -j [N]    local workers (see tests/workers.lua for the defaults and arch)
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
