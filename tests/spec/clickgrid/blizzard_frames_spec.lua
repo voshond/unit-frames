@@ -19,13 +19,12 @@ describe("ClickGrid Blizzard group frame visibility", function()
 		for _, name in ipairs(names) do _G[name] = nil end
 	end)
 
-	it("defaults to visible and reversibly filters all native group containers", function()
+	it("defaults to hidden and reversibly filters all native group containers", function()
 		local _, CG = Helpers.LoadClickGrid()
 		local frames = Frames()
-		CG:UpdateBlizzardFrames()
-		assert.is_false(CG.Config:Resolved().panel.hideBlizzardFrames)
 		for _, frame in ipairs(frames) do assert.is_true(frame:IsVisible()) end
-		CG.Config:Set("panel.hideBlizzardFrames", true)
+		CG:UpdateBlizzardFrames()
+		assert.is_true(CG.Config:Resolved().panel.hideBlizzardFrames)
 		CG:RequestRefresh()
 		for _, frame in ipairs(frames) do
 			assert.is_true(frame:IsRolesetFiltered())
@@ -41,7 +40,7 @@ describe("ClickGrid Blizzard group frame visibility", function()
 		end
 	end)
 
-	it("defers changes in combat and restores frames when ClickGrid or the setting is reset", function()
+	it("defers changes in combat and restores frames when ClickGrid or the setting is off", function()
 		local _, CG = Helpers.LoadClickGrid()
 		local frames = Frames()
 		Mock.inCombat = true
@@ -58,7 +57,7 @@ describe("ClickGrid Blizzard group frame visibility", function()
 		for _, frame in ipairs(frames) do assert.is_false(frame:IsRolesetFiltered()) end
 		CG.Config:Set("panel.enabled", true)
 		for _, frame in ipairs(frames) do assert.is_true(frame:IsRolesetFiltered()) end
-		CG.Config.settings:Reset()
+		CG.Config:Set("panel.hideBlizzardFrames", false)
 		for _, frame in ipairs(frames) do assert.is_false(frame:IsRolesetFiltered()) end
 	end)
 
@@ -77,9 +76,20 @@ describe("ClickGrid Blizzard group frame visibility", function()
 		for _, frame in ipairs(frames) do assert.same({ "unitFrames", "test" }, frame:GetRolesetNames()) end
 	end)
 
+	it("gives Blizzard's frames back with /ufcg off and hides them again with /ufcg on", function()
+		local _, CG = Helpers.LoadClickGrid()
+		local frames = Frames()
+		CG:UpdateBlizzardFrames()
+		SlashCmdList.UNITFRAMESCLICKGRID("off")
+		for _, frame in ipairs(frames) do assert.is_true(frame:IsVisible()) end
+		SlashCmdList.UNITFRAMESCLICKGRID("on")
+		for _, frame in ipairs(frames) do assert.is_false(frame:IsVisible()) end
+	end)
+
 	it("exposes a searchable real setting in the ClickGrid layout inspector", function()
 		local _, CG, wb = Helpers.LoadClickGrid(true)
 		local frames = Frames()
+		CG.Config:Set("panel.hideBlizzardFrames", false)
 		wb:Open("clickgrid.panel")
 		local result = wb:FindSettings("hide blizzard party raid")[1].record
 		assert.equals("clickgrid.panel", result.entryId)

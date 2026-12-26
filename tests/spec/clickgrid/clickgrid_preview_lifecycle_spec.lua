@@ -1,6 +1,10 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
+-- These specs switch the group indicators on themselves, from the v1.9.0 defaults.
+before_each(function() Helpers.UseLegacyGroups(true) end)
+after_each(function() Helpers.UseLegacyGroups(false) end)
+
 describe("ClickGrid preview lifecycle", function()
 	it("reuses independent sample feeds and clears optional fields on source changes", function()
 		local UF, CG, wb = Helpers.LoadClickGrid(true)

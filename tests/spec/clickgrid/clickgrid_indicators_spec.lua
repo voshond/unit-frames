@@ -3,6 +3,9 @@ local Helpers = require("helpers")
 -- These specs read live aura containers the mock has no auras for (UNIT-84).
 before_each(function() Helpers.UseEagerAuras(true) end)
 after_each(function() Helpers.UseEagerAuras(false) end)
+-- These specs switch the group indicators on themselves, from the v1.9.0 defaults.
+before_each(function() Helpers.UseLegacyGroups(true) end)
+after_each(function() Helpers.UseLegacyGroups(false) end)
 local Mock = Helpers.Mock
 
 -- A raw colour on a FramesUI glow: the glow's opacity is its vertex alpha
