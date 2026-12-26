@@ -92,6 +92,7 @@ Timers\Feed.lua
 Units\Drivers.lua
 Units\Elements.lua
 Units\TextTags.lua
+Units\TargetFollow.lua
 Units\Style.lua
 Units\Preview.lua
 
