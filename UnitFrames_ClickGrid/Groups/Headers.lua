@@ -112,6 +112,13 @@ local function AddCells(self, wanted, count)
 	return header
 end
 
+local function PrepareAuras(uf)
+	for _, key in ipairs({ "auras", "auraBar" }) do
+		local auras = uf:GetPart(key)
+		if auras then auras:PrepareContainers() end
+	end
+end
+
 -- Styles and binds the new cells too, so the layout that ends the build
 -- finds nothing left to do on them.
 local function BuildCells(self, wanted, count)
@@ -121,7 +128,10 @@ local function BuildCells(self, wanted, count)
 	if self.metrics.pet.mode == "inline" then self:EnsureInlinePets(self.panelConfig) end
 	-- Its pets only style while their header counts as active.
 	self.activeHeaders[header] = true
-	for index = first, #self.frames do self:RefreshFrame(self.frames[index], nil, self.layout) end
+	for index = first, #self.frames do
+		self:RefreshFrame(self.frames[index], nil, self.layout)
+		PrepareAuras(self.frames[index].uf)
+	end
 	self.activeHeaders[header] = false
 	self:BindFrames(first)
 end

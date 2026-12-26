@@ -318,6 +318,16 @@ function Auras:Grow()
 	end
 end
 
+-- Makes the empty containers ahead of a unit. A cell that first gets a member
+-- in combat can then still make its groups: only containers need calm, and
+-- without groups they hold no buttons and listen to nothing.
+function Auras:PrepareContainers()
+	if not (self.enabled and self.resolved) or self.previewData then return end
+	for _, kind in ipairs(KINDS) do
+		if self.resolved[kind].enabled then self:Container(self:GroupHost(kind)) end
+	end
+end
+
 function Auras:ContainerGroups(containerKind)
 	return self.groups[containerKind] or {}
 end
