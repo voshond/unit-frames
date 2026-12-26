@@ -19,6 +19,27 @@ local function EnableOverheal(ns)
 	ns.Config:SetUnitValue("player", "health.bar.overheal.enabled", true)
 end
 
+-- The player's five-second rule spark, run on the mock clock: a mana spell
+-- at each start, `waits[i]` seconds after the spell before it.
+local function FiveSecondRule(waits, configure)
+	return function()
+		local frame = UnitFrame("player", { showCast = false }, function(ns)
+			ns.Config:SetUnitValue("player", "power.bar.fiveSecondRule.enabled", true)
+			if configure then configure(ns) end
+		end)()
+		local rule = frame.uf:GetRow("power"):GetBar():GetFiveSecondRule()
+		for _, seconds in ipairs(waits) do
+			rule:Start()
+			Mock.Advance(seconds)
+		end
+		return frame
+	end
+end
+
+local function RuleColor(ns)
+	ns.Config:SetUnitValue("player", "power.bar.fiveSecondRule.color", { 1, 0.8, 0.2, 1 })
+end
+
 local function TooltipBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", true)
 	ns.Config:SetUnitValue("player", "border.border", "Blizzard Tooltip")
@@ -183,6 +204,11 @@ return ThreatScenarios({
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },
+	{ name = "player-five-second-start", build = FiveSecondRule({ 0.5 }) },
+	{ name = "player-five-second-middle", build = FiveSecondRule({ 3 }) },
+	{ name = "player-five-second-restart", build = FiveSecondRule({ 4, 1 }) },
+	{ name = "player-five-second-end", build = FiveSecondRule({ 5.1 }) },
+	{ name = "player-five-second-colour", build = FiveSecondRule({ 3 }, RuleColor) },
 	{ name = "target", build = UnitFrame("target") },
 	{ name = "target-35pct", build = UnitFrame("target", { health = 8400, showCast = false }) },
 	{ name = "target-aura-border", build = UnitFrame("target", { showCast = false }, ThickAuraBorder) },
