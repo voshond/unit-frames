@@ -73,6 +73,26 @@ local function ThreatScenarios(list)
 	return list
 end
 
+-- The low health warning at rest in the renderer: steady, full opacity.
+local function LowHealth(ns)
+	ns.Config:SetUnitValue("player", "lowHealth.pulse", false)
+end
+
+-- The whole screen with the red edge, which only live frames draw.
+local function LowHealthScreen()
+	local ns = Helpers.LoadAddon(true, true)
+	Mock.InstallUI()
+	LowHealth(ns)
+	ns.Config:SetUnitValue("player", "lowHealth.screen", true)
+	local frame = ns.Units.frames.player
+	frame:Show()
+	local values = ns.Units:GetSample("player")
+	values.health, values.showCast = 4800, false
+	ns.Units:ShowSample(frame.uf, values)
+	frame.uf:GetPart("lowHealth"):SetOnScreen(true)
+	return UIParent
+end
+
 local function NoBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", false)
 end
@@ -183,6 +203,11 @@ return ThreatScenarios({
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },
+	{ name = "player-low-health", build = UnitFrame("player", { health = 4800, showCast = false }, LowHealth) },
+	{ name = "player-low-health-above", build = UnitFrame("player", { health = 9600, showCast = false }, LowHealth) },
+	{ name = "player-low-health-dead", build = UnitFrame("player", { health = 4800, status = "dead", showCast = false }, LowHealth) },
+	{ name = "player-low-health-offline", build = UnitFrame("player", { health = 4800, status = "offline", showCast = false }, LowHealth) },
+	{ name = "player-low-health-screen", build = LowHealthScreen },
 	{ name = "target", build = UnitFrame("target") },
 	{ name = "target-35pct", build = UnitFrame("target", { health = 8400, showCast = false }) },
 	{ name = "target-aura-border", build = UnitFrame("target", { showCast = false }, ThickAuraBorder) },

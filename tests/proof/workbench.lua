@@ -16,6 +16,15 @@ local function ClickGridPreview(entry)
 	end
 end
 
+-- Member 1 is above the limit, 2 and 4 are below it, 3 and 5 are dead.
+local function LowHealthCells()
+	local _, cg = Helpers.LoadClickGrid()
+	local preview = cg.Preview:New(UIParent)
+	preview.frame:SetPoint("CENTER")
+	preview:ShowData({ source = "static", count = 5, lowHealth = true, categoryAuras = false })
+	return preview.frame
+end
+
 local function DruidMemberHeals()
 	local _, _, workbench = Helpers.LoadClickGrid(true)
 	UnitClass = function() return "Druid", "DRUID", 11 end
@@ -164,6 +173,7 @@ return {
 	{ name = "workbench-player", build = UnitPreview("unit.player") },
 	{ name = "workbench-target", build = UnitPreview("unit.target") },
 	{ name = "clickgrid-panel", build = ClickGridPreview("clickgrid.panel") },
+	{ name = "clickgrid-low-health", build = LowHealthCells },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-binding-slot", build = ClickSpells("slot") },
