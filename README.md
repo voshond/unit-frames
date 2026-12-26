@@ -12,6 +12,8 @@ each change.
 - Show health, power, absorb shields, cast bars, buffs and debuffs.
 - Light the end of a health bar while incoming heals go past full health
   (**Overheal**), using Blizzard's shield overflow glow.
+- See how much your own Renew, Rejuvenation, Regrowth or Riptide will still
+  heal (**Heals over time**), after the incoming heals on the health bar.
 - See how much damage your DoTs will still deal on your target or focus
   (**DoT damage**): one coloured marker per DoT inside the health bar, and a
   targeting-frame skull in the decoration stack (or a red tint) once they

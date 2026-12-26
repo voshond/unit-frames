@@ -61,6 +61,9 @@ Mock.Extend("UnitFrames", {
 		}
 		_G.GetCritChance = function() return Mock.critChance end
 		_G.GetSpellCritChance = function() return Mock.spellCritChance end
+		-- The heal over time estimate's healing power.
+		Mock.healingPower = 0
+		_G.GetSpellBonusHealing = function() return Mock.healingPower end
 		-- FramesUI (ClickGrid's group tools) snaps borders to physical pixels and
 		-- finds its art through debugstack, which names the calling file the way
 		-- the client does.

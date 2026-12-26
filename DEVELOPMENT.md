@@ -78,10 +78,26 @@ commit out locally with `bash .wut/scripts/update-client-source.sh --sync`; it l
 `.wut/.client-source/forever`, where a few specs run Blizzard's own Lua against
 our frames (they skip without it; CI syncs it).
 
+## Heals over time client test
+
+This test shows whether a cast can be matched to its member in combat, and how
+far off the tick estimate is. Use a priest, druid or shaman in a party.
+
+1. Switch on **Heals over time** for the target or the ClickGrid members.
+2. Run `/run UnitFrames.HotTracker:SetTrace(print)`.
+3. Outside combat, cast each heal over time on a party member. The trace names
+   the member and the estimate, for example `Mendwell: 139 for 5 x 11 every 3.0s`.
+4. Compare the estimate with the green combat numbers of the same heal.
+5. Repeat steps 3 and 4 in combat, on yourself, a member and a member of the
+   same first name when there is one. `target name is secret` means that the
+   client hides the name, and the bar shows nothing.
+6. Dispel or cancel a heal over time early. Its colour must go at once.
+7. Repeat step 5 in a dungeon, because the client restricts more there.
+
 ## Forever spell catalogue
 
-`scripts/spell_catalog.py` compiles `UnitFrames/Tracking/DotCatalog.lua` and
-`UnitFrames/Tracking/BuffCatalog.lua` from Blizzard client tables exported by [Wago](https://wago.tools/db2). It uses the
+`scripts/spell_catalog.py` compiles `UnitFrames/Tracking/DotCatalog.lua`,
+`UnitFrames/Tracking/BuffCatalog.lua` and `UnitFrames/Tracking/HotCatalog.lua` from Blizzard client tables exported by [Wago](https://wago.tools/db2). It uses the
 exact Forever build and UI-source commit the wow-ui-testing library pins
 (`.wut/clientdata/forever.json`), and verifies the addon's TOC interface
 against that build. Interface `16001` alone is insufficient to select spell

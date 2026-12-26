@@ -60,6 +60,16 @@ local function PendingDamage(total, time)
 	return entries
 end
 
+-- Two sample heals over time sharing `total`; animated, they lose a tick every three seconds and start again.
+local HOT_SHARES, HOT_TICKS, HOT_INTERVAL = { 0.65, 0.35 }, 5, 3
+
+local function PendingHealing(total, time)
+	local left = time and 1 - math.floor(time / HOT_INTERVAL) % HOT_TICKS / HOT_TICKS or 1
+	local amounts = {}
+	for i, share in ipairs(HOT_SHARES) do amounts[i] = total * share * left end
+	return amounts
+end
+
 -- Sample values from the Data tab percentages.
 local CATEGORY_SAMPLE_LABELS = {
 	crowdControl = "Crowd control", bigDefensive = "Big defensive",
@@ -89,6 +99,7 @@ local function Values(unit, d, healthPct, time)
 	v.absorb = v.healthMax * d.absorb / 100
 	v.power = v.powerMax * d.power / 100
 	v.pendingDamage = PendingDamage(v.healthMax * d.dots / 100, time)
+	v.pendingHealing = PendingHealing(v.healthMax * d.hots / 100, time)
 	if d.execute then v.executeHit = v.healthMax * d.execute / 100 end
 	if d.xp then v.xp = v.xpMax * d.xp / 100 end
 	-- Animated: each mood for two seconds, unhappy first.
@@ -177,6 +188,8 @@ local function RegisterUnit(unit)
 		Range("absorb", "Absorb shields %", 15),
 		{ key = "dots", type = "range", label = "Pending DoT damage %", min = 0, max = 100, step = 1, default = 30,
 			tooltip = "Sample damage your DoTs will still deal, as a share of maximum health, for the health bar's DoT damage. At or above the health share the kill icon shows. Animated ticks it down." },
+		{ key = "hots", type = "range", label = "Heals over time %", min = 0, max = 100, step = 1, default = 12,
+			tooltip = "Sample healing your heals over time have left, as a share of maximum health, for the health bar's Heals over time. Animated ticks it down." },
 		Range("power", "Power %", 70),
 		{ key = "outOfRange", type = "toggle", label = "Out of range", default = false,
 			tooltip = "Preview the saved out-of-range opacity. Enable it in the frame's Out-of-range opacity style section first." },

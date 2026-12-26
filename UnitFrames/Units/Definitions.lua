@@ -368,6 +368,7 @@ end
 Units.SAMPLE = {
 	name = "Uther", lastname = "Lightbringer", level = 42, className = "Paladin",
 	health = 15600, healthMax = 24000, heal = 2400, absorb = 3600, healAbsorb = 1200,
+	pendingHealing = { 1800, 900 },
 	power = 8400, powerMax = 12000, cost = 1500, powerType = "MANA",
 	fiveSecondRule = 0.6, -- share of the five seconds; nil: no spark
 	xp = 41000, xpMax = 98000, rested = 30000,

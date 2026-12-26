@@ -536,6 +536,35 @@ end
 oUF:AddElement("UF_PendingDamage", UpdatePendingDamage, EnablePendingDamage, DisablePendingDamage)
 
 --[[
+UF_PendingHealing: the healing the player's heals over time still have to do
+on the unit (frame.UF_PendingHealing = the health bar's PendingHealing), from
+ns.HotTracker. The tracker runs while any frame shows it; the health update
+gives the bar its scale.
+]]
+local function UpdatePendingHealing(self)
+	self.UF_PendingHealing:SetUnit(self.__unit)
+end
+
+local function EnablePendingHealing(self)
+	if not self.UF_PendingHealing then return end
+	ns.HotTracker:Acquire(self)
+	ns.Events.RegisterCallback(self, "HotsChanged", function(_, key)
+		if self.UF_PendingHealing and (key == nil or key == ns.HotTracker:KeyFor(self.__unit)) then
+			UpdatePendingHealing(self)
+		end
+	end)
+	return true
+end
+
+local function DisablePendingHealing(self)
+	ns.Events.UnregisterCallback(self, "HotsChanged")
+	ns.HotTracker:Release(self)
+	if self.UF_PendingHealing then self.UF_PendingHealing:SetUnit(nil) end
+end
+
+oUF:AddElement("UF_PendingHealing", UpdatePendingHealing, EnablePendingHealing, DisablePendingHealing)
+
+--[[
 UF_ExecuteIcon: the player's execute ability while its hit would kill the
 target (frame.UF_ExecuteIcon = ExecuteIcon), from ns.ExecuteEstimate. The
 estimate runs while any frame shows it and announces changes; health and

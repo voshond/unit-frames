@@ -153,6 +153,12 @@ function Drivers.CostsMana(spellID)
 	return false
 end
 
+-- The enabled health row's heals over time still to come, else nil.
+function Drivers.PendingHealing(uf)
+	local row = uf:GetRow("health")
+	if row and uf:GetRowConfig("health").enabled then return row:GetBar():GetPendingHealing() end
+end
+
 -- Whole-frame state ------------------------------------------------------------
 
 Drivers.frame = {
@@ -232,6 +238,11 @@ Drivers.frame = {
 		end,
 		sample = function(uf, v) uf:SetRangeState(v.outOfRange ~= true, true) end,
 		live = function(uf, unit) uf:SetRangeState(Drivers.RangeState(uf, unit)) end },
+	-- The healing the player's heals over time have left (ns.HotTracker).
+	{ key = "pendingHealing", element = "UF_PendingHealing",
+		bind = function(uf) return Drivers.PendingHealing(uf) end,
+		-- The health row's own sample and live feeds draw it (Units/Rows.lua).
+		sample = false, live = false },
 }
 -- Also by key; ipairs still sees only the ordered list.
 for _, driver in ipairs(Drivers.frame) do Drivers.frame[driver.key] = driver end
@@ -270,6 +281,7 @@ local function PostUpdateHealth(element, unit, cur, max)
 		hooks.pending:SetRange(0, max)
 		hooks.pending:SetHealth(cur)
 	end
+	if hooks.healing then hooks.healing:SetRange(0, max) end
 end
 
 Drivers.rows.health = {
@@ -297,9 +309,10 @@ Drivers.rows.health = {
 		health.UpdateColor = ns.HealthUpdate.UpdateColor
 		-- Enabling the edge changes the signature, so oUF updates it at once.
 		local overheal, pending = bar:GetOverheal(), bar:GetPendingDamage()
-		health.ufHealthHooks = { overheal = overheal, pending = pending }
-		health.PostUpdate = (overheal or pending) and PostUpdateHealth or nil
-		return health, { healing, absorb, healAbsorb, overheal and overheal.holder or false }
+		local hots = bar:GetPendingHealing()
+		health.ufHealthHooks = { overheal = overheal, pending = pending, healing = hots }
+		health.PostUpdate = (overheal or pending or hots) and PostUpdateHealth or nil
+		return health, { healing, absorb, healAbsorb, overheal and overheal.holder or false, hots and hots.holder or false }
 	end,
 	sample = function(row, v, cfg)
 		Rows.SampleHealth(row, v)

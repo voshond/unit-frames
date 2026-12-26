@@ -30,6 +30,8 @@ spec.fiveSecondRule: the bar offers the five-second rule spark
 (Components/FiveSecondRule.lua).
 spec.pendingDamage: the bar offers the player's pending DoT damage
 (Components/PendingDamage.lua).
+spec.pendingHealing: the bar offers the healing the player's heals over time
+have left (Components/PendingHealing.lua).
 
 spec.nativeLayout: the owner may anchor the bar to native, possibly secret
 geometry (a collapsing aura row). The root opts into Blizzard's forbidden
@@ -168,6 +170,9 @@ function Bar.BuildSchema(spec)
 	if spec.pendingDamage then
 		schema[#schema + 1] = { key = "pendingDamage", type = "group", label = "DoT damage", schema = ns.PendingDamage.schema }
 	end
+	if spec.pendingHealing then
+		schema[#schema + 1] = { key = "pendingHealing", type = "group", label = "Heals over time", schema = ns.PendingHealing.schema }
+	end
 	return schema
 end
 
@@ -220,6 +225,7 @@ function Bar:OnCreate(parent, spec)
 	if spec.overheal then self.overheal = ns.Overheal:New(self) end
 	if spec.fiveSecondRule then self.fiveSecondRule = ns.FiveSecondRule:New(self) end
 	if spec.pendingDamage then self.pendingDamage = ns.PendingDamage:New(self) end
+	if spec.pendingHealing then self.pendingHealing = ns.PendingHealing:New(self) end
 
 	self.spark = self.overlay:CreateTexture(nil, "OVERLAY")
 	self.spark:SetTexture(SPARK_TEXTURE)
@@ -303,6 +309,7 @@ function Bar:OnApply(cfg)
 	if self.overheal then self.overheal:Apply(cfg.overheal, cfg.orientation, cfg.reverseFill, layout) end
 	if self.fiveSecondRule then self.fiveSecondRule:Apply(cfg.fiveSecondRule, cfg.orientation, cfg.reverseFill) end
 	if self.pendingDamage then self.pendingDamage:Apply(cfg.pendingDamage, cfg.orientation, cfg.reverseFill, layout) end
+	if self.pendingHealing then self.pendingHealing:Apply(cfg.pendingHealing, cfg.orientation, cfg.reverseFill, layout) end
 
 	Bar.AnchorSpark(self.spark, fill, cfg.orientation, cfg.reverseFill)
 	self.spark:SetShown(cfg.spark and self.sparkActive ~= false)
@@ -373,6 +380,7 @@ function Bar:SizeParts(width, height)
 	if self.pendingDamage and not Util.IsSecret(horizontal and height or width) then
 		self.pendingDamage:SetLength(width, height)
 	end
+	if self.pendingHealing then self.pendingHealing:SetLength(horizontal and width or height) end
 end
 
 function Bar:ApplyColor(r, g, b, a)
@@ -396,6 +404,7 @@ function Bar:SetRange(min, max)
 		seg.bar:SetMinMaxValues(min, max)
 	end
 	if self.pendingDamage then self.pendingDamage:SetRange(min, max) end
+	if self.pendingHealing then self.pendingHealing:SetRange(min, max) end
 end
 
 function Bar:SetValue(value)
@@ -444,11 +453,19 @@ function Bar:OnRelease()
 	if self.fiveSecondRule then self.fiveSecondRule:Release() end
 	Border.Release(self.frame)
 	if self.pendingDamage then self.pendingDamage:Release() end
+	if self.pendingHealing then self.pendingHealing:Release() end
 end
 
 function Bar:GetPendingDamage()
 	if self.pendingDamage and self.resolved.pendingDamage.enabled then
 		return self.pendingDamage
+	end
+end
+
+-- The player's heals over time still to come when offered and enabled, else nil.
+function Bar:GetPendingHealing()
+	if self.pendingHealing and self.resolved.pendingHealing.enabled then
+		return self.pendingHealing
 	end
 end
 

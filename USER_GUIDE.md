@@ -286,6 +286,20 @@ when the spark arrives. A new mana spell starts it again. Free spells and
 spells that cost another resource do not. The spark hides while the bar shows
 rage or energy. **Five-second rule colour** sets its colour and opacity.
 
+## Heals over time
+
+**Health > Heals over time > Show heals over time** (off by default) marks
+the healing your own Renew, Rejuvenation, Regrowth or Riptide will still do,
+after the incoming heals. It shrinks with each tick. It goes when the heal
+ends, is dispelled or is used up. **Heal over time colour** and **Heal over
+time texture** set its look. A full health bar has no room for it.
+
+The amount is an estimate, because the game hides heal amounts in combat. It
+uses the spell's rank, its tooltip and your healing power. Heals cast before
+a `/reload` are not counted, and neither are heals on pets. When the game
+hides who a cast was for, the bar shows nothing. The **Overheal** edge does
+not count these heals.
+
 ## Text formats
 
 **Character name** shows the unit's name without its Forever surname.

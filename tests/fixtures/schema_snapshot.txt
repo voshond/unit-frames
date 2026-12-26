@@ -2716,6 +2716,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -4337,6 +4341,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -5410,6 +5416,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -6136,6 +6145,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -7217,6 +7230,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -8023,6 +8038,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -8756,6 +8774,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -9890,6 +9912,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -10728,6 +10752,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -11469,6 +11496,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -12533,6 +12564,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -13337,6 +13370,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -14067,6 +14103,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -15132,6 +15172,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -15935,6 +15977,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -16666,6 +16711,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -17730,6 +17779,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -18534,6 +18585,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -19164,6 +19218,10 @@ option bar.pendingDamage.lethalIconGap type="range" label="Gap to next icon" def
 option bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option bar.pendingHealing type="group" label="Heals over time"
+option bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -19437,6 +19495,8 @@ default bar.pendingDamage.patternColor = {0,0,0}
 default bar.pendingDamage.patternOpacity = 0.35
 default bar.pendingDamage.procs = false
 default bar.pendingDamage.waitMode = "off"
+default bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default bar.pendingHealing.enabled = false
 default bar.reverseFill = false
 default bar.segments.absorb.color = {1,1,1,0.5}
 default bar.segments.absorb.enabled = true
@@ -19685,6 +19745,9 @@ resolved bar.pendingDamage.patternOpacity = 0.35
 resolved bar.pendingDamage.procs = false
 resolved bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved bar.pendingDamage.waitMode = "off"
+resolved bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved bar.pendingHealing.enabled = false
+resolved bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved bar.reverseFill = false
 resolved bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved bar.segments.absorb.enabled = true
@@ -21440,6 +21503,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -22469,6 +22536,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -23242,6 +23311,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -23955,6 +24027,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=true,format="name",justifyH="LEFT"}
@@ -25012,6 +25088,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -25795,6 +25873,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
@@ -26485,6 +26566,10 @@ option health.bar.pendingDamage.lethalIconGap type="range" label="Gap to next ic
 option health.bar.pendingDamage.lethalIconSize type="range" label="Size" default=16 min=8 max=64 step=1 tooltip=#d4c36bb1 hidden
 option health.bar.pendingDamage.lethalIconOffsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba hidden
 option health.bar.pendingDamage.lethalIconOffsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e hidden
+option health.bar.pendingHealing type="group" label="Heals over time"
+option health.bar.pendingHealing.enabled type="toggle" label="Show heals over time" default=false tooltip=#591b3fa5
+option health.bar.pendingHealing.color type="color" label="Heal over time colour" default={0.1,0.75,0.6,0.55} hidden
+option health.bar.pendingHealing.texture type="statusbar" label="Heal over time texture" inherit="barTexture" hidden
 option health.textLayout type="select" label="Text layout" default="edges" values=#7104ea19 tooltip=#95c339b5
 option health.lineGap type="range" label="Line spacing" default=1 min=0 max=20 step=1 tooltip=#36be25e5 hidden
 option health.left type="group" label="Left text" defaults={enabled=false,format="none",justifyH="LEFT"}
@@ -27533,6 +27618,8 @@ default health.bar.pendingDamage.patternColor = {0,0,0}
 default health.bar.pendingDamage.patternOpacity = 0.35
 default health.bar.pendingDamage.procs = false
 default health.bar.pendingDamage.waitMode = "off"
+default health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+default health.bar.pendingHealing.enabled = false
 default health.bar.reverseFill = false
 default health.bar.segments.absorb.color = {1,1,1,0.5}
 default health.bar.segments.absorb.enabled = true
@@ -28313,6 +28400,9 @@ resolved health.bar.pendingDamage.patternOpacity = 0.35
 resolved health.bar.pendingDamage.procs = false
 resolved health.bar.pendingDamage.texture = "Blizzard Raid Bar"
 resolved health.bar.pendingDamage.waitMode = "off"
+resolved health.bar.pendingHealing.color = {0.1,0.75,0.6,0.55}
+resolved health.bar.pendingHealing.enabled = false
+resolved health.bar.pendingHealing.texture = "Blizzard Raid Bar"
 resolved health.bar.reverseFill = false
 resolved health.bar.segments.absorb.color = {0.2,0.65,1,0.75}
 resolved health.bar.segments.absorb.enabled = true
