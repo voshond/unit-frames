@@ -21,6 +21,8 @@ local specs = {
 		colorInherit = "colors.mana",
 		segments = { { key = "cost", label = "Spell cost", mode = "inset", colorInherit = "colors.powerCost" } },
 		formats = ns.Formats.POWER, valueKind = "power",
+		-- Follow every power tick; group cells turn it off.
+		frequentUpdates = true,
 		textDefaults = { right = "power:value" },
 	},
 	experience = {
