@@ -1090,7 +1090,9 @@ events, so oUF updates them on a timer, by default every 0.5 seconds.
 
 - `Units/TargetFollow.lua` updates the target of target and focus target frames
   at once on `UNIT_TARGET`, `PLAYER_TARGET_CHANGED` and `PLAYER_FOCUS_CHANGED`.
-  Between those events oUF polls them every 0.1 seconds.
+  Between those events a child frame of each (`TargetFollow.pulses`) reads
+  health, power and texts every 0.1 seconds. Everything else follows with
+  oUF's full update every 0.5 seconds, which also rebuilds the aura icons.
 - `Units/PollTurns.lua` updates member targets in turns. Each visible target
   still gets one update per 0.5 seconds. At 60 frames per second, 40 targets
   are one or two updates per rendered frame.
@@ -1106,7 +1108,7 @@ That is 90 updates with 3.19 ms in `oUF elements` and 1.21 ms in `oUF tags` in
 
 | Frames | Before | After |
 | --- | --- | --- |
-| Target of target and focus target | 4 updates per second, 0.2 ms | 20 updates per second, 1 ms |
+| Target of target and focus target | 4 full updates per second, 0.2 ms | 4 full updates and 20 readings of health, power and texts per second, at most 1.2 ms |
 | 40 member targets, per second | 80 updates, 4 ms | the same |
 | 40 member targets, longest rendered frame at 60 per second | 40 updates, 2 ms | 2 updates, 0.1 ms |
 

@@ -78,7 +78,7 @@ and new profiles use the new ones.
   Previews follow the same occupancy from their sample or live roster.
   The raid cells are created when you first join a party or raid, two per
   frame, so joining does not freeze the game. A party that becomes a raid in
-  combat then shows every member at once. The panel keeps its party shape
+  combat then shows every member at once, with buff and debuff icons. The panel keeps its party shape
   while the cells are created. If combat starts first, it keeps it until
   combat ends.
 - **Group / column titles** under **Panel layout, auras & states**: editable party,
@@ -193,7 +193,9 @@ and new profiles use the new ones.
   that you can cast and that they miss. One key casts the next missing buff on
   the next member in range. Set it in the game's key bindings: **UnitFrames >
   Cast next missing buff**. The buff button shows that buff and its member;
-  you can also click it, move it in Edit Mode or hide it.
+  you can also click it, move it in Edit Mode or hide it. The icons start in
+  the bottom left corner, which the heal markers leave free. **Getting started
+  > Extras** has a switch for classes with raid buffs.
   - Pick the buffs to watch. A paladin picks one blessing per class.
     Thorns, Shadow Protection and Battle Shout start unwatched.
   - A group version (Prayer of Fortitude, Gift of the Wild, Arcane Brilliance,

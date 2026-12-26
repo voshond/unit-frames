@@ -56,10 +56,13 @@ started**: turn it off in the AddOns list and nothing of it loads.
    loaded, **Group panel** turns the party and raid panel on or off, and
    **Hide Blizzard's frames** decides whether Blizzard's group frames go away
    while it is on. Both start on in a new profile, and pointing at one shows a
-   sample party. The Healer look or a druid, priest, paladin or shaman also gets
+   sample party. Classes with raid buffs also get **Missing raid buffs**, off by
+   default: icons on the members who miss one of your buffs, and a button and a
+   key that cast them. The Healer look or a druid, priest, paladin or shaman also gets
    **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
    outside the cell, in its corners, in an aura bar or as ready-made markers
-   for your class, picked under its switch while it is on. **Save as a new
+   for your class, picked under its switch while it is on. The guide says so
+   when a placement would replace buff markers you made yourself. **Save as a new
    profile** (on by default) puts the look into a new profile named after
    it and switches to it; your previous profile is left untouched. Turn it
    off to replace the style of the current profile instead. A second
