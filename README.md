@@ -24,6 +24,8 @@ each change.
 - Add a standalone player castbar with optional main-hand, off-hand and
   ranged swing timer rows, positioned independently in Edit Mode.
 - Show rogue and druid combo points on the target frame, or on the player frame.
+- See when your mana starts to come back after a spell (**Five-second rule**): a
+  spark that crosses the player's mana bar.
 - Add a cropped buff/debuff icon row, alongside or instead of external icons.
 - Make dispellable debuffs stand out with an optional glow in their debuff
   type colour (**Debuff glow**): a soft halo, or the animated proc flash from

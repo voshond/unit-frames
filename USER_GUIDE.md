@@ -268,6 +268,15 @@ unit and ClickGrid member bar; the ClickGrid preview shows one, two and three
 levels on members 1, 4 and 5. In the Health bar preview, set **Health %** and
 **Incoming heals %** to add up to more than 100, 125 or 150.
 
+## Five-second rule
+
+**Player > Power > Five-second rule > Show five-second rule** (off by default)
+shows when your mana starts to come back. After each spell that costs mana, a
+spark crosses the power bar in five seconds. Mana from spirit starts to rise
+when the spark arrives. A new mana spell starts it again. Free spells and
+spells that cost another resource do not. The spark hides while the bar shows
+rage or energy. **Five-second rule colour** sets its colour and opacity.
+
 ## Text formats
 
 **Character name** shows the unit's name without its Forever surname.
