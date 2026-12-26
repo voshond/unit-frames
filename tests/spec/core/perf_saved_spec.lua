@@ -53,6 +53,14 @@ describe("Saved performance diagnostics reader", function()
 		assert.equals("Saved diagnostics: tests/fixtures/perf_split/UnitFrames_Perf.lua", direct[1])
 	end)
 
+	it("prints the kept raid fights", function()
+		local output = table.concat(Read("raidfight", "tests/fixtures/perf_raid_fight.lua"), "\n")
+		assert.is_not_nil(output:find("raid fight completed", 1, true))
+		assert.is_not_nil(output:find("CPU: 12.00 ms per second; average frame 0.200 ms; longest frame 1.500 ms", 1, true))
+		assert.is_not_nil(output:find("memory: 100.0 KB per second", 1, true))
+		assert.is_not_nil(output:find("this run +20.0%", 1, true))
+	end)
+
 	it("uses the local remembered path when only a selection is supplied", function()
 		for _, selection in ipairs({ "suite", "all" }) do
 			local chunk = assert(loadfile("scripts/read-perf.lua"))
