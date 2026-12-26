@@ -256,8 +256,8 @@ Style data carries borderStyle (Config.BORDER_STYLE_VERSION) and the theme's
 border keys even where they equal the default, so a string keeps its border
 when the default changes. A string without the marker was exported while
 the old border was the default: importing it fills that border in where the
-string sets none. petFrame (Config.PET_FRAME_VERSION) does the same for the
-pet frame, which was bare. Built-in presets (Profiles:Prepare) are not strings and
+string sets none. unitParts (Config.UNIT_PARTS_VERSION) does the same for the
+parts that were off (Config.LEGACY_UNIT_PARTS). Built-in presets (Profiles:Prepare) are not strings and
 follow the current default.
 ]]
 local BORDER_KEYS = { "borderTexture", "borderSize" }
@@ -268,9 +268,9 @@ local function UpgradeStyle(data)
 		if data.theme == nil then data.theme = {} end
 		if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
 	end
-	if data.petFrame == nil then
+	if data.unitParts == nil then
 		if data.units == nil then data.units = {} end
-		if type(data.units) == "table" then ns.Config.StampLegacyPetFrame(data.units) end
+		if type(data.units) == "table" then ns.Config.StampLegacyUnits(data.units) end
 	end
 	for _, key in ipairs(Profiles.sectionOrder) do
 		local section = Profiles.sections[key]
@@ -282,7 +282,7 @@ end
 
 local function ExportStyle()
 	local data = { theme = ns.Config:GetThemeOverrides(), units = {}, borderStyle = ns.Config.BORDER_STYLE_VERSION,
-		petFrame = ns.Config.PET_FRAME_VERSION }
+		unitParts = ns.Config.UNIT_PARTS_VERSION }
 	local theme = ns.Config:GetTheme()
 	for _, key in ipairs(BORDER_KEYS) do data.theme[key] = theme[key] end
 	for _, unit in ipairs(ns.Units.order) do
@@ -300,7 +300,7 @@ local function Prefixed(dropped, prefix, list)
 end
 
 -- Style data keys of the core; the others belong to style sections.
-local CORE_KEYS = { theme = true, units = true, borderStyle = true, petFrame = true }
+local CORE_KEYS = { theme = true, units = true, borderStyle = true, unitParts = true }
 
 local function PrepareStyle(data)
 	if type(data) ~= "table" then return nil, DAMAGED end

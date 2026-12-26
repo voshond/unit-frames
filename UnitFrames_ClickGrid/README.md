@@ -22,9 +22,10 @@ client after adding it. For local builds and incremental updates, see the
 ## Defaults
 
 A new profile starts with these on: **Out-of-range opacity** for members, the
-debuff row with **Dispellable by me**, **Dispellable debuff glow**, **Threat**
-and **Hide Blizzard party and raid frames**. **Getting started > Extras** has
-switches for the panel and for Blizzard's frames.
+debuff row with **Dispellable by me**, **Dispellable debuff glow**, **Threat**,
+**Current target**, **Low health warning** and **Hide Blizzard party and raid
+frames**. **Getting started > Extras** has switches for the panel and for
+Blizzard's frames.
 
 Profiles saved with v1.9.0 or older keep the earlier defaults, where these were
 off, and so do strings exported with those versions. **Reset active profile**
@@ -212,7 +213,7 @@ and new profiles use the new ones.
   **Dispellable debuff glow** lights the whole cell in the debuff type's
   colour while the member has a debuff you (or anyone in the group) can
   dispel, gated by a hidden native aura slot so it works in combat.
-  **Current target** (off by default) marks the member or pet you have
+  **Current target** marks the member or pet you have
   targeted, in combat too, with corner brackets or a full outline inside the
   cell edge (**Target mark style**) in a colour of your choice. The preview
   shows it on member 4.

@@ -87,9 +87,10 @@ Config.GROUP_DEFAULTS_VERSION = 1
 Config.LEGACY_GROUPS = {
 	settings = {
 		panel = { hideBlizzardFrames = false },
-		indicators = { threat = false, dispel = false },
+		indicators = { threat = false, dispel = false, target = false },
 	},
 	member = {
+		lowHealth = { enabled = false },
 		range = { enabled = false },
 		auras = { debuffs = { enabled = false, size = 16 } },
 	},
@@ -164,26 +165,33 @@ local function StampProfiles(saved)
 end
 
 --[[
-The bare pet frame every profile drew before its parts were on by default,
-and the stamp that keeps it. Before AceDB loads, the first load with the new
-defaults writes the old switches into every profile that never set them, and
-sets global.petFrameVersion. A fresh install only sets it.
+Unit frame parts that are on by default since the version after v1.9.0, and
+the stamp that keeps them off in older profiles: the pet frame was bare, and
+the player frame had no low health warning. Before AceDB loads, the first
+load with the new defaults writes the old switches into every profile that
+never set them, and sets global.unitPartsVersion. A fresh install only sets it.
+Totems are not here: they bring back icons that Blizzard's hidden frame had.
 ]]
-Config.LEGACY_PET_PARTS = { "health", "power", "auras", "raidTarget", "border", "happiness" }
-Config.PET_FRAME_VERSION = 1
+Config.LEGACY_UNIT_PARTS = {
+	pet = { "health", "power", "auras", "raidTarget", "border", "happiness" },
+	player = { "lowHealth" },
+}
+Config.UNIT_PARTS_VERSION = 1
 
--- Switches off the pet parts a units table doesn't mention.
-function Config.StampLegacyPetFrame(units)
-	if type(units.pet) ~= "table" then units.pet = {} end
-	for _, key in ipairs(Config.LEGACY_PET_PARTS) do
-		local part = units.pet[key]
-		if type(part) ~= "table" then part = {}; units.pet[key] = part end
-		if part.enabled == nil then part.enabled = false end
+-- Switches off the parts a units table doesn't mention.
+function Config.StampLegacyUnits(units)
+	for unit, keys in pairs(Config.LEGACY_UNIT_PARTS) do
+		if type(units[unit]) ~= "table" then units[unit] = {} end
+		for _, key in ipairs(keys) do
+			local part = units[unit][key]
+			if type(part) ~= "table" then part = {}; units[unit][key] = part end
+			if part.enabled == nil then part.enabled = false end
+		end
 	end
 end
 
-local function StampPetFrames(saved)
-	if saved == nil or type(saved.global) == "table" and saved.global.petFrameVersion == Config.PET_FRAME_VERSION then return end
+local function StampUnits(saved)
+	if saved == nil or type(saved.global) == "table" and saved.global.unitPartsVersion == Config.UNIT_PARTS_VERSION then return end
 	if type(saved.profiles) ~= "table" then saved.profiles = {} end
 	-- AceDB drops a profile without any change at logout; its characters still name it.
 	for _, name in pairs(type(saved.profileKeys) == "table" and saved.profileKeys or {}) do
@@ -192,7 +200,7 @@ local function StampPetFrames(saved)
 	for _, profile in pairs(saved.profiles) do
 		if type(profile) == "table" then
 			if type(profile.units) ~= "table" then profile.units = {} end
-			Config.StampLegacyPetFrame(profile.units)
+			Config.StampLegacyUnits(profile.units)
 		end
 	end
 end
@@ -201,11 +209,11 @@ function Config:Initialize()
 	-- No saved variables yet: a first install, offered the Getting started guide.
 	self.freshInstall = UnitFramesDB == nil
 	local stamped = StampProfiles(UnitFramesDB)
-	StampPetFrames(UnitFramesDB)
+	StampUnits(UnitFramesDB)
 	if UnitFramesDB then StampGroupProfiles(UnitFramesDB) end
 	self.db = LibStub("AceDB-3.0"):New("UnitFramesDB", BuildDefaults(), true)
 	if stamped then self.db.global.borderStyleVersion = Config.BORDER_STYLE_VERSION end
-	self.db.global.petFrameVersion = Config.PET_FRAME_VERSION
+	self.db.global.unitPartsVersion = Config.UNIT_PARTS_VERSION
 	self.db.global.groupDefaultsVersion = Config.GROUP_DEFAULTS_VERSION
 	OwnProfile(self.db)
 	local function OnProfile()

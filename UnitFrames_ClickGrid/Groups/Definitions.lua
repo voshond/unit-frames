@@ -166,7 +166,7 @@ local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEM
 -- The current target's mark, on member and pet bars (Indicators/TargetMark.lua).
 local function NoTarget(c) return not c.target end
 CG.TargetMarkSchema = {
-	{ key = "target", type = "toggle", label = "Current target", default = false,
+	{ key = "target", type = "toggle", label = "Current target", default = true,
 		tooltip = "Marks the member or pet you have targeted. Works in combat." },
 	{ key = "targetStyle", type = "select", label = "Target mark style", default = "corners",
 		values = { { "corners", "Corner brackets" }, { "outline", "Full outline" } }, hidden = NoTarget,
