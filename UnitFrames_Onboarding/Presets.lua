@@ -336,13 +336,13 @@ local function HealsPlacement()
 	return found and found.preset == "heals" and found.placement or nil
 end
 
--- The player's own heals on ClickGrid cells, in one of three placements. It
+-- The player's own heals on ClickGrid cells, in one of four placements. It
 -- writes a ClickGrid section only when chosen, so ClickGrid stays as it is
 -- otherwise; off drops only the heals set.
 local groupHeals = { key = "groupHeals", label = "Heals on group frames", group = "healing", accent = "group",
 	hint = "Show my heals on group frames: your own HoTs and shields, every rank, on ClickGrid party and raid cells."
-		.. " Pick where they sit below.",
-	choices = { { "outside", "Outside" }, { "inside", "Corners" }, { "bar", "Aura bar" } },
+		.. " Pick where they sit below. Markers is a ready set of colours, bars and icons for your class.",
+	choices = { { "outside", "Outside" }, { "inside", "Corners" }, { "bar", "Aura bar" }, { "markers", "Markers" } },
 	available = function(pending) return GroupBuffs() ~= nil and Healing(pending) end,
 	write = function(style, enabled, choice)
 		local buffs = GroupBuffs()

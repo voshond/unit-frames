@@ -74,7 +74,7 @@ function CG:RegisterWorkbench()
 end
 
 -- Named buff sets instead of spell IDs: the choice is written straight into
--- the member style and the fixed slots; the cards show all three placements.
+-- the member style and the buff markers; the cards show every placement.
 function CG:RegisterBuffPresetEntry(wb)
 	local Presets = self.BuffPresets
 	local selection
@@ -87,12 +87,13 @@ function CG:RegisterBuffPresetEntry(wb)
 			tooltip = "My heals & shields: your own HoTs, shields and heal procs, every rank. Externals & defensives and"
 				.. " raid buffs: anyone's. Spells come from the buff catalogue, so no spell IDs are needed." },
 		{ key = "placement", type = "select", label = "Placement", default = Presets.DEFAULT.placement, values = Presets.PLACEMENTS,
-			tooltip = "Where the set shows on every member. The set leaves the other two places." },
+			tooltip = "Where the set shows on every member. The set leaves the other places."
+				.. " Inside and Markers replace the buff markers you have; edit the result under Buffs & debuffs." },
 		{ key = "side", type = "select", label = "Side", default = Presets.DEFAULT.side, values = Presets.SIDES,
 			hidden = function(c) return c.placement ~= "outside" end },
 	}
 	wb:Register({ id = "clickgrid.buffs", name = "Healing buffs", category = "Party & raid (ClickGrid)",
-		autoSize = true, fitToStage = true, size = { 540, 160 },
+		autoSize = true, fitToStage = true, size = { 710, 160 },
 		scope = "All ClickGrid members: buff set and placement",
 		refreshOn = { "ClickGridConfigChanged", "ThemeChanged" },
 		settingsTargets = function() return { { id = "style", schema = schema } } end,
