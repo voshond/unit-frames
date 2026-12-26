@@ -1,11 +1,12 @@
 local _, ob = ...
+local UF = UnitFrames
 local Pending, Presets = ob.Pending, ob.Presets
 local FUI = LibStub("FramesUI-1.0")
 
 --[[
-Step 3: extras by topic (casting, auras, healing, damage over time, attack
-timing, levelling) as switches in two columns, beside a preview of the
-frames with them. The first visit switches on what suits the player's class
+Step 3: extras by topic (casting, auras, healing, party and raid, damage and
+attack timing, levelling) as switches in two columns, beside a preview of the
+frames with them. Pointing at a group panel switch shows a sample party there. The first visit switches on what suits the player's class
 and level (Pending:Recommend); those stay ordinary switches. Extras a look or
 class can't use, such as ClickGrid's without ClickGrid, are hidden; an
 extra's placements show while it is on. Below, whether the look goes into a
@@ -22,7 +23,9 @@ local Extras = {
 ob.Steps.Extras = Extras
 
 local COLUMN_WIDTH, STAGE_GAP, COLUMN_GAP = 440, 24, 16
-local HEADER_GAP, ROW_GAP, GROUP_GAP, SUGGESTION_GAP, STAGE_SCALE = 6, 6, 14, 12, 0.8
+local HEADER_GAP, ROW_GAP, GROUP_GAP, SUGGESTION_GAP, STAGE_SCALE = 4, 6, 10, 12, 0.8
+-- The sample party while the panel is switched off.
+local PANEL_OFF_ALPHA = 0.35
 local TOGGLE_WIDTH = (COLUMN_WIDTH - COLUMN_GAP) / 2
 
 local STAGE_LAYOUT = {
@@ -40,6 +43,7 @@ function Extras:Build(page, owner)
 	holder:SetScale(STAGE_SCALE)
 	holder:SetSize(stageWidth / STAGE_SCALE, (ob.Shell.PAGE_HEIGHT - 90) / STAGE_SCALE)
 	holder:SetPoint("BOTTOM", 0, 40)
+	self.holder = holder
 	self.preview = ob.Preview:New(holder, STAGE_LAYOUT, { animated = true, sample = ob.sample })
 	self.switch = ob.SampleSwitch(self.stage, self.preview, "BOTTOMRIGHT")
 
@@ -84,9 +88,24 @@ function Extras:ChoiceRow(column, extra)
 	return row
 end
 
+-- The sample party in place of the unit frames, in the look's theme. Its cells
+-- are ClickGrid's own preview; it is built on the first visit to a switch.
+function Extras:ShowPanel(shown)
+	if shown and not self.panel then
+		local clickGrid = UF.ClickGrid
+		UF.Config:WithTheme(Pending:Resolved().theme, function() self.panel = clickGrid.Preview:New(self.stage) end)
+		self.panel.frame:SetPoint("CENTER")
+	end
+	self.holder:SetShown(not shown)
+	if not self.panel then return end
+	self.panel.frame:SetShown(shown)
+	self.panel.frame:SetAlpha(Pending:GetExtra("groupPanel") and 1 or PANEL_OFF_ALPHA)
+end
+
 -- The stage note: what a hovered extra adds, or how many are on.
 function Extras:Describe(extra)
 	self.described = extra
+	self:ShowPanel(extra ~= nil and extra.panel == true)
 	if not extra then
 		self.stage.note:SetText(("%d of %d extras on. Point at a switch to see what it adds."):format(self.on or 0, self.count or 0))
 		return
@@ -187,6 +206,8 @@ end
 
 function Extras:Leave()
 	self.preview:Release()
+	if self.panel then self.panel:Release() end
+	self.panel = nil
 end
 
 function Extras:Tick(elapsed)

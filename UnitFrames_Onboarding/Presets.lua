@@ -302,10 +302,34 @@ local function TimerExtra(path, extra)
 	return extra
 end
 
--- ClickGrid's buff presets, once ClickGrid has started.
-local function GroupBuffs()
+-- ClickGrid, once it has started, and its buff presets.
+local function GroupPanel()
 	local clickGrid = UF.ClickGrid
-	return clickGrid and clickGrid.started and clickGrid.BuffPresets or nil
+	return clickGrid and clickGrid.started and clickGrid or nil
+end
+
+local function GroupBuffs()
+	local clickGrid = GroupPanel()
+	return clickGrid and clickGrid.BuffPresets or nil
+end
+
+-- A switch of ClickGrid's panel settings. It shows what Apply leaves behind:
+-- the section to be written, else a new profile's defaults or the settings of
+-- the current profile. Like the heals, it writes a section only when chosen.
+local function PanelExtra(key, extra)
+	extra.group, extra.accent, extra.panel = "party", "group", true
+	extra.available = function() return GroupPanel() ~= nil end
+	extra.write = function(style, value)
+		style.clickgrid = style.clickgrid or UF.Profiles.sections.clickgrid.export()
+		Util.SetPath(style.clickgrid, "settings.panel." .. key, value)
+	end
+	extra.read = function(_, pending)
+		local clickGrid, section = GroupPanel(), pending:Style().clickgrid
+		if not clickGrid then return false end
+		if not section and not pending.newProfile then return clickGrid.Config:Resolved().panel[key] end
+		return UF.Schema.Resolve(clickGrid.LayoutSchema, section and section.settings.panel)[key]
+	end
+	return extra
 end
 
 local HEALING_CLASSES = { DRUID = true, PRIEST = true, PALADIN = true, SHAMAN = true }
@@ -339,14 +363,14 @@ end
 -- The player's own heals on ClickGrid cells, in one of three placements. It
 -- writes a ClickGrid section only when chosen, so ClickGrid stays as it is
 -- otherwise; off drops only the heals set.
-local groupHeals = { key = "groupHeals", label = "Heals on group frames", group = "healing", accent = "group",
+local groupHeals = { key = "groupHeals", label = "Heals on group frames", group = "party", accent = "group",
 	hint = "Show my heals on group frames: your own HoTs and shields, every rank, on ClickGrid party and raid cells."
 		.. " Pick where they sit below.",
 	choices = { { "outside", "Outside" }, { "inside", "Corners" }, { "bar", "Aura bar" } },
 	available = function(pending) return GroupBuffs() ~= nil and Healing(pending) end,
 	write = function(style, enabled, choice)
 		local buffs = GroupBuffs()
-		style.clickgrid = buffs.StyleSection("heals", enabled and choice or buffs.OFF)
+		style.clickgrid = buffs.StyleSection("heals", enabled and choice or buffs.OFF, nil, style.clickgrid)
 	end,
 	read = function(_, pending)
 		if pending.extras.groupHeals ~= nil then return pending.extras.groupHeals end
@@ -359,8 +383,8 @@ Presets.EXTRA_GROUPS = {
 	{ key = "casting", label = "Casting" },
 	{ key = "auras", label = "Auras" },
 	{ key = "healing", label = "Healing" },
-	{ key = "dots", label = "Damage over time" },
-	{ key = "attack", label = "Attack timing" },
+	{ key = "party", label = "Party and raid" },
+	{ key = "attack", label = "Damage and attack timing" },
 	{ key = "levelling", label = "Levelling" },
 }
 
@@ -384,8 +408,12 @@ Presets.extras = {
 		accent = "group", hint = "Heals on their way, drawn after the health.", recommended = Healing }),
 	MainExtra("health.bar.segments.absorb.enabled", { key = "shields", label = "Shields", group = "healing", accent = "group",
 		hint = "Absorb shields on the health bar.", recommended = Healing }),
+	PanelExtra("enabled", { key = "groupPanel", label = "Group panel",
+		hint = "ClickGrid's party and raid cells: range fade, debuffs you can dispel, threat and click casting." }),
+	PanelExtra("hideBlizzardFrames", { key = "hideBlizzardGroups", label = "Hide Blizzard's frames",
+		hint = "Hides Blizzard's party and raid frames while the group panel is on; a tab on the left screen edge has the raid tools. Switch it off to keep both." }),
 	groupHeals,
-	UnitExtra("target", "health.bar.pendingDamage.enabled", { key = "dotDamage", label = "DoT damage", group = "dots",
+	UnitExtra("target", "health.bar.pendingDamage.enabled", { key = "dotDamage", label = "DoT damage", group = "attack",
 		hint = "Markers on the target's health for the damage your DoTs have left, with a skull when they will kill.",
 		recommended = ClassIn(DOT_CLASSES) }),
 	TimerExtra("mainHand.enabled", { key = "swing", label = "Swing timer", group = "attack",
