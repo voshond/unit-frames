@@ -18,6 +18,7 @@ B.actionSchema = {
 	{ key = "macro", type = "text", label = "Macro name", default = "",
 		hidden = function(c) return c.action ~= "macro" end },
 }
+
 -- Everything that can hold an action, in the order the settings list it. `key`
 -- is its saved group and `button` the name its click has. The mouse buttons
 -- come first; Bindings/Hover.lua adds the wheel and the keys.
