@@ -8,7 +8,7 @@ local FEATURES = {
 	{ "castbar", "Integrated cast bar" }, { "portrait", "Portrait" }, { "auras", "Buffs & debuffs" },
 	{ "states", "Indicators & states" }, { "comboPoints", "Combo points" }, { "experience", "Experience" },
 }
-local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Tracked friendly buffs", privateAuras = "Private auras",
+local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Buff markers", privateAuras = "Private auras",
 	blizzardAuras = "Blizzard buffs & debuffs" }
 local STATES = { range = true, hover = true, dead = true, offline = true, resting = true, restingIcon = true, readyCheck = true, readyCheckIcon = true,
 	raidTarget = true, pvp = true, classification = true, eliteBorder = true, executeIcon = true, indicators = true }
@@ -61,8 +61,9 @@ local function Location(entry, path)
 		if root == "border" then return "layout", "Panel layout", "border", "Panel border" end
 	end
 	if root == "slots" then
-		local slot = path:match("^slots%.([^%.]+)")
-		return "auras", "Buffs & debuffs", "slots." .. slot, "Tracked friendly buffs — " .. slot:gsub("slot", "Slot ")
+		local index = path:match("^slots%.slot(%d+)%.")
+		if not index then return "auras", "Buffs & debuffs", "slots", AURAS.slots end
+		return "auras", "Buffs & debuffs", "slots.slot" .. index, "Buff marker " .. index, "slots.slot" .. index
 	end
 	if AURAS[root] then return "auras", "Buffs & debuffs", root, AURAS[root] end
 	if root == "indicators" then
@@ -105,7 +106,7 @@ function Pages.Build(entry, targets)
 			if target.include and not target.include(path) then return end
 			local exclusion = opt.internal or (entry.id == "timers" and path == "castbar.portraitLayout" and "Standalone timers do not cover a portrait")
 			if exclusion then model.exclusions[target.id .. "|" .. path] = exclusion; return end
-			local pageKey, pageLabel, sectionKey, sectionLabel = Location(context, path)
+			local pageKey, pageLabel, sectionKey, sectionLabel, group = Location(context, path)
 			local pageId = "@" .. pageKey
 			local page = model.byId[pageId]
 			if not page then
@@ -115,7 +116,7 @@ function Pages.Build(entry, targets)
 			local sectionId = target.id .. ":" .. sectionKey
 			local section = page.byId[sectionId]
 			if not section then
-				section = { id = sectionId, label = sectionLabel, targetId = target.id, paths = {}, scope = target.scope }
+				section = { id = sectionId, label = sectionLabel, targetId = target.id, paths = {}, scope = target.scope, group = group }
 				page.sections[#page.sections + 1], page.byId[sectionId] = section, section
 			end
 			section.paths[#section.paths + 1] = path
@@ -151,8 +152,11 @@ function Pages.Build(entry, targets)
 			end
 			record.prerequisite = opt.prerequisite or wb.Presentation.Prerequisite(path, entry.id)
 			if path:match("^slots%.") then
-				record.hint = "Tracked friendly buffs use aura spell IDs and share the member external aura artwork and its on/off state."
-				record.aliases = "my hots heal over time tracked friendly buffs"
+				record.hint = "Buff markers share the on/off state of the member's external aura icons, and icon markers their artwork."
+				record.aliases = "my hots heal over time tracked friendly buffs slots indicators"
+				-- All markers have the same settings: search lists the first one's.
+				local index = tonumber(path:match("^slots%.slot(%d+)%."))
+				record.unlisted = index ~= nil and index > 1
 			end
 			local key = target.id .. "|" .. path
 			assert(not model.owners[key], "Duplicate settings destination " .. key)

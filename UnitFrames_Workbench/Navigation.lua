@@ -28,6 +28,21 @@ function Workbench:FeatureSections(entry)
 	return sections
 end
 
+-- A section can stand for one settings group (a buff marker) that is hidden
+-- while it is not in use. Returns whether it shows, and its summary.
+-- cache (optional) keeps the resolved settings between calls for one page.
+function Workbench:SectionShown(item, cache)
+	local target = item.group and self.pageTargets and self.pageTargets[item.targetId]
+	if not target then return true end
+	cache = cache or {}
+	cache[target] = cache[target] or target.resolved()
+	local opt = UnitFrames.Schema.Find(target.schema, item.group)
+	local parentPath = item.group:match("^(.*)%.[^%.]+$")
+	local parent = parentPath and UnitFrames.Util.GetPath(cache[target], parentPath) or cache[target]
+	if opt.hidden and opt.hidden(parent) then return false end
+	return true, opt.summary and opt.summary(parent[opt.key])
+end
+
 function Workbench:SelectFeaturePage(id, sectionId)
 	for _, link in ipairs(self.entry.links or {}) do
 		if link.id == id then self:Select(link.entryId); self:SelectFeaturePage(id, sectionId); return end
@@ -66,7 +81,8 @@ function Workbench:SelectFeaturePage(id, sectionId)
 	self.state.section = page.id
 	self.state.localSections = self.state.localSections or {}
 	sectionId = sectionId or self.state.localSections[page.id]
-	local section = page.byId[sectionId] or page.sections[1]
+	local section = page.byId[sectionId]
+	if not section or not self:SectionShown(section) then section = page.sections[1] end
 	self.state.localSections[page.id] = section.id
 	-- A page of one section has nothing to pick.
 	self.localSections:SetShown(#page.sections > 1)
@@ -98,9 +114,11 @@ function Workbench:UpdateFeatureHeader()
 	if not self.pageModel or not self.activeFeatureSection then return end
 	local section = self.activeFeatureSection
 	local page = self.pageModel.byId[self.state.section]
-	local values = {}
+	local values, cache = {}, {}
 	for _, item in ipairs(page.sections) do
 		local label = wb.Presentation.NavLabel(item.label)
+		local shown, summary = self:SectionShown(item, cache)
+		if summary then label = label .. " — " .. summary end
 		if self.entry.id == "clickgrid.panel" and page.id == "@states" then
 			label = label .. (item.targetId == "member" and " — Member style" or " — Panel indicators")
 		end
@@ -116,7 +134,7 @@ function Workbench:UpdateFeatureHeader()
 				break
 			end
 		end
-		values[#values + 1] = { value = item.id, label = label }
+		if shown then values[#values + 1] = { value = item.id, label = label } end
 	end
 	self.localSections:SetOptions(values)
 	self.localSections:SetValue(section.id)
@@ -131,7 +149,14 @@ function Workbench:UpdateFeatureHeader()
 end
 
 function Workbench:UpdateContextLinks(page, section)
-	self.contextDestinations = wb.Presentation.Links(self:GetCatalogue(), self.entry.id, page, section)
+	self.contextDestinations = {}
+	local cache = {}
+	for _, link in ipairs(wb.Presentation.Links(self:GetCatalogue(), self.entry.id, page, section)) do
+		-- Links to this page's sections skip the hidden ones.
+		local record = link.record
+		local item = record.entryId == self.entry.id and record.pageId == page.id and page.byId[record.sectionId]
+		if not item or self:SectionShown(item, cache) then self.contextDestinations[#self.contextDestinations + 1] = link end
+	end
 	local values = {}
 	for index, link in ipairs(self.contextDestinations) do values[#values + 1] = { value = index, label = link.label } end
 	self.contextLinks:SetOptions(values)

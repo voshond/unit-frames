@@ -111,8 +111,9 @@ function Inspector:CreateControl(page, opt, path)
 		return UI:Button(page.frame, { text = opt.label or opt.key, size = "sm", tooltip = opt.tooltip and (opt.label or opt.key),
 			tooltipText = opt.tooltip, onClick = function()
 				if not page.target then return end
-				page.target.invoke(path)
+				local destination = page.target.invoke(path)
 				self:Refresh()
+				if destination and self.onDestination then self.onDestination(destination) end
 			end })
 	end
 	local kind = Inspector.KindOf(opt)
