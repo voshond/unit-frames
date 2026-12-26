@@ -98,7 +98,9 @@ end
 -- grid when no config change does (spell, macro and spec updates).
 function CG:ApplyBindings(notify)
 	UF.Perf:Count("clickgridBindingsCompile")
-	local plan, errors = self.Bindings:Compile(self.Config:GetBindings())
+	local bindings = self.Config:GetBindings()
+	self.Bindings:SettleRanks(bindings)
+	local plan, errors = self.Bindings:Compile(bindings)
 	self.bindingErrors = errors
 	-- An equal plan stays the same object, which frames that have it skip.
 	if not self.Bindings.SamePlan(self.bindingPlan, plan) then self.bindingPlan = plan end

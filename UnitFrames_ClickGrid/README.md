@@ -103,7 +103,13 @@ client after adding it. For local builds and incremental updates, see the
   **Spellbook** and **Macros** openers (disabled in combat). Typed spell
   IDs/localized names and macro names remain available. Spells resolve through
   the client's spell APIs; macros are stored by name and resolved to their
-  current index. Unknown spells and missing macros retain saved intent and
+  current index. Each spell has a **Spell rank**: *Highest rank* follows new
+  ranks as you learn them, *This rank* keeps the rank the click casts now, for
+  example to save mana. A drop starts with *Highest rank*, or with *This rank*
+  when you drop a lower one. The grid shows the rank beside the name: `R4+` is
+  the highest rank (now 4), `R3` is always rank 3; the tooltip says it in full.
+  Bindings from older versions become *Highest rank* once if they hold your
+  highest known rank; the others keep their rank. Unknown spells and missing macros retain saved intent and
   stay inactive. Spell/talent/spec/macro updates rebuild bindings outside
   combat. With Clique loaded, Clique owns clicks
   and this addon's binding editor does not control live actions.
@@ -241,6 +247,9 @@ Before relying on the panel for healing, verify on the actual Forever client:
    rejected item drops keeping the cursor, macro creation/deletion/renaming,
    the Spellbook and Macros openers and their combat lock, grid resizing and
    tooltips, and switching cells or Workbench entries after a drop.
+   With a spell known at two ranks, that *Highest rank* and *This rank* each
+   cast the right one, and that a rank learned at a trainer is cast and shown
+   without a reload.
    Smart resurrect on dead members, member targets and released ghosts, in
    and out of combat, with each trigger button and modifier. Smart summon on
    party and raid members, that one click summons the clicked unit with no

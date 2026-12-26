@@ -181,6 +181,7 @@ function CG:RegisterBindingEntry(wb)
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
 			local choice = selected[reaction]
 			choice.drop = { action = choice.action, spell = choice.action == "spell" and choice.spell or nil,
+				rank = choice.action == "spell" and choice.rank or nil,
 				macro = choice.action == "macro" and choice.macro or nil }
 		end
 		return selected
@@ -191,7 +192,7 @@ function CG:RegisterBindingEntry(wb)
 	}
 	-- The grid fills the stage: column widths and row heights follow it, between
 	-- these bounds; the stage scale only zooms the content.
-	local NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP, ICON_SIZE = 66, 16, 84, 3, 12
+	local NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP, ICON_SIZE, RANK_WIDTH = 66, 16, 84, 3, 12, 26
 	local MIN_WIDTH, MIN_HEIGHT, MAX_HEIGHT = 64, 30, 52
 	wb:Register({ id = "clickgrid.bindings", name = "Click spells", category = "Party & raid (ClickGrid)", fillStage = true,
 		scope = "Current ClickGrid specialization; friendly and hostile clicks",
@@ -244,8 +245,8 @@ function CG:RegisterBindingEntry(wb)
 				tooltip:AddLine("Drop a spell or macro here, or click with one on the cursor. Click to edit this binding.",
 					nil, nil, nil, true)
 			end
-			-- One reaction of a cell: its tag, then a compact drop slot whose whole
-			-- row takes drops and clicks.
+			-- One reaction of a cell: its tag, a compact drop slot, then the rank a
+			-- spell casts. The whole row right of the tag takes drops and clicks.
 			local function CreateLine(cell, button, modifier, reaction)
 				local line = { button = button, modifier = modifier[1], reaction = reaction.key,
 					title = modifier[2] .. " / " .. reaction.label }
@@ -266,8 +267,17 @@ function CG:RegisterBindingEntry(wb)
 					tooltip = function(tooltip) ShowTooltip(tooltip, line) end,
 				})
 				line.slot:SetPoint("LEFT", line.frame, "LEFT", 14, 0)
-				line.slot:SetPoint("RIGHT", line.frame, "RIGHT", -3, 0)
+				line.rank = UI:Text(line.frame, { style = "small", color = "textMuted", justify = "RIGHT" })
+				line.rank:SetPoint("RIGHT", line.frame, "RIGHT", -3, 0)
+				line.rank:SetWidth(RANK_WIDTH)
 				return line
+			end
+			-- The slot gives up its right end only to a rank, but still takes its clicks.
+			local function ShowRank(line, rank)
+				local width = rank and RANK_WIDTH or 0
+				line.rank:SetText(rank or "")
+				line.slot:SetPoint("RIGHT", line.frame, "RIGHT", -3 - width, 0)
+				line.slot.slot:SetHitRectInsets(0, -width, 0, 0)
 			end
 			local function Label(justify)
 				return UI:Text(frame, { style = "small", justify = justify })
@@ -345,6 +355,7 @@ function CG:RegisterBindingEntry(wb)
 							local line, choice = cell.lines[reaction.key], all["button" .. column][modifier[1]][reaction.key]
 							line.info = B:Describe(choice)
 							line.slot:SetValue(choice)
+							ShowRank(line, line.info.rank)
 							-- The compact slot only greys an inactive icon; its name says so too.
 							line.slot.name:SetColor(line.info.inactive and "danger" or choice.action == "none" and "textMuted" or nil)
 						end

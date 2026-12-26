@@ -129,7 +129,7 @@ describe("ClickGrid status indicators", function()
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.is_nil(CG.pending)
 		assert.equals(200, member:GetWidth())
-		assert.equals(2061, member:GetAttribute("shift-spell-heal1"))
+		assert.equals("Flash Heal", member:GetAttribute("shift-spell-heal1"))
 		assert.is_true(CG.headers.party:GetAttribute("child1").Target.__state.unitWatched)
 	end)
 

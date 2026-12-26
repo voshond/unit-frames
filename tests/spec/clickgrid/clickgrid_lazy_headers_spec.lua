@@ -137,7 +137,7 @@ describe("ClickGrid lazy raid headers", function()
 		FormRaid({ 1 })
 		while CG.building and Members() < 45 do RunFrame() end
 		local member = CG.headers.group8:GetAttribute("child5").Member
-		assert.equals(2061, member:GetAttribute("shift-spell-heal2"))
+		assert.equals("Flash Heal", member:GetAttribute("shift-spell-heal2"))
 		local applies = 0
 		for _, frame in ipairs(CG.frames) do
 			local apply = frame.uf.Apply
