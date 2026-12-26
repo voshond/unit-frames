@@ -265,12 +265,15 @@ describe("Getting started Square #onboarding", function()
 		end)
 	end)
 
-	it("shows a health row on every companion frame a look sizes", function()
+	it("shows the pet's health, power and mood in every look", function()
 		local _, _, ob = Helpers.LoadOnboarding()
-		for _, id in ipairs({ "healer", "minimal", "square", "micro" }) do
+		for _, preset in ipairs(ob.Presets.list) do
 			ob.Pending:Reset()
-			ob.Pending:SelectPreset(id)
-			assert.is_true(ob.Pending:Resolved().units.pet.health.enabled, id)
+			ob.Pending:SelectPreset(preset.id)
+			local pet = ob.Pending:Resolved().units.pet
+			assert.is_true(pet.health.enabled, preset.id)
+			assert.is_true(pet.power.enabled, preset.id)
+			assert.is_true(pet.happiness.enabled, preset.id)
 		end
 	end)
 end)

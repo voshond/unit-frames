@@ -17,12 +17,12 @@ describe("Target, focus and their targets", function()
 			local frame, def = ns.Units.frames[unit], ns.Units:GetDefinition(unit)
 			assert.equals(unit, frame.__unit)
 			assert.is_true(frame:IsProtected())
-			assert.equals(unit ~= "pet", frame:IsElementEnabled("Health"))
-			assert.equals(unit ~= "pet", frame:IsElementEnabled("Power"))
+			assert.is_true(frame:IsElementEnabled("Health"))
+			assert.is_true(frame:IsElementEnabled("Power"))
 			local pos = def.defaultPosition
 			assert.same({ pos.point, UIParent, pos.point, pos.x, pos.y }, frame:GetAnchor(pos.point))
 			assert.equals(frame, ns.EditMode.frames[unit].frame)
-			assert.equals(unit ~= "pet" and "[uf:name]" or nil, frame.tags[frame.uf:GetRow("health"):GetText("left"):GetFrame()])
+			assert.equals("[uf:name]", frame.tags[frame.uf:GetRow("health"):GetText("left"):GetFrame()])
 			if unit ~= "player" then
 				assert.is_nil(frame.UF_Experience)
 				assert.is_nil(frame.uf:GetRow("experience"))
@@ -94,8 +94,8 @@ describe("Target, focus and their targets", function()
 	end)
 
 	-- Each frame keeps its own combo point row (combo_points_spec #copy) and
-	-- threat glow (threat_spec #copy).
-	local KEPT = { comboPoints = true, threat = true, executeIcon = true, eliteBorder = true }
+	-- threat glow (threat_spec #copy); the pet keeps its mood icon (pet_mood_spec).
+	local KEPT = { comboPoints = true, threat = true, executeIcon = true, eliteBorder = true, happiness = true }
 
 	local function AssertCopied(frame, source)
 		local function Compare(schema, actual, expected)

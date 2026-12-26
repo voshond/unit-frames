@@ -60,6 +60,16 @@ local function PendingDamage(total, time)
 	return entries
 end
 
+-- Two sample heals over time sharing `total`; animated, they lose a tick every three seconds and start again.
+local HOT_SHARES, HOT_TICKS, HOT_INTERVAL = { 0.65, 0.35 }, 5, 3
+
+local function PendingHealing(total, time)
+	local left = time and 1 - math.floor(time / HOT_INTERVAL) % HOT_TICKS / HOT_TICKS or 1
+	local amounts = {}
+	for i, share in ipairs(HOT_SHARES) do amounts[i] = total * share * left end
+	return amounts
+end
+
 -- Sample values from the Data tab percentages.
 local CATEGORY_SAMPLE_LABELS = {
 	crowdControl = "Crowd control", bigDefensive = "Big defensive",
@@ -89,11 +99,33 @@ local function Values(unit, d, healthPct, time)
 	v.absorb = v.healthMax * d.absorb / 100
 	v.power = v.powerMax * d.power / 100
 	v.pendingDamage = PendingDamage(v.healthMax * d.dots / 100, time)
+	v.pendingHealing = PendingHealing(v.healthMax * d.hots / 100, time)
 	if d.execute then v.executeHit = v.healthMax * d.execute / 100 end
 	if d.xp then v.xp = v.xpMax * d.xp / 100 end
+	-- Animated: each mood for two seconds, unhappy first.
+	if d.happiness then
+		v.happiness = d.happiness ~= "off" and (time and math.floor(time / 2) % 3 + 1 or d.happiness) or nil
+	end
+	-- Animated: a mana spell every seven seconds, so the spark also rests.
+	if d.fiveSecondRule then
+		v.fiveSecondRule = d.fiveSecondRule / 100
+		if time then
+			local progress = time % 7 / UF.FiveSecondRule.SECONDS
+			v.fiveSecondRule = progress <= 1 and progress or nil
+		end
+	end
 	-- Animated: one more point per second, then empty again.
 	if d.comboPoints then
 		v.comboPoints = time and math.floor(time) % (v.comboPointsMax + 1) or d.comboPoints
+	end
+	-- The first totems stand; animated, they run out and start again.
+	for index = #v.totems, 1, -1 do
+		local totem = v.totems[index]
+		if index > (d.totems or 0) then
+			v.totems[index] = nil
+		elseif time then
+			totem.remaining = (totem.remaining - time - 1) % totem.duration + 1
+		end
 	end
 	v.showCast = d.showCast
 	v.status = d.status ~= "none" and d.status or nil
@@ -156,6 +188,8 @@ local function RegisterUnit(unit)
 		Range("absorb", "Absorb shields %", 15),
 		{ key = "dots", type = "range", label = "Pending DoT damage %", min = 0, max = 100, step = 1, default = 30,
 			tooltip = "Sample damage your DoTs will still deal, as a share of maximum health, for the health bar's DoT damage. At or above the health share the kill icon shows. Animated ticks it down." },
+		{ key = "hots", type = "range", label = "Heals over time %", min = 0, max = 100, step = 1, default = 12,
+			tooltip = "Sample healing your heals over time have left, as a share of maximum health, for the health bar's Heals over time. Animated ticks it down." },
 		Range("power", "Power %", 70),
 		{ key = "outOfRange", type = "toggle", label = "Out of range", default = false,
 			tooltip = "Preview the saved out-of-range opacity. Enable it in the frame's Out-of-range opacity style section first." },
@@ -185,6 +219,8 @@ local function RegisterUnit(unit)
 	if unit == "player" then
 		schema[#schema + 1] = { key = "resting", type = "toggle", label = "Resting", default = false,
 			tooltip = "Preview the resting border, resting icon and Resting (zZz) text. Static holds the resting colour; Animated pulses it." }
+		schema[#schema + 1] = { key = "fiveSecondRule", type = "range", label = "Five-second rule %", min = 0, max = 100, step = 1, default = 60,
+			tooltip = "How far the five-second rule spark has crossed the mana bar. Enable it in the frame's Power style first. Animated casts a mana spell every seven seconds." }
 		schema[#schema + 1] = Range("xp", "XP %", 42)
 	else
 		schema[#schema + 1] = { key = "npc", type = "toggle", label = "NPC", default = sample.isPlayer == false }
@@ -210,11 +246,21 @@ local function RegisterUnit(unit)
 		schema[#schema + 1] = { key = "execute", type = "range", label = "Execute hit %", min = 0, max = 100, step = 1, default = 70,
 			tooltip = "Sample hit of your execute ability, as a share of maximum health. At or above the health share the execute icon shows. Enable it in the frame's Execute icon style section first." }
 	end
+	if def.happiness then
+		schema[#schema + 1] = { key = "happiness", type = "select", label = "Pet mood", default = sample.happiness,
+			values = { { 3, "Happy" }, { 2, "Content" }, { 1, "Unhappy" }, { "off", "No mood" } },
+			tooltip = "Static holds this mood; Animated cycles through all three. No mood previews a pet that has none, such as a warlock's demon." }
+	end
 	if def.comboPoints then
 		schema[#schema + 1] = { key = "comboPoints", type = "range", label = "Combo points", min = 0,
 			max = sample.comboPointsMax, step = 1, default = sample.comboPoints,
 			hidden = function() return not UF.Units.PlayerHasComboPoints() end,
 			tooltip = "Static holds this count; Animated counts up and empties again. Shown for rogues and druids, while the frame's Combo points row is enabled." }
+	end
+	if def.totems then
+		schema[#schema + 1] = { key = "totems", type = "range", label = "Totems", min = 0, max = #sample.totems, step = 1,
+			default = #sample.totems, hidden = function() return not UF.Units.PlayerHasTotems() end,
+			tooltip = "Sample totems that stand, in the order shown. Animated runs their time down and starts again. Shown for shamans, while the frame's Totems are enabled." }
 	end
 	Workbench:Register({
 		id = "unit." .. unit,

@@ -1,10 +1,17 @@
 local _, CG = ...
 
+-- When the panel and its headers count as in a raid or in a group. They name
+-- units: [group:raid] and [group] may keep their state from before combat
+-- until it ends (an EllesmereUI comment says so, untested here). A raid's or
+-- party's other members always fill their unit tokens from 1.
+local IN_RAID = "[@raid1,exists]"
+local IN_GROUP = IN_RAID .. "[@party1,exists]"
+
 -- Plain roster shape the layout follows: member count and populated raid
 -- subgroups in order. Outside a raid, a converted party starts in group 1.
 function CG:Roster()
 	local count = math.max(1, GetNumGroupMembers())
-	if not IsInRaid() then return { count = count, groups = { 1 }, raid = false } end
+	if not IsInRaid() then return { count = count, groups = { 1 }, raid = false, party = IsInGroup() } end
 	local populated, groups = {}, {}
 	for index = 1, GetNumGroupMembers() do
 		local _, _, subgroup = GetRaidRosterInfo(index)
@@ -17,11 +24,11 @@ function CG:Roster()
 	return { count = count, groups = groups, raid = true }
 end
 
--- A party converted to a raid keeps its count and group 1, but may need the
--- raid headers built: the raid flag is part of the key.
+-- Joining a party or converting it to a raid can keep the count and group 1,
+-- but may need the raid headers built: the kind of group is part of the key.
 function CG:RosterKey(roster, mode)
 	local key = mode == "flat" and tostring(roster.count) or table.concat(roster.groups, ",")
-	return key .. ":" .. tostring(roster.pets or 0) .. (roster.raid and ":raid" or "")
+	return key .. ":" .. tostring(roster.pets or 0) .. (roster.raid and ":raid" or roster.party and ":party" or "")
 end
 
 function CG:RequestRoster()
@@ -61,13 +68,13 @@ function CG:LayoutPanel()
 	local size = IsInRaid() and layout.raid or IsInGroup()
 		and layout.partySizes[math.max(2, math.min(5, GetNumGroupMembers()))] or layout.solo
 	self.panel:SetSize(size.width, size.height)
-	-- Until the raid headers exist (a raid formed in combat), the panel keeps
-	-- its party shape: in a raid, party units are the player's subgroup.
+	-- Until the raid headers exist (combat began before they were built), the
+	-- panel keeps its party shape: party units are the player's subgroup.
 	local raid = self.raidReady
-	RegisterStateDriver(self.panel, "roster", (raid and "[group:raid] raid; " or "")
-		.. "[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo")
+	RegisterStateDriver(self.panel, "roster", (raid and IN_RAID .. " raid; " or "")
+		.. "[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [@party1,exists] party2; solo")
 	RegisterAttributeDriver(self.panel, "state-visibility", not cfg.panel.enabled and "hide"
-		or cfg.panel.showSolo and "show" or "[group] show; hide")
+		or cfg.panel.showSolo and "show" or IN_GROUP .. " show; hide")
 	self.Layout.Backdrop(self.background, self.panel, cfg.titles, cfg.border)
 	for key, header in pairs(self.headers) do
 		local section = layout.sections[key]
@@ -105,11 +112,11 @@ function CG:LayoutPanel()
 		else titles.label:Hide() end
 		if key == "pets" then
 			header:SetAttribute("showSolo", cfg.panel.showSolo)
-			header:SetVisibility(visible and (cfg.panel.showSolo and "custom show" or "custom [group] show; hide") or "custom hide")
+			header:SetVisibility(visible and (cfg.panel.showSolo and "custom show" or "custom " .. IN_GROUP .. " show; hide") or "custom hide")
 		elseif key == "party" then
 			header:SetAttribute("showSolo", cfg.panel.showSolo)
-			header:SetVisibility("custom " .. (raid and "[group:raid] hide; " or "")
-				.. (cfg.panel.showSolo and "show" or "[group] show; hide"))
-		else header:SetVisibility(visible and "custom [group:raid] show; hide" or "custom hide") end
+			header:SetVisibility("custom " .. (raid and IN_RAID .. " hide; " or "")
+				.. (cfg.panel.showSolo and "show" or IN_GROUP .. " show; hide"))
+		else header:SetVisibility(visible and "custom " .. IN_RAID .. " show; hide" or "custom hide") end
 	end
 end

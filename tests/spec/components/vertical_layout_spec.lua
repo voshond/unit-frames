@@ -5,7 +5,7 @@ describe("Shared column layout #shields", function()
 	local UF, uf
 	before_each(function()
 		UF = Helpers.LoadAddon(true)
-		-- The pet's compact rows, switched on (the player pet starts without them).
+		-- The pet's compact rows.
 		uf = UF.Units:CreateFromDefinition(UF.Units.definitions.pet, CreateFrame("Frame"), {
 			barLayout = "columns", spacing = 2,
 			border = { enabled = false, padding = 0 },

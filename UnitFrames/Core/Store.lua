@@ -24,7 +24,8 @@ Descriptors may take part in writes (Core/Schema.lua):
                                        changes to its group in the same commit.
                                        resolvedGroup is the effective group
                                        before the change.
-  invoke(store, path)                  an "action" option's handler
+  invoke(store, path)                  an "action" option's handler; may return the
+                                       settings path to show next
 ]]
 local Store = ns.Object:Extend("Store")
 ns.Store = Store
@@ -160,12 +161,12 @@ function Store:Target(report, resolved)
 		source = function(path, reset)
 			return Schema.Source(self:GetSchema(), self:Read(), self.opts.theme and ns.Config:GetTheme() or nil, path, reset)
 		end,
-		invoke = function(path) self:Invoke(path) end,
+		invoke = function(path) return self:Invoke(path) end,
 	}
 end
 
 -- Runs an action option's own handler, if it has one.
 function Store:Invoke(path)
 	local opt = Schema.Find(self:GetSchema(), path)
-	if opt and opt.invoke then opt.invoke(self, path) end
+	if opt and opt.invoke then return opt.invoke(self, path) end
 end

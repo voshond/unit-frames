@@ -8,7 +8,8 @@ describe("Stepped overheal indicator #overheal", function()
 		ns = Helpers.LoadAddon(true, true)
 		-- The engine's heal prediction calculators and unit data.
 		Mock.InstallUI()
-		saved = { UnitHealth = UnitHealth, UnitHealthMax = UnitHealthMax, UnitGetIncomingHeals = UnitGetIncomingHeals }
+		saved = { UnitHealth = UnitHealth, UnitHealthMax = UnitHealthMax, UnitGetIncomingHeals = UnitGetIncomingHeals,
+			UnitGetDetailedHealPrediction = UnitGetDetailedHealPrediction }
 	end)
 
 	after_each(function()
@@ -247,6 +248,45 @@ describe("Stepped overheal indicator #overheal", function()
 		ns.UnitRows.LiveHealth(Row(), "player", CreateUnitHealPredictionCalculator(), "theme")
 		assert.same({ 1, 1, 0 }, Lit(overheal))
 		assert.equals(300, overheal.levels[1].fade:GetValue().secretValue)
+	end)
+
+	describe("sharing the health update's prediction", function()
+		before_each(function() ns.Overheal.SHARE_PREDICTION = true end)
+
+		-- The mock calculator with the option getters the client has too.
+		local function Calculator()
+			local calculator = CreateUnitHealPredictionCalculator()
+			calculator.GetMaximumHealthMode = function(self) return self.maximumMode end
+			calculator.GetIncomingHealClampMode = function(self) return self.incomingClampMode end
+			calculator:SetMaximumHealthMode(Enum.UnitMaximumHealthMode.WithAbsorbs)
+			calculator:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MissingHealth)
+			calculator:SetIncomingHealOverflowPercent(1.05)
+			return calculator
+		end
+
+		it("lights the same levels from one prediction and restores the calculator", function()
+			Enable()
+			local overheal, predict, predictions = Bar():GetOverheal(), UnitGetDetailedHealPrediction, 0
+			_G.UnitGetDetailedHealPrediction = function(...)
+				predictions = predictions + 1
+				return predict(...)
+			end
+			for _, case in ipairs({ { 1000, 0 }, { 1000, 100 }, { 1000, 251 }, { 1000, 501 }, { 500, 500 }, { 500, 750 } }) do
+				Health(case[1], 1000, case[2])
+				overheal:Update("player")
+				local lit = Lit(overheal)
+				local calculator = Calculator()
+				UnitGetDetailedHealPrediction("player", "player", calculator)
+				predictions = 0
+				overheal:Update("player", calculator)
+				assert.equals(0, predictions, "no prediction of its own")
+				assert.same(lit, Lit(overheal))
+				assert.equals(case[2], overheal.levels[1].fade:GetValue().secretValue)
+				assert.equals(Enum.UnitMaximumHealthMode.WithAbsorbs, calculator.maximumMode)
+				assert.equals(Enum.UnitIncomingHealClampMode.MissingHealth, calculator.incomingClampMode)
+				assert.equals(1.05, calculator.incomingOverflow)
+			end
+		end)
 	end)
 
 	it("keeps the stock health prediction and shield behaviour unchanged", function()

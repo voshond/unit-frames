@@ -36,6 +36,8 @@ local function Operate(inspector, wanted)
 				onChange({ 0.1, 0.2, 0.3, 0.4 })
 			elseif opt.type == "text" then
 				onChange("changed")
+			elseif opt.type == "spells" then
+				onChange("139")
 			elseif opt.type == "action" then
 				control.opts.onClick(control)
 			else -- media

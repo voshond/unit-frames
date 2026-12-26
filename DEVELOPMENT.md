@@ -78,10 +78,26 @@ commit out locally with `bash .wut/scripts/update-client-source.sh --sync`; it l
 `.wut/.client-source/forever`, where a few specs run Blizzard's own Lua against
 our frames (they skip without it; CI syncs it).
 
+## Heals over time client test
+
+This test shows whether a cast can be matched to its member in combat, and how
+far off the tick estimate is. Use a priest, druid or shaman in a party.
+
+1. Switch on **Heals over time** for the target or the ClickGrid members.
+2. Run `/run UnitFrames.HotTracker:SetTrace(print)`.
+3. Outside combat, cast each heal over time on a party member. The trace names
+   the member and the estimate, for example `Mendwell: 139 for 5 x 11 every 3.0s`.
+4. Compare the estimate with the green combat numbers of the same heal.
+5. Repeat steps 3 and 4 in combat, on yourself, a member and a member of the
+   same first name when there is one. `target name is secret` means that the
+   client hides the name, and the bar shows nothing.
+6. Dispel or cancel a heal over time early. Its colour must go at once.
+7. Repeat step 5 in a dungeon, because the client restricts more there.
+
 ## Forever spell catalogue
 
-`scripts/spell_catalog.py` compiles `UnitFrames/Tracking/DotCatalog.lua` and
-`UnitFrames/Tracking/BuffCatalog.lua` from Blizzard client tables exported by [Wago](https://wago.tools/db2). It uses the
+`scripts/spell_catalog.py` compiles `UnitFrames/Tracking/DotCatalog.lua`,
+`UnitFrames/Tracking/BuffCatalog.lua`, `UnitFrames/Tracking/HotCatalog.lua` and `UnitFrames/Tracking/AuraCatalog.lua` from Blizzard client tables exported by [Wago](https://wago.tools/db2). It uses the
 exact Forever build and UI-source commit the wow-ui-testing library pins
 (`.wut/clientdata/forever.json`), and verifies the addon's TOC interface
 against that build. Interface `16001` alone is insufficient to select spell
@@ -601,8 +617,26 @@ geometry without creating frames. Decorations use `GetLayoutContext` for
 configured portrait bounds rather than reading native artwork dimensions.
 `CastbarLayout.Compute` similarly measures icon/bar layout before native
 anchors are applied; portrait-only settings visibility belongs to UnitFrame.
-Flowing auras and ClickGrid's fixed slots share `Components/AuraIcon.lua`, but
+Flowing auras and ClickGrid's icon markers share `Components/AuraIcon.lua`, but
 retain their separate selection, container and lifecycle policies.
+
+ClickGrid's buff markers are three files under `UnitFrames_ClickGrid/Auras/`:
+`Markers.lua` (the settings and the list), `Looks.lua` (one entry per look) and
+`Slots.lua` (the native slots and samples of one member). The list is saved as
+`slots.slot1` to `slots.slot8`. The first three keys, with their defaults, are
+the fixed slots of older profiles, so those need no migration. Containers and
+slots are never freed: each cell makes one container with its first marker and
+one slot per marker, outside combat, and unused slots are switched off.
+
+To measure four markers per cell, run `/uf perf raidfight` once without markers.
+Then place the druid set, which works on every class, and run it again. The
+report compares the two runs. The fight cannot send events to native aura
+containers, so it shows only what markers cost our own code, not Blizzard's work
+per aura change:
+
+```text
+/run local c=UnitFrames.ClickGrid;c.Config.settings:Edit("slots",function(s,r)c.BuffPresets.EditSlots(s,r,"heals","markers","DRUID")end)
+```
 
 Workbench separates its controller (`Workbench.lua`), presentation (`View.lua`),
 settings navigation (`Sections.lua`) and active preview lifetime
@@ -625,6 +659,9 @@ reusable handle tag (`Units/TextTags.lua`). Sources declare what they need
 `textContext`, and both the inspector and the compiled template use that.
 `tests/fixtures/formats_golden.lua` records every preset's historical output.
 See `docs/todos/04-design-text-slots.md` for the design.
+`Units/TextEvents.lua` owns the events of every tag (`TextEvents.Events`, not
+`oUF.Tags.Events`): each unit button registers them for its own unit and
+queues its own texts, which update once on the next rendered frame.
 
 ClickGrid owns refresh of all its registered previews. Its Workbench watches use
 `notifyOnly` for inspector/stage updates, avoiding another style/data refresh.
@@ -677,7 +714,7 @@ TOC files require a client restart after installation before using the commands.
 one representative ClickGrid edit through the real settings store and its
 callbacks, then restores the original store overrides outside the timed call.
 The probes toggle the phase indicator or titles, adjust horizontal spacing,
-member/target width or first-slot size by one schema step, or switch the first
+member/target width or first-marker size by one schema step, or switch the first
 friendly click action between target and assist. They require prepared ClickGrid,
 enabled profiling, no active observation/suite and no combat. Reports are saved
 as `"edit indicators"`, etc., including the edited path, previous effective value,
@@ -752,6 +789,91 @@ report timestamps to distinguish the latest in-memory measurements from the
 last disk flush. This reader works with the existing P0 saved-report format;
 no addon update is needed to read reports already written to disk.
 
+### Fake raid fight (`/uf perf raidfight`)
+
+`/uf perf raidfight [seconds]` gives the CPU and memory cost of 40 ClickGrid
+cells in a fight. It runs solo and out of combat, for 30 seconds by default
+(10 to 300). `/uf perf cancel` stops it. A run needs ClickGrid on and the
+native profiler. Combat, a roster change, a loading screen or a changed
+setting also ends it, without a result.
+
+The command builds the raid headers as a raid does and shows their 40 real
+cells on the player. It then calls the cells' event handlers at these fixed
+rates. The rates are for all 40 members together:
+
+| Event | Per second | Source |
+| --- | --- | --- |
+| `UNIT_AURA` | 215 | Danders Frames 4.2.8: 36,360 events in 338 s with 20 players, 5.38 per member |
+| `UNIT_HEALTH` | 120 | assumed, 3 per member |
+| `UNIT_POWER_UPDATE` | 60 | assumed, 1.5 per member |
+| `UNIT_POWER_FREQUENT` | 60 | assumed, 1.5 per member |
+| `UNIT_HEAL_PREDICTION` | 40 | assumed, 1 per member |
+| `UNIT_ABSORB_AMOUNT_CHANGED` | 20 | assumed |
+| `UNIT_IN_RANGE_UPDATE` | 10 | assumed |
+| `UNIT_THREAT_SITUATION_UPDATE` | 8 | assumed |
+| `UNIT_FLAGS` | 4 | assumed |
+
+They live in `UnitFrames_Perf/RaidFightReport.lua`. A changed rate makes older
+results incomparable. The total number of events does not depend on the frame
+rate. Each cell has its own spelling of the `player` token (`Player`,
+`pLayer`), because unit tokens ignore case. Code that compares or indexes the
+unit then sees 40 members.
+
+To repeat a number:
+
+1. Use a new profile for the default settings. The profile's settings change the cost.
+2. Disable other addons. Close the Workbench.
+3. `/reload`, leave the group, and stand still in a quiet place with full health and mana.
+4. Type `/uf perf raidfight`. Do not touch anything until the report box opens.
+5. Click Copy, or click Reload to write the report to SavedVariables.
+   `luajit scripts/read-perf.lua <file> raidfight` prints the last five runs.
+
+The report has the milliseconds per second, the average and the longest frame,
+the memory per second, and the calls, time and memory of each event type. It
+also compares the run with the run before it. How to read it:
+
+- **CPU** is the profiler's time of `UnitFrames`, `UnitFrames_ClickGrid` and
+  `FramesUI` for every frame. It includes the delayed text updates, polling
+  and timers. The other unit frames count too.
+- The profiler may book a handler on the addon that called it. A burst of
+  known size before the fight finds out which, and the fight adds the time of
+  its calls only when it is missing. Memory works the same way.
+- **Shared listeners** are frames that get an event of every member, such as
+  oUF's text frame. Zero for `UNIT_HEALTH` means that the tool did not find
+  that frame, and the result is too low.
+- Garbage collection is off during the fight, so the memory number is all that
+  was allocated. The time of the collections is not in the CPU number.
+- Blizzard's own work in the native aura containers is not in the number.
+  Addon code cannot send them events. An addon that reads auras in Lua has
+  that work in its own number, so compare with care.
+- The values do not change during the fight. Code that skips an unchanged
+  value looks cheaper than in a raid.
+
+Afterwards the panel follows your own roster again. The hidden raid cells stay
+until `/reload`, as after leaving a raid.
+
+For a before and after comparison, install the older build and put this
+`UnitFrames_Perf` beside it. The oldest build that works is v1.9.0, because
+older ones have no loader for the addon:
+
+```sh
+git worktree add /tmp/uf-v1.9.0 v1.9.0
+(cd /tmp/uf-v1.9.0 && scripts/setup-test-libs.sh && scripts/install.sh)
+scripts/install.sh UnitFrames_Perf
+```
+
+Restart the client after the first installation: it has new TOC files.
+
+Results:
+
+| Build | CPU per second | Average frame | Longest frame | Memory per second |
+| --- | --- | --- | --- | --- |
+| v1.9.0 | not measured yet (UNIT-112) | | | |
+
+For comparison: Danders Frames measured 43 ms per second in its own 20-player
+fight on retail. HealKit claims about half a percent of one core with 40
+players, about 5 ms per second, and gives no method.
+
 ### FramesUI migration baseline
 
 `perf/baseline/` holds the numbers from before unit-frames draws its chrome
@@ -778,6 +900,9 @@ check:
 |---|---|---|
 | Resting pulse, every frame | under 10 KB in 500 frames, so no table per frame | `unit_border_framesui_spec` |
 | Threat event | 4 colour writes per glow piece, no glow layout write | `threat_spec` |
+| Health or power event of one raid member | only that member's texts, each once per rendered frame | `clickgrid_event_cost_spec` |
+| Roster event, same leader, assistants and roles | 0 `decorationReflow` | `clickgrid_event_cost_spec` |
+| Power amount event | 0 colour writes; group cells follow `UNIT_POWER_UPDATE` | `power_events_spec` |
 | ClickGrid raid refresh, same settings | 4 `decorationReflow` per frame; aura artwork built per style, not per cell | `clickgrid_refresh_spec` |
 
 To compare a change, run the probe and diff it with the baseline. Then repeat
@@ -884,7 +1009,8 @@ milliseconds: `threat` (unit frames), `threatGrid` (ClickGrid cells) and
 `scale` (the one UI scale and screen size watcher, `ns.UI:OnPixelChange`).
 Counters: `threatGlowWrite` and `threatGlowSkip` per threat colour written or
 skipped, `glowColorWrite` per `Glow.SetColor`, `gridDispelRegister` per
-ClickGrid dispel piece registered. `decorationReflow <- File.lua:line < ...`
+ClickGrid dispel piece registered, `lowHealthWrite` per low health warning
+update. `decorationReflow <- File.lua:line < ...`
 names the two lines that asked for each reflow. These lines exist only in the
 two observation windows, because `debugstack` allocates.
 
@@ -916,6 +1042,77 @@ counts `SetVertexColor`, `SetAlpha`, `Show`, `Hide` and `SetShown`):
 In-game numbers: run `/uf perf combat` with the 40-member preview open or in a
 group, before and after this change, and add the `handler` lines and the
 `decorationReflow` total here.
+
+#### Health updates (UNIT-113)
+
+`Units/HealthUpdate.lua` replaces the update of oUF's Health element through
+its `Override` and `UpdateColor` hooks. `UNIT_HEALTH`, `UNIT_MAXHEALTH`,
+`UNIT_HEAL_PREDICTION`, `UNIT_ABSORB_AMOUNT_CHANGED` and
+`UNIT_HEAL_ABSORB_AMOUNT_CHANGED` only queue the frame (`Core/FrameQueue.lua`).
+The next `OnUpdate` runs one update per queued frame. A new unit, a shown
+frame, the end of a loading screen, `UNIT_CONNECTION` and a refresh update at
+once. The dead and offline look and ClickGrid's death icon queue `UNIT_HEALTH`
+the same way.
+
+The bar changes colour on `UNIT_FACTION`, `UNIT_CONNECTION`,
+`UNIT_NAME_UPDATE` (the class can arrive with the name) and full updates. In
+gradient mode it also changes colour with each health update.
+
+Counters: `healthEvent` per queued value event, `healthUpdate` per update. The
+`health` timing in `/uf perf combat` and `/uf perf watch` covers one update
+with its overheal and DoT damage work, without the colour.
+
+The bar takes one heal prediction per update. The overheal levels still take
+one for the raw amount and one per level, four by default.
+`Overheal.SHARE_PREDICTION` (`Components/Overheal.lua`) makes them read the
+bar's own prediction, with other clamp options between the reads. It is off
+until the client shows that `GetIncomingHeals` follows an option changed after
+the prediction. To test it, cast a heal on yourself at full health and run
+this before the cast ends:
+
+```
+/run local c=CreateUnitHealPredictionCalculator()UnitGetDetailedHealPrediction("player","player",c)for p=3,6 do c:SetIncomingHealClampMode(p<4 and 1 or 0)c:SetIncomingHealOverflowPercent(p/4)print(c:GetIncomingHeals())end
+```
+
+It prints the raw amount first, then the amounts for 100, 125 and 150 percent
+of maximum health. The switch may go on when these are the whole heal, 0, and
+then at most 25 and 50 percent of maximum health. Four equal lines mean that
+the client keeps the first result: remove the switch then. Use a heal larger
+than a quarter of maximum health to tell the last two apart.
+
+The numbers of the fake raid fight before and after this change are still to
+be recorded here.
+
+#### Units without events (UNIT-117)
+
+`targettarget`, `focustarget` and ClickGrid's member targets get no unit
+events, so oUF updates them on a timer, by default every 0.5 seconds.
+
+- `Units/TargetFollow.lua` updates the target of target and focus target frames
+  at once on `UNIT_TARGET`, `PLAYER_TARGET_CHANGED` and `PLAYER_FOCUS_CHANGED`.
+  Between those events a child frame of each (`TargetFollow.pulses`) reads
+  health, power and texts every 0.1 seconds. Everything else follows with
+  oUF's full update every 0.5 seconds, which also rebuilds the aura icons.
+- `Units/PollTurns.lua` updates member targets in turns. Each visible target
+  still gets one update per 0.5 seconds. At 60 frames per second, 40 targets
+  are one or two updates per rendered frame.
+
+Outside combat the event also shows or hides the frame. In combat an absent
+unit makes the frame transparent at once. A new unit on a hidden frame waits
+for the game's unit watch, which looks every 0.2 seconds
+(`SecureStateDriver.lua`).
+
+Estimated cost, not yet measured in game: one full update takes about 0.05 ms.
+That is 90 updates with 3.19 ms in `oUF elements` and 1.21 ms in `oUF tags` in
+`perf/baseline/UnitFrames.lua`, with the profiler on.
+
+| Frames | Before | After |
+| --- | --- | --- |
+| Target of target and focus target | 4 full updates per second, 0.2 ms | 4 full updates and 20 readings of health, power and texts per second, at most 1.2 ms |
+| 40 member targets, per second | 80 updates, 4 ms | the same |
+| 40 member targets, longest rendered frame at 60 per second | 40 updates, 2 ms | 2 updates, 0.1 ms |
+
+`/uf perf combat` times the event updates as `handler targetFollow`.
 
 #### Aura icon census (FUM-43)
 
@@ -995,6 +1192,35 @@ copy on this client and still cost 62 to 67 ms: the client compiles all 48
 files of every copy. Ten seconds of solo combat cost 0.057 ms per profiler
 tick with no tick over 5 ms. There is no startup measurement from before the
 FramesUI migration to compare with.
+
+#### Cell parts on first use (UNIT-116)
+
+The group bar definitions (member, target, pet) set `lazyParts`. Their
+`UnitFrame` creates a part from `UnitFrame.PARTS`, or a row's text, the first
+time its `enabled` option is on, and keeps it for later toggles. Texts of a
+switched-off row wait for the row. The unit frames themselves still create
+every part they offer. `GetPart(key)` and `GetText(key)` return nil for
+something never switched on, so callers check. Live cells defer `Apply` in
+combat, so a part switched on in combat appears when it ends.
+
+A default member no longer creates its portrait shell, castbar, aura bar or
+the texts that are off. The DoT damage holder is also created on first use,
+on every health bar. The three overheal levels are on by default and stay.
+
+| One default cell | Before | After |
+|---|---|---|
+| Time, without auras | about 8 ms (2026-12-21) | not measured yet |
+| Lua memory | not measured yet | not measured yet |
+| Mock objects per bar (offline probe) | not measured yet | not measured yet |
+
+To fill the table, install c85b984 (before) and then the new build. On each,
+with the same profile, solo and without targets, `/reload` and run
+`/uf perf measure create` twice. The first run also builds schemas; take the
+second. It builds five preview cells, so divide the milliseconds and the
+allocated bytes by five. The samples include aura icons, so compare the two
+builds with each other, not with the 8 ms. For the object counts, run this
+version of `scripts/performance-probe.lua` in both checkouts and compare its
+`one default ... bar` lines.
 
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;

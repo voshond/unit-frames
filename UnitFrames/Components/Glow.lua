@@ -7,6 +7,11 @@ style. A holder frame carries the glow; toggle the holder, never its pieces.
 - Glow.Box: the outer glow of a FramesUI Box with no fill and a transparent
   line, coloured raw (secret threat colours). Its size picks a reach step
   and its corners the box's corners, as on the unit frames' FramesUI border.
+- Glow.Edge: a coloured line on the frame's outermost pixels with a glow
+  towards the middle, drawn over the frame's bars: for cells that touch, where
+  a glow around the frame has no room. Raw colours (secret values pass).
+- Glow.Beam: light from the frame's top or bottom edge, one texture. Takes raw
+  colours, or the engine's dispel tint once the caller registers it.
 - Glow.Compact: the glow pieces of a FramesUI compact border with its lines
   hidden, handed to the caller (tint = false) for the engine's dispel tint.
 
@@ -34,31 +39,34 @@ Glow.UNDER_SCHEMA = ns.Schema.Concat(Glow.schema, { Glow.CORNERS_OPTION })
 -- The Box corner for each corner setting: its glow follows the box's corners.
 Glow.BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
 
--- Holders drawn under a frame -> that frame.
-local underFrames = setmetatable({}, { __mode = "k" })
+-- Holders levelled by a frame -> that frame, and their levels above it.
+local levelFrames = setmetatable({}, { __mode = "k" })
+local levelOffsets = setmetatable({}, { __mode = "k" })
 
--- One level below its frame. The level is fixed: the client re-levels
--- children above their parent whenever the parent's level changes, which
--- would lift the glow over the frame. Owners call this after re-levelling.
+-- Below its frame, or `offset` levels above it. The level is fixed: the
+-- client re-levels children above their parent whenever the parent's level
+-- changes, which would lift a glow over the frame. Owners call this after
+-- re-levelling.
 function Glow.SyncLevel(holder)
-	local under = underFrames[holder]
-	if not under then return end
-	holder:SetFrameLevel(math.max(0, under:GetFrameLevel() - 1))
+	local frame = levelFrames[holder]
+	if not frame then return end
+	holder:SetFrameLevel(math.max(0, frame:GetFrameLevel() + levelOffsets[holder]))
 	holder:SetFixedFrameLevel(true)
 end
 local SyncLevel = Glow.SyncLevel
 
 --[[
-A hidden holder. With `under` (the frame the glow surrounds) it covers that
-frame one frame level below it, so the frame's backdrop and contents sit on
-top of the glow. It stays `parent`'s child for its visibility either way.
-Its art comes with the first Glow.Box or Glow.Compact.
+A hidden holder. With `frame` (the frame the glow belongs to)
+it covers that frame one frame level below it, so the frame's backdrop and
+contents sit on top of the glow, or `offset` levels above it (Glow.Edge).
+It stays `parent`'s child for its visibility either way. Its art comes with
+the first Glow.Box, Glow.Edge, Glow.Beam or Glow.Compact.
 ]]
-function Glow.Create(parent, under)
+function Glow.Create(parent, frame, offset)
 	local holder = CreateFrame("Frame", nil, parent)
-	holder:SetAllPoints(under or parent)
+	holder:SetAllPoints(frame or parent)
 	holder.textures = {}
-	underFrames[holder] = under
+	levelFrames[holder], levelOffsets[holder] = frame, offset or -1
 	SyncLevel(holder)
 	holder:Hide()
 	return holder
@@ -140,6 +148,96 @@ function Glow.Apply(holder, cfg, width, height, size, texel)
 		box:SetGlowColor(color[1], color[2], color[3], color[4])
 	end
 	return box
+end
+
+-- The Box's line lies this many texels inside its frame.
+local LINE_INSET = 2
+local LINE_TEXELS = 2
+
+local function EdgeLines(holder)
+	local lines = {}
+	for index = 1, 4 do lines[index] = holder:CreateTexture(nil, "OVERLAY") end
+	local top, bottom, left, right = unpack(lines)
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	bottom:SetPoint("BOTTOMLEFT")
+	bottom:SetPoint("BOTTOMRIGHT")
+	left:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+	left:SetPoint("BOTTOMLEFT", bottom, "TOPLEFT")
+	right:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT")
+	right:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
+	for _, line in ipairs(lines) do line:SetColorTexture(1, 1, 1, 1) end
+	return lines
+end
+
+--[[
+The holder's line on the outermost pixels of its frame, made on first use.
+The inner glow is that of a FramesUI Box whose own line would lie there
+(nothing while FramesUI is refused). The holder keeps its
+colour.
+]]
+function Glow.Edge(holder, width, height, size, texel, opacity)
+	if not holder.lines then holder.lines = EdgeLines(holder) end
+	if holder.lineTexel ~= texel then
+		holder.lineTexel = texel
+		for index, line in ipairs(holder.lines) do
+			if index <= 2 then line:SetHeight(LINE_TEXELS * texel) else line:SetWidth(LINE_TEXELS * texel) end
+		end
+	end
+	if ns.UI.ready then
+		local grow = LINE_INSET * texel
+		if not holder.glowHost then
+			holder.glowHost = CreateFrame("Frame", nil, holder)
+			holder.glowHost:SetFrameLevel(holder:GetFrameLevel())
+			holder.metrics = {}
+		end
+		width, height = width + 2 * grow, height + 2 * grow
+		if ns.UI.lib.Pieces.Changed(holder.metrics, size, texel, width, height) then
+			holder.glowHost:SetPoint("TOPLEFT", -grow, grow)
+			holder.glowHost:SetPoint("BOTTOMRIGHT", grow, -grow)
+			if holder.box then
+				holder.box.opts.thin = height < 2 * size or nil
+				holder.box:SetMetrics(size, texel, width, height)
+			end
+		end
+		if not holder.box then
+			ns.Perf:Count("glowBox")
+			holder.box = ns.UI.context:Box(holder.glowHost, {
+				lines = false, fill = false, shadow = false, instant = true, overlay = false, corners = "sharp",
+				thin = height < 2 * size or nil,
+				metrics = { size = size, texel = texel, width = width, height = height },
+			})
+		end
+		holder.box:SetGlow(true, "accent", "inner", opacity)
+	end
+	local color = holder.color
+	if color then Glow.SetColor(holder, color[1], color[2], color[3], color[4]) end
+end
+
+-- The holder's light from its "TOP" or "BOTTOM" edge, `height` deep, made on
+-- first use (nil while FramesUI is refused). With a texel it starts at a solid
+-- line on that edge.
+function Glow.Beam(holder, edge, height, texel)
+	if not ns.UI.ready then return nil end
+	if not holder.beam then
+		holder.beam = holder:CreateTexture(nil, "ARTWORK")
+		holder.beam:SetPoint(edge .. "LEFT")
+		holder.beam:SetPoint(edge .. "RIGHT")
+		ns.UI.lib.Pieces.SetBeam(holder.beam, edge:lower(), "strong")
+		holder.textures = { holder.beam }
+	end
+	holder.beam:SetHeight(height)
+	if texel then
+		if not holder.source then
+			holder.source = holder:CreateTexture(nil, "OVERLAY")
+			holder.source:SetPoint(edge .. "LEFT")
+			holder.source:SetPoint(edge .. "RIGHT")
+			holder.source:SetColorTexture(1, 1, 1, 1)
+			holder.textures[2] = holder.source
+		end
+		holder.source:SetHeight(LINE_TEXELS * texel)
+	end
+	return holder.beam
 end
 
 --[[
@@ -245,6 +343,7 @@ function Glow.SetColor(holder, r, g, b, a)
 	holder.color = color
 	color[1], color[2], color[3], color[4] = r, g, b, a
 	ns.Perf:Count("glowColorWrite")
+	for _, line in ipairs(holder.lines or {}) do line:SetVertexColor(r, g, b, a) end
 	if holder.box then
 		holder.box:SetGlowColor(r, g, b, a)
 		return

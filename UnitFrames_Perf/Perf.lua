@@ -175,6 +175,7 @@ end
 
 function Perf:Cancel()
 	if self.suite then self:FinishSuite("cancelled"); return end
+	if self.fight then self:FinishRaidFight("cancelled"); return end
 	if self.driver then
 		self.driver:SetScript("OnUpdate", nil)
 		self.driver:SetScript("OnEvent", nil)
@@ -325,7 +326,7 @@ end
 function Perf:CanMeasure()
 	if InCombatLockdown() then return Refuse("active measurements must wait until combat ends") end
 	if not ProfilerEnabled() then return Refuse("native addon profiler unavailable/disabled") end
-	if self.counters or self.combatArmed or self.suite then return Refuse("cancel the observation window before an active measurement") end
+	if self.counters or self.combatArmed or self.suite or self.fight then return Refuse("cancel the observation window before an active measurement") end
 	return true
 end
 
@@ -383,6 +384,7 @@ function Perf:Command(arguments)
 	elseif command == "suite" then self:SuiteCommand(value)
 	elseif command == "capture" then self:StartSuite(true)
 	elseif command == "raid40" then self:Raid40()
+	elseif command == "raidfight" then self:RaidFight(value)
 	elseif not command then self:Report(self:Snapshot())
 	else
 		self:Divider("performance help")
@@ -398,5 +400,6 @@ function Perf:Command(arguments)
 		ns:Print("/uf perf suite save | saved - preserve or show a comparison baseline")
 		ns:Print("/uf perf capture - run the baseline, detailed refresh reports and ClickGrid edit probes together")
 		ns:Print("/uf perf raid40 - the migration baseline: a 40-member preview, the saved suite and detailed reports")
+		ns:Print("/uf perf raidfight [seconds] - a fake 40-player fight on the real raid cells, solo and out of combat")
 	end
 end

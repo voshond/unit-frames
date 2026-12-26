@@ -123,6 +123,10 @@ function Workbench:Build()
 		self.detailsCheck:SetShown(available and not self.prerequisiteDestination)
 		self:LayoutSettingsHeader()
 	end
+	-- An action that adds, moves or removes a section names the one to show.
+	self.inspector.onDestination = function(path)
+		if self.pageModel then self:SelectFeaturePage(path) end
+	end
 	self.inspector.onInherited = function(path)
 		local model = self:GetCatalogue().models.theme
 		local destination = model and model.owners["style|" .. path]

@@ -8,6 +8,7 @@ local specs = {
 	health = {
 		overheal = true,
 		pendingDamage = true,
+		pendingHealing = true,
 		segments = {
 			{ key = "heal", label = "Incoming heals", mode = "append", colorInherit = "colors.heal" },
 			{ key = "absorb", label = "Absorb shields", mode = "overlay", configurablePlacement = true,
@@ -21,6 +22,8 @@ local specs = {
 		colorInherit = "colors.mana",
 		segments = { { key = "cost", label = "Spell cost", mode = "inset", colorInherit = "colors.powerCost" } },
 		formats = ns.Formats.POWER, valueKind = "power",
+		-- Follow every power tick; group cells turn it off.
+		frequentUpdates = true,
 		textDefaults = { right = "power:value" },
 	},
 	experience = {
@@ -58,6 +61,8 @@ function Rows.SampleHealth(row, values)
 	if overheal then overheal:ShowSample(values) end
 	local pending = row:GetBar():GetPendingDamage()
 	if pending then pending:SetHealth(values.health) end
+	local healing = row:GetBar():GetPendingHealing()
+	if healing then healing:ShowSample(values) end
 end
 
 function Rows.SamplePower(row, values)
@@ -104,9 +109,11 @@ function Rows.LiveHealth(row, unit, calculator, colorMode, classColor)
 	row:SetSegmentValue("absorb", (calculator:GetDamageAbsorbs()))
 	row:SetSegmentValue("healAbsorb", (calculator:GetHealAbsorbs()))
 	local overheal = row:GetBar():GetOverheal()
-	if overheal then overheal:Update(unit) end
+	if overheal then overheal:Update(unit, calculator) end
 	local pending = row:GetBar():GetPendingDamage()
 	if pending then pending:SetHealth(calculator:GetCurrentHealth()) end
+	local healing = row:GetBar():GetPendingHealing()
+	if healing then healing:ShowLive(unit) end
 	Rows.LiveHealthColor(row, colorMode, unit, classColor)
 	row:ShowLive(unit)
 end

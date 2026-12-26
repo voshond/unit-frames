@@ -11,25 +11,50 @@ B.actions = {
 	{ "none", "Unbound" }, { "spell", "Cast spell" }, { "macro", "Run macro" }, { "target", "Target" },
 	{ "assist", "Assist" }, { "focus", "Focus" }, { "togglemenu", "Unit menu" },
 }
+B.ranks = { { "highest", "Highest rank" }, { "exact", "This rank" } }
+-- A binding without a rank is undecided: B:SettleRanks gives it one as soon as
+-- its spell is known. Until then it acts as "exact", as bindings saved before
+-- the choice existed did.
 B.actionSchema = {
 	{ key = "action", type = "select", label = "Action", values = B.actions, default = "none" },
 	{ key = "spell", type = "text", label = "Spell ID or localized name", default = "",
-		hidden = function(c) return c.action ~= "spell" end },
+		hidden = function(c) return c.action ~= "spell" end,
+		onSet = function(group, value) group.rank = value and B:DefaultRank(value) or nil end },
+	{ key = "rank", type = "select", label = "Spell rank", values = B.ranks, default = "exact",
+		tooltip = "Highest rank follows the spell as you learn new ranks. This rank keeps casting the rank the click"
+			.. " casts now, for example a lower one to save mana.",
+		hidden = function(c) return c.action ~= "spell" end,
+		-- "This rank" is the one the click casts now, not the one once dropped.
+		onSet = function(group, value, before)
+			local info = value == "exact" and B:SpellInfo(before.spell, before.rank)
+			if info then group.spell = tostring(info.spellID) end
+		end },
 	{ key = "macro", type = "text", label = "Macro name", default = "",
 		hidden = function(c) return c.action ~= "macro" end },
 }
-B.schema = {}
-for button, name in ipairs(B.buttons) do
+
+-- Everything that can hold an action, in the order the settings list it. `key`
+-- is its saved group and `button` the name its click has. The mouse buttons
+-- come first; Bindings/Hover.lua adds the wheel and the keys.
+B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
+B.schema, B.inputs, B.inputValues = {}, {}, {}
+function B:AddInput(input, defaultAction)
 	local modifiers = {}
-	for _, modifier in ipairs(B.modifiers) do
+	for _, modifier in ipairs(self.modifiers) do
 		local actions = {}
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
-			actions[#actions + 1] = { key = reaction, type = "group", label = reaction, schema = B.actionSchema,
-				defaults = { action = modifier[1] == "none" and (button == 1 and "target" or button == 2 and "togglemenu" or "none") or "none" } }
+			actions[#actions + 1] = { key = reaction, type = "group", label = reaction, schema = self.actionSchema,
+				defaults = { action = modifier[1] == "none" and defaultAction or "none" } }
 		end
 		modifiers[#modifiers + 1] = { key = modifier[1], type = "group", label = modifier[2], schema = actions }
 	end
-	B.schema[#B.schema + 1] = { key = "button" .. button, type = "group", label = name, schema = modifiers }
+	self.schema[#self.schema + 1] = { key = input.key, type = "group", label = input.label, schema = modifiers }
+	local index = #self.inputs + 1
+	self.inputs[index], self.inputValues[index] = input, { index, input.label }
+end
+local DEFAULT_ACTIONS = { "target", "togglemenu" }
+for button, name in ipairs(B.buttons) do
+	B:AddInput({ key = "button" .. button, label = name, button = B.MOUSE_BUTTONS[button] }, DEFAULT_ACTIONS[button])
 end
 
 -- Smart casts: a trigger click on a member in the right state casts a class
@@ -37,29 +62,30 @@ end
 -- its class defaults; an empty spell uses them. A targeted slot's spell
 -- ignores the unit attribute and acts on the current target (Ritual of
 -- Summoning): the mouse press targets the unit and the release casts.
-B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
 local buttonValues, modifierValues = {}, {}
 for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
 for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
-B.buttonValues, B.modifierValues = buttonValues, modifierValues
+B.modifierValues = modifierValues
 B.SMART = {
-	{ key = "resurrect", label = "Smart resurrect", button = 1, message = "Resurrecting %t", slots = {
+	{ key = "resurrect", label = "Smart resurrect", button = 1, triggers = B.inputValues, message = "Resurrecting %t", slots = {
 		{ virtual = "ufcgresooc", toggle = "outOfCombat", spell = "outOfCombatSpell", label = "out of combat",
 			defaults = { DRUID = 437138, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
 		{ virtual = "ufcgrescombat", toggle = "inCombat", spell = "inCombatSpell", label = "in combat",
 			defaults = { DRUID = 20484 } },
 	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
-		.. " binding. Released ghosts and living members keep the normal binding." },
-	{ key = "summon", label = "Smart summon", button = 3, message = "Summoning %t, please click the portal", slots = {
+		.. " binding. Released ghosts and living members keep the normal binding. The trigger can also be the mouse"
+		.. " wheel or a key." },
+	{ key = "summon", label = "Smart summon", button = 3, triggers = buttonValues, message = "Summoning %t, please click the portal", slots = {
 		{ virtual = "ufcgport", spell = "spell", label = "", targeted = true, defaults = { WARLOCK = 698 } },
 	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
-		.. " instead of the click's binding." },
+		.. " instead of the click's binding. The trigger is always a mouse button: the summon needs its press and its"
+		.. " release, which the wheel does not have." },
 }
 local function SmartOff(c) return not c.enabled end
 for _, feature in ipairs(B.SMART) do
 	local schema = {
 		{ key = "enabled", type = "toggle", label = feature.label, default = true, tooltip = feature.tooltip },
-		{ key = "button", type = "select", label = "Trigger button", default = feature.button, values = buttonValues, hidden = SmartOff },
+		{ key = "button", type = "select", label = "Trigger button", default = feature.button, values = feature.triggers, hidden = SmartOff },
 		{ key = "modifier", type = "select", label = "Trigger modifiers", default = "none", values = modifierValues, hidden = SmartOff },
 	}
 	for _, slot in ipairs(feature.slots) do
@@ -83,17 +109,65 @@ for _, feature in ipairs(B.SMART) do
 	B.schema[#B.schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = schema }
 end
 
-function B:ResolveSpell(text)
-	text = strtrim(text)
-	if text == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then return nil, "Unknown or unavailable spell" end
+-- The client's record of the spell a binding names, before overrides. A name
+-- finds the highest known rank, an ID exactly its own.
+function B:SpellInfo(text, rank)
+	text = strtrim(text or "")
+	if text == "" or not CG.Caps.spellInfo then return nil end
 	local info = C_Spell.GetSpellInfo(tonumber(text) or text)
-	if not info or issecretvalue(info.name) or issecretvalue(info.spellID) then return nil, "Spell information unavailable" end
+	if info and rank == "highest" and not issecretvalue(info.name) then
+		info = C_Spell.GetSpellInfo(info.name) or info
+	end
+	if info and not issecretvalue(info.name) and not issecretvalue(info.spellID) then return info end
+end
+
+function B:ResolveSpell(text, rank)
+	if strtrim(text or "") == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then
+		return nil, "Unknown or unavailable spell"
+	end
+	local info = self:SpellInfo(text, rank)
+	if not info then return nil, "Spell information unavailable" end
 	local id = info.spellID
 	if CG.Caps.spellOverride then id = C_Spell.GetOverrideSpell(id) end
 	if issecretvalue(id) then return nil, "Spell override unavailable" end
 	local known = C_SpellBook.IsSpellKnown(id)
 	if issecretvalue(known) or not known then return nil, "Not learned in this specialization" end
 	return id
+end
+
+-- The rank choice a spell starts with: "highest" for the highest known rank,
+-- "exact" for a lower one, nil while the spell is not known.
+function B:DefaultRank(text)
+	if not CG.Caps.spellRank or not self:ResolveSpell(text) then return nil end
+	local highest = C_ActionBar.IsHighestSpellRank(self:SpellInfo(text).spellID)
+	if issecretvalue(highest) then return nil end
+	return highest and "highest" or "exact"
+end
+
+-- Decides every undecided spell binding in a saved loadout, once: bindings of
+-- older versions, imported ones and ones whose spell was not known before.
+function B:SettleRanks(group)
+	if group.action == "spell" then
+		if group.rank == nil then group.rank = self:DefaultRank(group.spell) end
+		return
+	end
+	for _, child in pairs(group) do
+		if type(child) == "table" then self:SettleRanks(child) end
+	end
+end
+
+local function SpellName(id)
+	local info = C_Spell.GetSpellInfo(id)
+	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
+	return info.name
+end
+
+-- The value of a binding's secure spell attribute. Blizzard casts a name as
+-- the highest known rank and a number as that rank.
+function B:BoundSpell(choice)
+	local id, reason = self:ResolveSpell(choice.spell, choice.rank)
+	if not id or choice.rank ~= "highest" then return id, reason end
+	return SpellName(id)
 end
 
 local function PlayerClass()
@@ -114,9 +188,7 @@ function B:SmartSpell(cfg, slot)
 	end
 	local id, reason = self:ResolveSpell(text)
 	if not id then return nil, reason end
-	local info = C_Spell.GetSpellInfo(id)
-	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
-	return info.name
+	return SpellName(id)
 end
 
 -- One line per feature for the binding grid: what its trigger click casts.
@@ -132,7 +204,7 @@ function B:DescribeSmart(feature, cfg)
 	for _, entry in ipairs(self.modifiers) do
 		if entry[1] == cfg.modifier and entry[1] ~= "none" then modifier = entry[2] .. " + " end
 	end
-	return feature.label .. " (" .. modifier .. self.buttons[cfg.button] .. "): " .. table.concat(parts, ", ")
+	return feature.label .. " (" .. modifier .. self.inputs[cfg.button].label .. "): " .. table.concat(parts, ", ")
 end
 
 -- The secure pre-click wrapper of every grid button. A matching trigger click
@@ -143,7 +215,19 @@ end
 -- because the unit button acts on both. The panel's SmartCast hears of each
 -- smart cast, for its announcement. Any other click keeps its binding. Runs
 -- in the restricted environment: the unit is the button's own or its cell's.
+-- The wheel and the keys act on their press (Bindings/Hover.lua): it counts as
+-- the click's release here, and their release is dropped. A press for a button
+-- the cursor is not over means the button moved away: it frees the keys.
 B.SMART_CLICK = [[
+	if self:GetAttribute("ufcg-hover") and string.sub(button, 1, 9) == "ufcghover" then
+		if not down then return false end
+		if not self:IsUnderMouse() then
+			control:SetAttribute("ufcg-hovered", nil)
+			control:RunAttribute("ufcg-hover-bind")
+			return false
+		end
+		down = false
+	end
 	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
 	if not unit then
 		if down then return false end
@@ -203,8 +287,8 @@ end
 -- Spells and macros dropped from the spellbook, action bars or macro window,
 -- following Blizzard's click-binding UI (AddFromCursorInfo): the spell ID is
 -- the fourth return, the macro index the second. The spell ID is saved as
--- text, the same intent typed IDs have; overrides still resolve at compile
--- time. Returns nil, nil when the cursor is empty.
+-- text, the same intent typed IDs have, with the rank choice it starts with;
+-- overrides still resolve at compile time. Returns nil, nil when the cursor is empty.
 function B:DecodeCursor()
 	if not CG.Caps.cursor then return nil, "Dropping actions is unavailable in this client" end
 	local kind, info, _, spellID = GetCursorInfo()
@@ -216,13 +300,38 @@ function B:DecodeCursor()
 	end
 	if kind ~= "spell" then return nil, "Only spells and macros can be dropped here" end
 	if issecretvalue(spellID) or type(spellID) ~= "number" then return nil, "Spell information unavailable" end
-	return { action = "spell", spell = tostring(spellID) }
+	local spell = tostring(spellID)
+	return { action = "spell", spell = spell, rank = self:DefaultRank(spell) }
+end
+
+-- Spell IDs whose rank text the client had not loaded when asked; false once
+-- it has answered, so a spell without a rank is asked for once.
+local awaitedText = {}
+
+-- The client's rank text ("Rank 3") and its number, or nil for spells
+-- without ranks, whose subtext is empty or a word such as "Racial".
+local function RankText(id)
+	if not CG.Caps.spellSubtext then return nil end
+	local text = C_Spell.GetSpellSubtext(id)
+	if text == nil or issecretvalue(text) then return nil end
+	if text == "" and awaitedText[id] == nil then awaitedText[id] = true end
+	local number = text:match("%d+")
+	if number then return text, number end
+end
+
+-- SPELL_TEXT_UPDATE: whether a shown binding was waiting for this spell's rank.
+function B:SpellTextLoaded(id)
+	if issecretvalue(id) or not awaitedText[id] then return false end
+	awaitedText[id] = false
+	return true
 end
 
 local ACTION_NAMES = {}
 for _, action in ipairs(B.actions) do ACTION_NAMES[action[1]] = action[2] end
 
--- Shown metadata for one action group; never stored in the config.
+-- Shown metadata for one action group; never stored in the config. `rank` is
+-- the short form for the grid: "R3" for this rank only, "R3+" for the highest
+-- rank, now 3.
 function B:Describe(choice)
 	if choice.action == "macro" then
 		local name = strtrim(choice.macro or "")
@@ -237,21 +346,42 @@ function B:Describe(choice)
 	end
 	local text = strtrim(choice.spell or "")
 	local described = { name = text ~= "" and text or "No spell" }
-	local info = text ~= "" and CG.Caps.spellInfo and C_Spell.GetSpellInfo(tonumber(text) or text)
-	if info and not issecretvalue(info.name) and not issecretvalue(info.iconID) then
+	local info = self:SpellInfo(text, choice.rank)
+	if info and not issecretvalue(info.iconID) then
 		described.name, described.icon = info.name, info.iconID
 	end
-	local id, reason = self:ResolveSpell(text)
+	local id, reason = self:ResolveSpell(text, choice.rank)
 	described.inactive = id == nil
 	described.status = reason or "Active"
-	if id and info and not issecretvalue(info.spellID) and id ~= info.spellID then
+	if id and id ~= info.spellID then
 		local override = C_Spell.GetSpellInfo(id)
 		if override and not issecretvalue(override.name) then described.status = "Active as " .. override.name end
+	end
+	local rank, number
+	if id then rank, number = RankText(id) end
+	if rank then
+		local highest = choice.rank == "highest"
+		described.rank = "R" .. number .. (highest and "+" or "")
+		described.status = described.status .. (highest and ", highest rank (" .. rank .. ")" or ", always " .. rank)
 	end
 	return described
 end
 
+-- What a saved action does now: its type, spell and macro. An action that
+-- cannot work is "none", with the reason as the fourth return.
+function B:ResolveAction(choice)
+	local action, spell, macro, reason = choice.action, nil, nil, nil
+	if action == "spell" then
+		spell, reason = self:BoundSpell(choice)
+	elseif action == "macro" then
+		macro, reason = self:ResolveMacro(choice.macro)
+	end
+	if reason then action = "none" end
+	return action, spell, macro, reason
+end
+
 -- A complete plan includes nil removals, including wildcard oUF defaults.
+-- plan.hover holds the wheel's and the keys' part (Bindings/Hover.lua).
 -- Never choose an action from live health, aura, range or cooldown values.
 function B:Compile(config)
 	local resolved = UF.Schema.Resolve(self.schema, config)
@@ -272,15 +402,9 @@ function B:Compile(config)
 				local suffix = (reaction == "friendly" and "heal" or "harm") .. button
 				local remap = reaction == "friendly" and "helpbutton" or "harmbutton"
 				Set(prefix .. remap .. button, suffix)
-				local action, spell, macro, reason = cfg[reaction].action, nil, nil, nil
-				if action == "spell" then
-					spell, reason = self:ResolveSpell(cfg[reaction].spell)
-				elseif action == "macro" then
-					macro, reason = self:ResolveMacro(cfg[reaction].macro)
-				end
+				local action, spell, macro, reason = self:ResolveAction(cfg[reaction])
 				if reason then
 					errors[#errors + 1] = self.buttons[button] .. " / " .. modifier[2] .. " / " .. reaction .. ": " .. reason
-					action = "none"
 				end
 				Set(prefix .. "type-" .. suffix, action ~= "none" and action or nil)
 				Set(prefix .. "spell-" .. suffix, spell)
@@ -289,6 +413,7 @@ function B:Compile(config)
 		end
 	end
 	-- A feature's trigger stays unset until one of its slots has a spell.
+	local triggers = {}
 	for _, feature in ipairs(self.SMART) do
 		local cfg, armed = resolved[feature.key], false
 		for _, slot in ipairs(feature.slots) do
@@ -312,9 +437,11 @@ function B:Compile(config)
 		for _, modifier in ipairs(self.modifiers) do
 			if modifier[1] == cfg.modifier then prefix = modifier[3] end
 		end
-		Set("ufcg-" .. feature.key .. "-button", armed and self.MOUSE_BUTTONS[cfg.button] or nil)
+		Set("ufcg-" .. feature.key .. "-button", armed and self.inputs[cfg.button].button or nil)
 		Set("ufcg-" .. feature.key .. "-modifiers", armed and prefix or nil)
+		if armed then triggers[self.inputs[cfg.button].key .. "." .. cfg.modifier] = true end
 	end
+	plan.hover = self.Hover:Compile(resolved, triggers, errors)
 	return plan, errors
 end
 
@@ -324,7 +451,7 @@ function B.SamePlan(a, b)
 		local other = b[index]
 		if attribute.key ~= other.key or attribute.value ~= other.value then return false end
 	end
-	return true
+	return UF.Util.Equals(a.hover, b.hover)
 end
 
 -- What each frame was last given, kept off the secure frames. A plan sets
@@ -359,11 +486,14 @@ function B:Apply(frame, plan)
 			last[attribute.key] = value
 		end
 	end
-	-- Clicks act on release; only an armed summon also needs its button's press.
+	self.Hover:Apply(frame, plan.hover)
+	-- Mouse clicks act on release; only an armed summon also needs its button's
+	-- press. The wheel and the keys act on their press.
 	local button = frame:GetAttribute("ufcg-summon-button")
-	if presses[frame] ~= button then
-		if button then frame:RegisterForClicks("AnyUp", button .. "Down") else frame:RegisterForClicks("AnyUp") end
-		presses[frame] = button
+	local press = plan.hover.bind and "AnyDown" or button and button .. "Down"
+	if presses[frame] ~= press then
+		if press then frame:RegisterForClicks("AnyUp", press) else frame:RegisterForClicks("AnyUp") end
+		presses[frame] = press
 	end
 end
 

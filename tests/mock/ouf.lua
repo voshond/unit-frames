@@ -13,6 +13,7 @@ return function(Mock)
 		factories = {},
 		initCallbacks = {},
 		headers = {},
+		eventless = {}, -- polled frame -> its interval in seconds
 		Tags = { Methods = {}, Events = {}, SharedEvents = {} },
 	}
 
@@ -31,6 +32,10 @@ return function(Mock)
 	end
 	function oUF:GetActiveStyle() return self.activeStyle end
 	function oUF:RegisterInitCallback(func) self.initCallbacks[#self.initCallbacks + 1] = func end
+
+	function oUF:HandleEventlessUnit(frame)
+		self.eventless[frame] = frame.onUpdateFrequency or 0.5
+	end
 
 	function oUF:AddElement(name, update, enable, disable)
 		self.elements[name] = { update = update, enable = enable, disable = disable }
@@ -67,6 +72,7 @@ return function(Mock)
 			if self:IsElementEnabled(element) then return end
 			if IsKnown(element) and self[element] then
 				self.enabledElements[element] = true
+				if type(self[element]) == "table" and not self[element].ForceUpdate then self[element].ForceUpdate = function() end end
 				table.insert(self.calls, "enable " .. element)
 			end
 		end
@@ -101,6 +107,8 @@ return function(Mock)
 			table.insert(self.calls, "UpdateAllElements " .. event)
 		end
 
+		-- Like oUF: units without events are polled, from before the style runs.
+		if unit:match("%w+target") then oUF:HandleEventlessUnit(frame) end
 		oUF.styles[style or oUF.activeStyle](frame, unit)
 		-- Like oUF: after the style, enable every element whose widget exists.
 		for element in pairs(BUILTIN) do

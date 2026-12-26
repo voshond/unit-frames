@@ -248,12 +248,7 @@ function CategoryAuras:SetUnit(unit)
 		self:SetEnabled(self.enabled)
 	end
 	self.unit = unit
-	if not self.container then return end
-	if self.container:GetUnit() ~= unit then
-		self.container:SetUnit(unit)
-	else
-		self.container:UpdateAllAuras()
-	end
+	if self.container then ns.AuraContainers.Follow(self.container, unit) end
 end
 
 -- values.categoryAuras: { [category key] = sample aura } for the shown ones.

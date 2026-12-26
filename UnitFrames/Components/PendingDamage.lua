@@ -175,14 +175,13 @@ function PendingDamage:Init(bar)
 	self.bar = bar
 	self.enabled, self.count, self.total = false, 0, 0
 	self.entries = {}
-	self.holder = CreateFrame("Frame", nil, bar.clip)
-	self.holder:SetAllPoints(bar.bar)
-	self.holder:Hide()
 end
 
 -- Built when first enabled: most bars never show DoTs.
 function PendingDamage:Build()
 	if self.segments then return end
+	self.holder = CreateFrame("Frame", nil, self.bar.clip)
+	self.holder:SetAllPoints(self.bar.bar)
 	self.segments = {}
 	for index = 1, PendingDamage.MAX_SEGMENTS do
 		local segment = { bar = PendingDamage.Switch(self.holder) }
@@ -221,16 +220,17 @@ end
 -- inset one; the others continue from the previous segment's far end.
 function PendingDamage:Apply(cfg, orientation, reverseFill, layout)
 	self.cfg, self.enabled = cfg, cfg.enabled
-	self.holder:SetShown(cfg.enabled)
 	if not cfg.enabled then
 		if self.procs then self.procs:SetActive(false) end
 		if self.segments then
+			self.holder:Hide()
 			self.tint.gate:Hide()
 			self.icon.gate:Hide()
 		end
 		return
 	end
 	self:Build()
+	self.holder:Show()
 	self.horizontal = orientation == "HORIZONTAL"
 	self.chain = ns.Components.Bar.LAYOUT[orientation][not reverseFill].append
 	local texture = Media:Fetch("statusbar", cfg.texture)
@@ -394,13 +394,13 @@ function PendingDamage:Release()
 		stack:Remove("pendingDamage")
 		stack:Reflow()
 	end
-	if self.iconHost then
+	if self.segments then
+		self.holder:Hide()
 		self.iconHost:Hide()
 		self.icon.gate:Hide()
 		self.tint.gate:Hide()
 	end
 	if self.procs then self.procs:Release() end
-	self.holder:Hide()
 	self.layoutContext = nil
 end
 

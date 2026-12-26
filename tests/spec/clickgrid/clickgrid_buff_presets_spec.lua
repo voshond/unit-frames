@@ -112,6 +112,46 @@ describe("ClickGrid buff presets #buffs", function()
 		assert.equals("774", slots.slot1.spell)
 	end)
 
+	it("places a ready marker set for every healing class", function()
+		for _, class in ipairs({ "PRIEST", "DRUID", "PALADIN", "SHAMAN" }) do
+			UF, CG = Helpers.LoadClickGrid()
+			As(class, class)
+			assert.is_true(CG.BuffPresets.Apply("heals", "markers"), class)
+			local slots, ready = CG.Config:Resolved().slots, CG.BuffPresets.READY[class]
+			assert.equals(#ready, CG.Markers.Count(slots), class)
+			for index, want in ipairs(ready) do
+				local marker = slots["slot" .. index]
+				assert.is_true(marker.enabled)
+				assert.equals(want.look, marker.look)
+				assert.equals(want.offsetX or 0, marker.offsetX)
+				assert.is_not_nil(UF.BuffSpells.Family(tonumber(marker.spell)), class .. " " .. marker.spell)
+			end
+			assert.is_false(CG.Config.styles.member:Resolved().auras.buffs.enabled)
+			assert.same({ preset = "heals", placement = "markers", side = "top" }, CG.BuffPresets.Current())
+			assert.is_true(CG.BuffPresets.Apply("heals", "outside"))
+			for index = 1, #ready do
+				assert.is_false(CG.Config:Resolved().slots["slot" .. index].enabled, class .. index)
+			end
+		end
+	end)
+
+	it("tracks a whole set in one marker", function()
+		UF, CG = Helpers.LoadClickGrid()
+		assert.is_true(CG.BuffPresets.Apply("externals", "markers"))
+		assert.equals(1, CG.Markers.Count(CG.Config:Resolved().slots))
+		assert.is_false(CG.Config:Resolved().slots.slot1.own)
+		for _, id in ipairs({ 1022, 5599, 10060, 871 }) do assert.is_true(SlotCandidates(1)[id], id) end
+		assert.same({ preset = "externals", placement = "markers", side = "top" }, CG.BuffPresets.Current())
+	end)
+
+	it("keeps the markers of a class without heals", function()
+		UF, CG = Helpers.LoadClickGrid()
+		As("WARRIOR", "Warrior")
+		CG.Config.settings:Edit("slots", function(slots) slots.slot5 = { enabled = true, spell = "1126", own = false } end)
+		assert.is_true(CG.BuffPresets.Apply("heals", "markers"))
+		assert.is_true(CG.Config:Resolved().slots.slot5.enabled)
+	end)
+
 	it("keeps the aura bar's debuffs when the bar was already on", function()
 		UF, CG = Helpers.LoadClickGrid()
 		CG.Config:SetStyle("member", "auraBar.enabled", true)
@@ -129,9 +169,9 @@ describe("ClickGrid buff presets #buffs", function()
 			wb:Open("clickgrid.buffs")
 		end)
 
-		it("shows the set in all three placements from sample auras", function()
+		it("shows the set in every placement from sample auras", function()
 			local cards = wb.handle.cards
-			assert.equals(3, #cards)
+			assert.equals(4, #cards)
 			local heals = { "Spell_Nature_Rejuvenation", "Spell_Nature_ResistNature", "Ability_Druid_Flourish", "INV_Misc_Herb_Felblossom" }
 			assert.same(heals, CardIcons(cards[1]))
 			assert.same({ heals[1], heals[2], heals[3] }, CardIcons(cards[2]))

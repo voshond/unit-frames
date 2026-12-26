@@ -2,12 +2,15 @@ local _, CG = ...
 local UF, Copy = CG.UF, CG.UF.Util.Copy
 
 -- Independent copies; never change the shared pet/target-of-target definitions.
--- The player pet's frame turns its bars off by default; group bars keep them.
+-- A changed default also changes every saved profile that never set it: add the
+-- old value to Config.LEGACY_GROUPS (UnitFrames/Core/Config.lua).
 local member = UF.Units:Derive("pet", {
 	label = "Group member", width = 120,
+	rangeDefaults = { enabled = true },
 	rows = {
 		health = { defaults = { enabled = true, height = 36 }, spec = { textDefaults = { belowLeft = { format = "level:class" } } } },
-		power = { defaults = { height = 6, enabled = true } },
+		-- Up to 40 cells: the slow power event, like Blizzard's raid frames.
+		power = { defaults = { height = 6, enabled = true }, spec = { frequentUpdates = false } },
 	},
 	portrait = { defaults = { enabled = false } },
 	castbar = { defaults = { enabled = false } },
@@ -15,12 +18,17 @@ local member = UF.Units:Derive("pet", {
 	raidTarget = { defaults = { enabled = true, size = 12 } },
 	-- Mouse-transparent so hover and mouseover casts still reach the member.
 	categoryAuras = { noMouse = true, defaults = { anchor = "CENTER", size = 18 } },
+	-- Steady: a pulse would keep one animation running per raid member.
+	lowHealth = { defaults = { pulse = false, corners = "sharp" } },
 })
--- Replaces the pet's aura defaults as a whole.
+-- Replaces the pet's aura defaults as a whole. Cells stand one unit apart, so
+-- the debuffs sit inside the cell's bottom edge (offsetY = size + gap), between
+-- the level text and the bottom right buff slot.
 member.auras.defaults = {
 	durationSize = 8, countSize = 8,
 	buffs = { enabled = true, filter = UF.Components.Auras.MY_HEALS, maxDuration = 0, max = 4, size = 14, position = "top", gap = 1, alignment = "end" },
-	debuffs = { enabled = false, sort = "unitDebuff", max = 3, size = 16, position = "bottom", gap = 1 },
+	debuffs = { enabled = true, filter = "HARMFUL|RAID", sort = "unitDebuff", max = 3, size = 14, position = "bottom", gap = 1,
+		alignment = "center", offsetY = 15 },
 }
 CG.definitions = {
 	member = member,
@@ -29,12 +37,14 @@ CG.definitions = {
 		rows = {
 			health = { defaults = { enabled = true, height = 20, columnWidth = 8, bar = { orientation = "VERTICAL" } },
 				spec = { textDefaults = { left = { enabled = false }, right = { enabled = false }, belowLeft = { enabled = false } } } },
-			power = { defaults = { enabled = false, columnWidth = 3, bar = { orientation = "VERTICAL" } } },
+			power = { defaults = { enabled = false, columnWidth = 3, bar = { orientation = "VERTICAL" } }, spec = { frequentUpdates = false } },
 		},
 		portrait = { defaults = { enabled = false } },
 		castbar = { defaults = { enabled = false } },
 		auras = { clickThrough = true, defaults = { enabled = true, buffs = { enabled = false }, debuffs = { enabled = false } } },
 		raidTarget = { defaults = { enabled = true } },
+		-- Centred: the columns are narrower than a corner icon.
+		happiness = { defaults = { anchor = "CENTER", size = 12 } },
 		categoryAuras = { noMouse = true, defaults = { enabled = false } },
 	}),
 	target = UF.Units:Derive("targettarget", {
@@ -51,8 +61,12 @@ CG.definitions = {
 for _, def in pairs(CG.definitions) do
 	def.borderDefaults = { enabled = false }
 	def.portrait.lazyBackends = true
+	-- A raid is up to 40 cells of three frames: build only what they show.
+	def.lazyParts = true
 	def.pvp, def.classification, def.readyCheckIcon = nil, nil, nil
 end
+-- Members derive from the pet frame; only pets have a mood.
+CG.definitions.member.happiness = nil
 CG.definitions.target.readyCheck, CG.definitions.target.threat = nil, nil
 CG.definitions.pet.readyCheck, CG.definitions.pet.threat = nil, nil
 CG.definitions.pet.barLayout = "columns"
@@ -61,7 +75,7 @@ CG.definitions.pet.hoverDefaults = { color = { 0.2, 0.8, 1, 0.35 } }
 
 CG.LayoutSchema = {
 	{ key = "enabled", type = "toggle", label = "Show healing panel", default = true },
-	{ key = "hideBlizzardFrames", type = "toggle", label = "Hide Blizzard party and raid frames", default = false,
+	{ key = "hideBlizzardFrames", type = "toggle", label = "Hide Blizzard party and raid frames", default = true,
 		tooltip = "Hide Blizzard's party frames, raid frames and raid manager while ClickGrid is enabled. Changes wait until combat ends. Turning this off or disabling ClickGrid restores Blizzard's visibility rules." },
 	{ key = "groupTools", type = "toggle", label = "Show group tools", default = true,
 		hidden = function(c) return not c.hideBlizzardFrames end,
@@ -144,10 +158,20 @@ end
 local readySchema = UF.Components.ReadyCheckIcon.schema
 -- Cells are short: their glows default to sharp corners.
 local CELL_GLOW_SCHEMA = UF.Schema.Override(UF.Glow.UNDER_SCHEMA, "corners", { default = "sharp" })
--- The dispel glow is FramesUI compact glow art: its reach and corners are the art's.
+-- The dispel light rises from the cell's bottom edge (Glow.Beam): only its
+-- opacity is a choice. Below 1 the debuff icons under it stay readable.
 local function Hidden() return true end
-local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA, "size", { hidden = Hidden }),
-	"corners", { hidden = Hidden })
+local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA,
+	"size", { hidden = Hidden }), "corners", { hidden = Hidden }), "opacity", { default = 0.75 })
+
+-- The current target's mark, on member and pet bars (Indicators/TargetMark.lua).
+local function NoTarget(c) return not c.target end
+CG.TargetMarkSchema = {
+	{ key = "target", type = "toggle", label = "Current target", default = true,
+		tooltip = "Light from the top edge of the member or pet you have targeted. Works in combat." },
+	-- The accent of our own windows, which marks what is selected there.
+	{ key = "targetColor", type = "color", label = "Target mark colour", default = { 0.98, 0.78, 0.46, 1 }, hidden = NoTarget },
+}
 
 CG.IndicatorSchema = UF.Schema.Concat(
 	Placed("role", "Group role", "Role icon", "NAME", 2,
@@ -162,16 +186,17 @@ CG.IndicatorSchema = UF.Schema.Concat(
 			hidden = function(c) return not c.resurrection end },
 	},
 	Placed("summon", "Summon", "Summon icon", "TOP", 7, "Shows pending, accepted or declined summons."),
+	CG.TargetMarkSchema,
 	{
-		{ key = "threat", type = "toggle", label = "Threat", default = false },
+		{ key = "threat", type = "toggle", label = "Threat", default = true },
 		{ key = "threatStyle", type = "select", label = "Threat style", default = "highlight",
 			values = { { "highlight", "Cell highlight" }, { "glow", "Soft glow" } },
 			hidden = function(c) return not c.threat end,
-			tooltip = "Cell highlight outlines the cell with Blizzard's raid frame aggro highlight. Soft glow draws a soft halo around the cell instead." },
+			tooltip = "Cell highlight draws a line on the cell's edge with a glow inside it. Soft glow draws a halo around the cell instead, which needs space between the cells." },
 		{ key = "threatGlow", type = "group", label = "Threat glow", schema = CELL_GLOW_SCHEMA,
 			hidden = function(c) return not (c.threat and c.threatStyle == "glow") end },
-		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = false,
-			tooltip = "A glow around the cell while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
+		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = true,
+			tooltip = "Light from the cell's bottom edge while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
 		{ key = "dispelFilter", type = "select", label = "Dispellable by", default = "HARMFUL|RAID",
 			values = { { "HARMFUL|RAID", "Me" }, { "HARMFUL|RAID_PLAYER_DISPELLABLE", "Anyone in the group" } },
 			hidden = function(c) return not c.dispel end,
@@ -188,37 +213,3 @@ CG.IndicatorSchema = UF.Schema.Concat(
 			tooltip = "The centre belongs to Crowd control & defensives by default." },
 		{ key = "privateSize", type = "range", label = "Private aura size", min = 10, max = 40, step = 1, default = 18 },
 	})
-
-local function FamilyValues()
-	local values, classes = { { "", "Pick a spell" } }, LOCALIZED_CLASS_NAMES_MALE or {}
-	for _, root in ipairs(UF.BuffSpells.Roots()) do
-		local family = UF.BuffCatalog.families[root]
-		values[#values + 1] = { root, family.name .. ": all ranks (" .. (classes[family.class] or family.class) .. ")" }
-	end
-	return values
-end
-
-local slotSchema = {
-	{ key = "enabled", type = "toggle", label = "Enabled", default = false },
-	{ key = "spell", type = "text", label = "Friendly buff spell IDs", default = "",
-		tooltip = "Comma-separated numeric aura spell IDs. Any rank of a known spell matches all its ranks. Exact slots are only for friendly buffs." },
-	{ key = "family", type = "select", label = "Track a spell", default = "", values = FamilyValues,
-		tooltip = "Pick a spell to track every rank of it. Replaces the spell IDs above with its first rank's ID.",
-		onSet = function(group, value)
-			group.family = nil
-			if value ~= "" then group.spell = tostring(value) end
-		end },
-	{ key = "own", type = "toggle", label = "Only buffs cast by me", default = true },
-	{ key = "size", type = "range", label = "Size", min = 10, max = 32, step = 1, default = 14 },
-	{ key = "anchor", type = "select", label = "Position", default = "TOPLEFT", values = {
-		{ "TOPLEFT", "Top left" }, { "TOPRIGHT", "Top right" },
-		{ "BOTTOMLEFT", "Bottom left" }, { "BOTTOMRIGHT", "Bottom right" }, { "CENTER", "Center" },
-	} },
-	{ key = "offsetX", type = "range", label = "Offset X", min = -100, max = 100, step = 1, default = 0 },
-	{ key = "offsetY", type = "range", label = "Offset Y", min = -100, max = 100, step = 1, default = 0 },
-}
-CG.SlotSchema = {}
-for i = 1, 3 do
-	CG.SlotSchema[i] = { key = "slot" .. i, type = "group", label = "Friendly buff slot " .. i,
-		schema = slotSchema, defaults = { offsetX = (i - 1) * 16 } }
-end

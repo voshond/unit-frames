@@ -12,7 +12,7 @@ one chat line, logs the winning copy's folder and draws the legacy border
 in place of the "FramesUI" style. It writes no setting, so the profile is
 intact once the right copy wins again.
 ]]
-local UI = { REQUIRED_MINOR = 53, BORDER = "FramesUI", LEGACY_BORDER = ns.Config.LEGACY_BORDER.borderTexture }
+local UI = { REQUIRED_MINOR = 54, BORDER = "FramesUI", LEGACY_BORDER = ns.Config.LEGACY_BORDER.borderTexture }
 ns.UI = UI
 
 -- Library methods the core calls.

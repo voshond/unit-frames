@@ -24,6 +24,7 @@ Core\Class.lua
 Core\Events.lua
 Core\Logs.lua
 Core\AfterCombat.lua
+Core\FrameQueue.lua
 Core\Schema.lua
 Core\Store.lua
 Core\Theme.lua
@@ -39,21 +40,28 @@ Core\UI.lua
 
 Tracking\BuffCatalog.lua
 Tracking\BuffSpells.lua
+Tracking\AuraCatalog.lua
+Tracking\AuraSpells.lua
 Tracking\DotCatalog.lua
 Tracking\DotSpells.lua
 Tracking\DotTracker.lua
 Tracking\DotParty.lua
 Tracking\ExecuteEstimate.lua
 Tracking\ProcSpells.lua
+Tracking\HotCatalog.lua
+Tracking\HotTracker.lua
 
 Components\Component.lua
 Components\Backdrop.lua
 Components\Border.lua
 Components\Overheal.lua
+Components\FiveSecondRule.lua
 Components\DecorationStack.lua
 Components\IconPlacement.lua
+Components\AuraContainers.lua
 Components\PendingDamage.lua
 Components\ProcStrip.lua
+Components\PendingHealing.lua
 Components\Text.lua
 Components\Bar.lua
 Components\TextBar.lua
@@ -67,12 +75,16 @@ Components\Glow.lua
 Components\AuraIcon.lua
 Components\Auras.lua
 Components\AuraBar.lua
+Components\Totems.lua
+Components\AuraPointer.lua
 Components\StackIcon.lua
 Components\RaidTarget.lua
 Components\PvPFlag.lua
 Components\Classification.lua
 Components\ExecuteIcon.lua
+Components\LowHealth.lua
 Components\RestingIcon.lua
+Components\HappinessIcon.lua
 Components\ReadyCheckIcon.lua
 Components\CategoryAuras.lua
 Components\UnitFrameColumns.lua
@@ -89,10 +101,15 @@ Units\Cast.lua
 Timers\PlayerCastbar.lua
 Timers\Swing.lua
 Timers\Feed.lua
+Units\HealthUpdate.lua
 Units\Drivers.lua
+Units\TextEvents.lua
 Units\Elements.lua
 Units\TextTags.lua
+Units\TargetFollow.lua
+Units\PollTurns.lua
 Units\Style.lua
+Units\HiddenSpells.lua
 Units\Preview.lua
 
 Integration\EditMode.lua

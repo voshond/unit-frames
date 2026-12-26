@@ -86,7 +86,7 @@ local STATES = {
 local function Values(slot, sample, time)
 	local v = UF.Units:GetSample(slot.unit)
 	local wave = time and 0.5 + 0.5 * math.sin(time * 0.8) or 0.4
-	v.pendingDamage, v.categoryAuras, v.showCast = {}, {}, false
+	v.pendingDamage, v.categoryAuras, v.totems, v.showCast = {}, {}, {}, false
 	STATES[sample](v, slot.unit, wave)
 	-- Whole numbers, as the game shows them.
 	for _, key in ipairs({ "health", "power", "heal", "absorb" }) do v[key] = math.floor(v[key] + 0.5) end

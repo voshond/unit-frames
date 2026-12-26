@@ -28,7 +28,7 @@ local function ClearTag(frame, fs)
 	if clearedTags[fs] then return end
 	presetTags[fs] = nil
 	ns.TextTags.Unbind(fs)
-	frame:Untag(fs)
+	ns.TextEvents.Untag(frame, fs)
 	fs:SetText("")
 	clearedTags[fs] = true
 	ns.Perf:Count("textTagClear")
@@ -85,22 +85,22 @@ local function TagRow(frame, row, rowEnabled)
 	local TextTags = ns.TextTags
 	for _, slot in ipairs(ns.Components.TextBar.SLOTS) do
 		local text = row:GetText(slot.key)
-		local fs = text:GetFrame()
-		local template, preset = text:GetTemplate(), text:GetPresetTag()
-		if rowEnabled and text:IsEnabled() and not template.empty then
+		local fs = text and text:GetFrame()
+		if text and rowEnabled and text:IsEnabled() and not text:GetTemplate().empty then
+			local preset = text:GetPresetTag()
 			clearedTags[fs] = nil
 			if preset then
 				TextTags.Unbind(fs)
 				if presetTags[fs] ~= preset then
-					frame:Tag(fs, Formats.Tag(preset))
+					ns.TextEvents.Tag(frame, fs, Formats.TagName(preset))
 					presetTags[fs] = preset
 					ns.Perf:Count("presetTagBind")
 				end
 			else
 				presetTags[fs] = nil
-				TextTags.Bind(frame, fs, template)
+				TextTags.Bind(frame, fs, text:GetTemplate())
 			end
-		else
+		elseif text then
 			ClearTag(frame, fs)
 		end
 	end
@@ -218,6 +218,8 @@ function Units:CopyPlayerSettings(unit)
 	copy.eliteBorder = ns.Util.Copy(ns.Config:GetUnitConfig(unit).eliteBorder)
 	-- The player frame has no execute icon: the target keeps its own.
 	copy.executeIcon = ns.Util.Copy(ns.Config:GetUnitConfig(unit).executeIcon)
+	-- The player frame has no pet mood icon: the pet keeps its own.
+	copy.happiness = ns.Util.Copy(ns.Config:GetUnitConfig(unit).happiness)
 	-- Hiding a frame is per frame, not part of its style.
 	copy.shown = ns.Config:GetUnitConfig(unit).shown
 	return ns.Config:UnitStore(unit):Replace(copy)
@@ -286,6 +288,7 @@ local function Spawn(factory, unit)
 	local name = "UnitFrames" .. unit:gsub("^%l", string.upper)
 	local frame = factory:Spawn(unit, name)
 	Units.frames[unit] = frame
+	ns.TargetFollow:Attach(frame, unit)
 	Units:ApplyShown(unit)
 	ns.Perf:End("unit spawn")
 	ns.Perf:Begin("edit mode registration")

@@ -75,6 +75,13 @@ local KINDS = {
 			if not control:HasFocus() then control:SetText(value) end
 		end,
 	},
+	spells = {
+		create = function(UI, parent, opts, _, Set)
+			opts.onChange = Set
+			return wb.SpellList:New(UI, parent, opts)
+		end,
+		show = function(control, value) control:SetValue(value) end,
+	},
 	actionslot = {
 		-- ClickGrid's drop target for spells and macros. Its tooltip is a GameTooltip spec.
 		create = function(UI, parent, opts, opt, Set)
@@ -111,14 +118,16 @@ function Inspector:CreateControl(page, opt, path)
 		return UI:Button(page.frame, { text = opt.label or opt.key, size = "sm", tooltip = opt.tooltip and (opt.label or opt.key),
 			tooltipText = opt.tooltip, onClick = function()
 				if not page.target then return end
-				page.target.invoke(path)
+				local destination = page.target.invoke(path)
 				self:Refresh()
+				if destination and self.onDestination then self.onDestination(destination) end
 			end })
 	end
 	local kind = Inspector.KindOf(opt)
 	if not kind then error("Inspector: unsupported option type " .. tostring(opt.type)) end
 	local label = opt.label or opt.key
-	local opts = { label = label, tooltip = opt.tooltip and label, tooltipText = opt.tooltip }
+	local opts = { label = label, tooltip = opt.tooltip and label, tooltipText = opt.tooltip,
+		onResize = function() self:Refresh() end }
 	if kind.options then opts.options = kind.options(opt) end
 	local control = kind.create(UI, page.frame, opts, opt, Set)
 	control.kind = kind

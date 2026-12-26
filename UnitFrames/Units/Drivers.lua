@@ -50,6 +50,26 @@ function Drivers.RangeState(uf, unit)
 	return true, false
 end
 
+-- Whether `unit` is the player's own pet: "pet", or the raid pet token of the
+-- player's raid index on group panels.
+local function IsPlayerPet(unit)
+	if unit == "pet" then return true end
+	local index = unit and unit:match("^raidpet(%d+)$")
+	if not index then return false end
+	local own = UnitInRaid("player")
+	return not issecretvalue(own) and own == tonumber(index)
+end
+
+-- The mood of the player's pet (HappinessIcon.ATLASES), nil for every other
+-- unit and for pets without one. GetPetHappiness is not secret and, like
+-- Blizzard's pet frame, only counts for hunter pets.
+function Drivers.PetMood(unit)
+	if not IsPlayerPet(unit) or not UnitExists("pet") then return nil end
+	local _, isHunterPet = HasPetUI()
+	if not isHunterPet then return nil end
+	return (C_PetInfo.GetPetHappiness())
+end
+
 -- UnitClassification is not secret; an opaque result shows nothing rather
 -- than be inspected.
 function Drivers.Classification(unit)
@@ -69,6 +89,18 @@ function Drivers.ComboPoints(unit)
 	return GetComboPoints("player", unit == "player" and "target" or unit), max
 end
 
+-- Whether a totem stands in the slot, its icon (both may be secret) and its
+-- duration object. The client may return nothing for an empty slot.
+function Drivers.Totem(slot)
+	local active, _, _, _, icon = GetTotemInfo(slot)
+	if type(active) == "nil" then return false end
+	return active, icon, GetTotemDuration(slot)
+end
+
+function Drivers.UpdateTotems(totems)
+	for _, slot in ipairs(totems.ORDER) do totems:SetTotem(slot, Drivers.Totem(slot)) end
+end
+
 -- "offline", "dead" (also a ghost) or nil, as the Offline / dead text shows
 -- it. These states are plain; an opaque one counts as neither.
 function Drivers.UnitState(unit)
@@ -84,10 +116,47 @@ function Drivers.Threat(unit)
 	return status, percent
 end
 
+-- The low health warning's opacity for the unit (Colors.LowHealthCurve),
+-- secret and only passed on; nil for dead, offline and absent units.
+function Drivers.LowHealth(unit, threshold)
+	if not ns.Caps.curves or not unit or not UnitExists(unit) or Drivers.UnitState(unit) then return nil end
+	return UnitHealthPercent(unit, true, Colors.LowHealthCurve(threshold))
+end
+
 -- The enabled health row's pending DoT damage, else nil.
 function Drivers.PendingDamage(uf)
 	local row = uf:GetRow("health")
 	if row and uf:GetRowConfig("health").enabled then return row:GetBar():GetPendingDamage() end
+end
+
+-- The enabled power row's five-second rule spark, else nil.
+function Drivers.FiveSecondRule(uf)
+	local row = uf:GetRow("power")
+	if row and uf:GetRowConfig("power").enabled then return row:GetBar():GetFiveSecondRule() end
+end
+
+-- Whether the unit's power bar shows mana. An opaque power type counts as not.
+function Drivers.ShowsMana(unit)
+	local powerType = UnitPowerType(unit)
+	return not issecretvalue(powerType) and powerType == Enum.PowerType.Mana
+end
+
+-- Whether a spell the player cast costs mana now. Its ID is secret while
+-- spellcasts are restricted: then the cost is unknown and counts as none.
+function Drivers.CostsMana(spellID)
+	if issecretvalue(spellID) then return false end
+	for _, entry in ipairs(C_Spell.GetSpellPowerCost(spellID) or {}) do
+		-- Some costs apply only in a form or with an aura.
+		if entry.type == Enum.PowerType.Mana and entry.cost > 0
+			and (entry.requiredAuraID == 0 or entry.hasRequiredAura) then return true end
+	end
+	return false
+end
+
+-- The enabled health row's heals over time still to come, else nil.
+function Drivers.PendingHealing(uf)
+	local row = uf:GetRow("health")
+	if row and uf:GetRowConfig("health").enabled then return row:GetBar():GetPendingHealing() end
 end
 
 -- Whole-frame state ------------------------------------------------------------
@@ -130,7 +199,14 @@ Drivers.frame = {
 		end,
 		sample = function(uf, v) uf:SetUnitState(v.status) end,
 		live = function(uf, unit) uf:SetUnitState(Drivers.UnitState(unit)) end },
-	-- The spell check is read when the element is enabled (events or polling).
+	-- A member's class can arrive after its first update, without a health event.
+	{ key = "healthColor", element = "UF_HealthColor",
+		bind = function(uf)
+			local cfg = uf:GetRow("health") and uf:GetRowConfig("health")
+			return cfg and cfg.enabled and cfg.colorMode == "class" and uf or nil
+		end,
+		-- The health row's own sample and live feeds set the colour.
+		sample = false, live = false },
 	-- The health bar's pending DoT damage (ns.DotTracker); health feeds it too.
 	{ key = "pendingDamage", element = "UF_PendingDamage",
 		-- Sharing with the party is acquired on enable.
@@ -146,6 +222,15 @@ Drivers.frame = {
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowLive(unit) end
 		end },
+	{ key = "fiveSecondRule", element = "UF_FiveSecondRule",
+		bind = Drivers.FiveSecondRule,
+		sample = function(uf, v)
+			local rule = Drivers.FiveSecondRule(uf)
+			if rule then rule:ShowSample(v.fiveSecondRule, v.powerType == "MANA") end
+		end,
+		-- It starts on the player's casts. Only oUF frames follow them.
+		live = false },
+	-- The spell check is read when the element is enabled (events or polling).
 	{ key = "range", element = "UF_Range",
 		bind = function(uf)
 			local range = uf.resolved.range
@@ -153,6 +238,11 @@ Drivers.frame = {
 		end,
 		sample = function(uf, v) uf:SetRangeState(v.outOfRange ~= true, true) end,
 		live = function(uf, unit) uf:SetRangeState(Drivers.RangeState(uf, unit)) end },
+	-- The healing the player's heals over time have left (ns.HotTracker).
+	{ key = "pendingHealing", element = "UF_PendingHealing",
+		bind = function(uf) return Drivers.PendingHealing(uf) end,
+		-- The health row's own sample and live feeds draw it (Units/Rows.lua).
+		sample = false, live = false },
 }
 -- Also by key; ipairs still sees only the ordered list.
 for _, driver in ipairs(Drivers.frame) do Drivers.frame[driver.key] = driver end
@@ -166,15 +256,14 @@ local function Smoothing(bar)
 	return Enum.StatusBarInterpolation.Immediate
 end
 
--- Colour overrides (oUF calls these after every update). Values may be secret.
-local function UpdateHealthColor(self, _, unit)
-	if not unit or self.__unit ~= unit then -- same guard as oUF's own elements
-		return
-	end
-	Rows.LiveHealthColor(self.uf:GetRow("health"), self.uf:GetRowConfig("health").colorMode, unit)
-end
+-- Events that change only the amount of power. The colour follows the power
+-- type, so it stays as it is; oUF's other power events (power type,
+-- connection) and every refresh write it.
+local POWER_AMOUNT_EVENTS = { UNIT_POWER_UPDATE = true, UNIT_POWER_FREQUENT = true, UNIT_MAXPOWER = true }
 
-local function UpdatePowerColor(self, _, unit)
+-- Colour override (oUF calls it after every update). Values may be secret.
+local function UpdatePowerColor(self, event, unit)
+	if POWER_AMOUNT_EVENTS[event] then return end
 	if not unit or self.__unit ~= unit then -- same guard as oUF's own elements
 		return
 	end
@@ -182,15 +271,17 @@ local function UpdatePowerColor(self, _, unit)
 	self.uf:GetRow("power"):SetColor(Colors.Power(token))
 end
 
--- oUF calls this after every health update: the overheal edge reads the same
--- unit; pending DoT damage takes the (secret) health scale and current health.
+-- Runs after every health update (Units/HealthUpdate.lua): the overheal edge
+-- reads the same unit, and its prediction when it can share it; pending DoT
+-- damage takes the (secret) health scale and current health.
 local function PostUpdateHealth(element, unit, cur, max)
 	local hooks = element.ufHealthHooks
-	if hooks.overheal then hooks.overheal:Update(unit) end
+	if hooks.overheal then hooks.overheal:Update(unit, element.values) end
 	if hooks.pending then
 		hooks.pending:SetRange(0, max)
 		hooks.pending:SetHealth(cur)
 	end
+	if hooks.healing then hooks.healing:SetRange(0, max) end
 end
 
 Drivers.rows.health = {
@@ -214,12 +305,14 @@ Drivers.rows.health = {
 		-- Keep reaction/tap colours current even when health hasn't changed.
 		health.colorReaction = true
 		health.colorTapping = true
-		health.UpdateColor = UpdateHealthColor
+		health.Override = ns.HealthUpdate.Override
+		health.UpdateColor = ns.HealthUpdate.UpdateColor
 		-- Enabling the edge changes the signature, so oUF updates it at once.
 		local overheal, pending = bar:GetOverheal(), bar:GetPendingDamage()
-		health.ufHealthHooks = { overheal = overheal, pending = pending }
-		health.PostUpdate = (overheal or pending) and PostUpdateHealth or nil
-		return health, { healing, absorb, healAbsorb, overheal and overheal.holder or false }
+		local hots = bar:GetPendingHealing()
+		health.ufHealthHooks = { overheal = overheal, pending = pending, healing = hots }
+		health.PostUpdate = (overheal or pending or hots) and PostUpdateHealth or nil
+		return health, { healing, absorb, healAbsorb, overheal and overheal.holder or false, hots and hots.holder or false }
 	end,
 	sample = function(row, v, cfg)
 		Rows.SampleHealth(row, v)
@@ -244,7 +337,8 @@ Drivers.rows.power = {
 		local power = bar:GetStatusBar()
 		power.CostPrediction = bar:GetSegmentBar("cost")
 		power.smoothing = Smoothing(bar)
-		power.frequentUpdates = true
+		-- UNIT_POWER_FREQUENT for a smooth bar, else UNIT_POWER_UPDATE.
+		power.frequentUpdates = row.spec.frequentUpdates
 		power.UpdateColor = UpdatePowerColor
 		return power
 	end,
@@ -326,6 +420,16 @@ Drivers.parts.auraBar = {
 	end,
 }
 
+-- Player frame of a shaman only (Units.PlayerHasTotems).
+Drivers.parts.totems = {
+	element = "UF_Totems",
+	bind = function(totems) return totems end,
+	sample = function(totems, v) totems:ShowSample(v.totems) end,
+	live = function(totems, unit)
+		if unit == "player" then Drivers.UpdateTotems(totems) end
+	end,
+}
+
 Drivers.parts.raidTarget = {
 	element = "RaidTargetIndicator",
 	bind = function(marker) return marker:GetWidget() end,
@@ -365,6 +469,13 @@ Drivers.parts.restingIcon = {
 	live = function(icon, unit) icon:SetResting(unit == "player" and IsResting()) end,
 }
 
+Drivers.parts.happiness = {
+	element = "UF_Happiness",
+	bind = function(icon) return icon end,
+	sample = function(icon, v) icon:SetMood(v.happiness) end,
+	live = function(icon, unit) icon:SetMood(Drivers.PetMood(unit)) end,
+}
+
 Drivers.parts.categoryAuras = {
 	element = "UF_CategoryAuras",
 	bind = function(icons) return icons end,
@@ -373,6 +484,16 @@ Drivers.parts.categoryAuras = {
 		icons:SetEnabled(icons.resolved.enabled)
 		icons:SetUnit(unit)
 	end,
+}
+
+Drivers.parts.lowHealth = {
+	element = "UF_LowHealth",
+	bind = function(warning) return warning end,
+	sample = function(warning, v, cfg)
+		if v.status or not ns.Caps.curves then return warning:SetWarning(nil) end
+		warning:SetWarning(Colors.LowHealthCurve(cfg.threshold):Evaluate(v.health / v.healthMax))
+	end,
+	live = function(warning, unit, _, cfg) warning:SetWarning(Drivers.LowHealth(unit, cfg.threshold)) end,
 }
 
 -- The UnitFrame's ReadyCheck presenter drives whichever icon is attached

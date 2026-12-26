@@ -32,6 +32,25 @@ for kind in pairs(widgetCounts) do kinds[#kinds + 1] = kind end
 table.sort(kinds)
 for _, kind in ipairs(kinds) do print(string.format("mock objects %s=%d", kind, widgetCounts[kind])) end
 
+-- What one default cell bar creates, without its status indicators and slots.
+-- The first of each kind warms shared schemas and drivers.
+for _, kind in ipairs({ "member", "target", "pet" }) do
+	local function Build() return UF.Units:CreateFromDefinition(CG.definitions[kind], UIParent, CG.Config:GetStyle(kind)) end
+	Build():Release()
+	local before = #Mock.objects
+	local uf = Build()
+	local counts, list = {}, {}
+	for index = before + 1, #Mock.objects do
+		local object = Mock.objects[index].__type
+		if not counts[object] then counts[object], list[#list + 1] = 0, object end
+		counts[object] = counts[object] + 1
+	end
+	table.sort(list)
+	for index, object in ipairs(list) do list[index] = object .. "=" .. counts[object] end
+	print(string.format("one default %s bar: mock objects=%d (%s)", kind, #Mock.objects - before, table.concat(list, " ")))
+	uf:Release()
+end
+
 local frame = CG.headers.party:GetAttribute("child1").Member
 frame.__unit = "party1"
 local stack, reflows = frame.uf:GetDecorations(), 0

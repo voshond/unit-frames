@@ -3,6 +3,9 @@ local Helpers = require("helpers")
 -- These specs read live aura containers the mock has no auras for (UNIT-84).
 before_each(function() Helpers.UseEagerAuras(true) end)
 after_each(function() Helpers.UseEagerAuras(false) end)
+-- These specs switch the group indicators on themselves, from the v1.9.0 defaults.
+before_each(function() Helpers.UseLegacyGroups(true) end)
+after_each(function() Helpers.UseLegacyGroups(false) end)
 local Mock = Helpers.Mock
 
 -- A raw colour on a FramesUI glow: the glow's opacity is its vertex alpha
@@ -15,11 +18,10 @@ describe("ClickGrid status indicators", function()
 
 	it("prepares only enabled portrait backends outside combat and reuses them", function()
 		local frame = CG.headers.party:GetAttribute("child1").Member
-		local portrait = frame.uf:GetPart("portrait")
-		assert.is_nil(portrait.model)
-		assert.is_nil(portrait.texture)
+		assert.is_nil(frame.uf:GetPart("portrait"))
 		CG.Config:SetStyle("member", "portrait.mode", "2D")
 		CG.Config:SetStyle("member", "portrait.enabled", true)
+		local portrait = frame.uf:GetPart("portrait")
 		assert.is_nil(portrait.model)
 		local texture = portrait.texture
 		assert.is_not_nil(texture)
@@ -130,7 +132,7 @@ describe("ClickGrid status indicators", function()
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.is_nil(CG.pending)
 		assert.equals(200, member:GetWidth())
-		assert.equals(2061, member:GetAttribute("shift-spell-heal1"))
+		assert.equals("Flash Heal", member:GetAttribute("shift-spell-heal1"))
 		assert.is_true(CG.headers.party:GetAttribute("child1").Target.__state.unitWatched)
 	end)
 
@@ -173,6 +175,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("lets a header assign a different member and its target in combat without building widgets", function()
+		CG.Config.settings:Edit("slots", function(slots) slots.slot1 = { enabled = true, spell = "139" } end)
 		Helpers.JoinRaid({ 1 })
 		local header = CG.headers.group1
 		local count = #CG.frames
@@ -210,7 +213,7 @@ describe("ClickGrid status indicators", function()
 		UnitThreatSituation = previous
 	end)
 
-	it("switches threat between the cell highlight and a native soft glow #glow", function()
+	it("switches threat between the line on the cell's edge and a soft glow under it #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local threat = status.ThreatIndicator
@@ -218,9 +221,15 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", true)
 		assert.equals(threat, member.ThreatIndicator)
 		assert.is_true(threat.Highlight:IsShown())
-		-- The whole-frame aggro art, not the 8px threat dot stretched into a diamond.
-		assert.equals("RaidFrame-AgroFrame", threat.Highlight.__state.atlas)
-		assert.equals("atlas:RaidFrame-AgroFrame", threat.Highlight:GetTexture())
+		-- A line on the outermost pixels and a FramesUI inner glow, over the bars.
+		assert.equals(4, #threat.Highlight.lines)
+		assert.equals(member, select(2, threat.Highlight:GetPoint(1)))
+		assert.is_true(threat.Highlight.box.glowShown)
+		assert.equals("glowInner", threat.Highlight.box.glowTier)
+		assert.is_true(threat.Highlight:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
+		for _, texture in pairs(threat.Highlight.box.glows) do
+			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
+		end
 		assert.is_false(threat.Glow:IsShown())
 
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -289,21 +298,19 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", true)
 		member.__unit = "raid1"
 		local writes = { highlight = 0, glow = 0 }
-		local highlightColor, glowColor = threat.Highlight.SetVertexColor, UF.Glow.SetColor
-		threat.Highlight.SetVertexColor = function(...)
-			writes.highlight = writes.highlight + 1
-			return highlightColor(...)
-		end
-		UF.Glow.SetColor = function(...)
-			writes.glow = writes.glow + 1
-			return glowColor(...)
+		local setColor = UF.Glow.SetColor
+		UF.Glow.SetColor = function(holder, ...)
+			local kind = holder == threat.Highlight and "highlight" or "glow"
+			writes[kind] = writes[kind] + 1
+			return setColor(holder, ...)
 		end
 		local previous = UnitThreatSituation
 		UnitThreatSituation = function() return 2 end
 		threat.Override(member)
 		threat.Override(member)
 		assert.same({ highlight = 1, glow = 0 }, writes, "the hidden glow takes no colour")
-		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.__state.vertexColor)
+		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.lines[1].__state.vertexColor)
+		assert.same(GlowRGBA(1, UF.Colors.ThreatCurve():Evaluate(2):GetRGBA()), threat.Highlight.box.glows["corner.tl"].__state.vertexColor)
 
 		CG.Config:Set("indicators.threatStyle", "glow")
 		local box = threat.Glow.box
@@ -348,7 +355,7 @@ describe("ClickGrid status indicators", function()
 		Mock.inCombat = false
 	end)
 
-	it("glows the whole cell through a hidden native dispel slot, in native type colours #glow", function()
+	it("lights the whole cell through a hidden native dispel slot, in native type colours #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local container = status.dispelContainer
@@ -366,16 +373,13 @@ describe("ClickGrid status indicators", function()
 		UF.oUF.elements.UFCG_DispelGlow.update(member)
 		assert.equals("raid3", container:GetUnit())
 
-		-- Owned by the engine-shown slot button, covering the whole cell one
-		-- level below it, like the unit frames' glows.
+		-- Owned by the engine-shown slot button, covering the whole cell above
+		-- its bars: under the cell only scraps of it would show.
 		assert.equals(slot, glow:GetParent())
 		assert.equals(member, select(2, glow:GetPoint(1)))
-		assert.equals(member:GetFrameLevel() - 1, glow:GetFrameLevel())
-		member:SetFrameLevel(member:GetFrameLevel() + 5)
-		assert.is_true(glow:GetFrameLevel() < member:GetFrameLevel(), "re-levelling the cell leaves the glow under it")
-		-- FramesUI compact glow pieces in a LibSharedMedia style too; the lines stay hidden.
-		assert.is_true(#glow.textures >= 4)
-		for _, line in ipairs((glow.compact:GetTextures())) do assert.is_false(line:IsShown()) end
+		assert.is_true(glow:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
+		-- One FramesUI texture, in a LibSharedMedia style too.
+		assert.equals(1, #glow.textures)
 		for _, texture in ipairs(glow.textures) do
 			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
 			local options = slot.__state.dispelTextures[texture]
@@ -394,7 +398,7 @@ describe("ClickGrid status indicators", function()
 		-- Restyles wait for combat to end, as the slot button is locked while auras are secret.
 		Mock.inCombat = true
 		CG.Config:Set("indicators.dispelGlow.opacity", 0.3)
-		assert.equals(1, Helpers.DrawnAlpha(glow.textures[1]))
+		assert.equals(0.75, Helpers.DrawnAlpha(glow.textures[1]))
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		-- One alpha per texture: the engine's tint replaces a piece's alpha, so
@@ -420,7 +424,8 @@ describe("ClickGrid status indicators", function()
 		assert.is_nil(Border.BoxOf(member.uf.border))
 		assert.is_nil(member.uf.border:GetBackdrop())
 		assert.is_nil(threat.Glow.box)
-		assert.is_nil(holder.compact)
+		assert.is_nil(threat.Highlight.lines)
+		assert.is_nil(holder.beam)
 
 		CG.Config:Set("indicators.threat", true)
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -450,29 +455,21 @@ describe("ClickGrid status indicators", function()
 			assert.equals(0.5, piece:GetAlpha())
 		end
 
-		-- The dispel glow: compact glow pieces under the cell, tinted by the engine.
+		-- The dispel light: one texture, tinted by the engine.
 		CG.Config:Set("indicators.dispel", true)
-		assert.is_not_nil(holder.compact)
-		assert.equals(member:GetFrameLevel() - 1, holder:GetFrameLevel())
-		local lines, glows = holder.compact:GetTextures()
-		for _, line in ipairs(lines) do assert.is_false(line:IsShown()) end
-		for _, piece in ipairs(glows) do
+		local beam, pieces = holder.beam, holder.textures
+		assert.same({ beam }, pieces)
+		for _, piece in ipairs(pieces) do
 			local options = slot.__state.dispelTextures[piece]
 			assert.equals(Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, options.style)
 			assert.is_false(options.showWithoutDispelType)
 		end
 		slot:MockUpdateDispelTextures("Curse")
-		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, glows[1].__state.vertexColor)
-		-- A new cell size swaps the registered pieces: the old ones leave the engine first.
+		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, pieces[1].__state.vertexColor)
+		-- A new cell size keeps the registered texture.
 		CG.Config:SetStyle("member", "health.height", 14)
-		assert.is_true(holder.compact:GetTextures() ~= lines)
-		for _, piece in ipairs(glows) do
-			assert.is_nil(slot.__state.dispelTextures[piece])
-			assert.is_false(piece:IsShown())
-		end
-		for _, piece in ipairs(holder.textures) do
-			assert.is_not_nil(slot.__state.dispelTextures[piece])
-		end
+		assert.equals(beam, holder.beam)
+		assert.is_not_nil(slot.__state.dispelTextures[beam])
 
 		-- A LibSharedMedia style keeps the same FramesUI glows at the theme's metrics.
 		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
@@ -738,7 +735,11 @@ describe("ClickGrid status indicators", function()
 			end
 		end
 		assert.is_true(frame:IsElementEnabled("UFCG_DeathIndicator"))
-		frame.RegisterEvent = function(_, event, _, shared) events[event] = shared or false end
+		local onHealth
+		frame.RegisterEvent = function(_, event, handler, shared)
+			events[event] = shared or false
+			if event == "UNIT_HEALTH" then onHealth = handler end
+		end
 		frame.UnregisterEvent = function(_, event) events[event] = nil end
 		assert.is_true(element.enable(frame))
 		assert.same({ UNIT_HEALTH = false, UNIT_CONNECTION = false, PLAYER_DEAD = true, PLAYER_ALIVE = true, PLAYER_UNGHOST = true }, events)
@@ -748,7 +749,10 @@ describe("ClickGrid status indicators", function()
 		assert.is_false(death:IsShown())
 		assert.same({ "CENTER", frame, "TOP", 0, 0 }, Anchor(ready:GetParent()))
 		Mock.dead.party1 = true
-		element.update(frame, "UNIT_HEALTH")
+		onHealth(frame, "UNIT_HEALTH", "party1")
+		assert.is_false(death:IsShown(), "health events wait for the rendered frame")
+		frame.IsVisible = function() return true end
+		UF.FrameQueue.driver:RunScript("OnUpdate", 0.016)
 		assert.is_true(death:IsShown())
 		assert.equals("RaidFrame-Icon-Rez", Atlas())
 		assert.same({ "CENTER", frame, "TOP", -8, 0 }, Anchor(ready:GetParent()))
@@ -889,9 +893,9 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("defers slot restyling while native aura buttons deny access, then retries at combat end", function()
+		CG.Config.settings:Edit("slots", function(all) all.slot1 = { enabled = true, spell = "139" } end)
 		local slots = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member).slots
 		local config = UF.Util.Copy(slots.config)
-		config.slot1 = config.slot1 or {}
 		config.slot1.offsetX = 7
 		Mock.aurasSecret = true
 		assert.has_no_error(function() slots:Apply(config) end)

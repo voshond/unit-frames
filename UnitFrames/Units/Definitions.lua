@@ -25,6 +25,10 @@ local POWER_ROW = {
 	defaults = { height = 12, right = { size = 9 } },
 }
 
+-- Only the player's own casts tell when mana starts to come back.
+local PLAYER_POWER_ROW = ns.Util.Copy(POWER_ROW)
+PLAYER_POWER_ROW.spec.fiveSecondRule = true
+
 local EXPERIENCE_ROW = {
 	key = "experience", label = "Experience",
 	spec = ns.UnitRows.Spec("experience"),
@@ -39,7 +43,7 @@ Units.definitions.player = {
 	blizzardAuras = true,
 	width = 230,
 	defaultPosition = { point = "CENTER", x = -280, y = -160 },
-	rows = { HEALTH_ROW, POWER_ROW, EXPERIENCE_ROW },
+	rows = { HEALTH_ROW, PLAYER_POWER_ROW, EXPERIENCE_ROW },
 	portrait = { defaults = { enabled = true } },
 	-- Inside the unit frame the castbar uses the frame's border, not its own.
 	-- playerCast: latency zone and global cooldown (Components/CastExtras.lua).
@@ -50,6 +54,10 @@ Units.definitions.player = {
 	comboPoints = { defaults = { enabled = false } },
 	auras = { cancelBuffs = true, defaults = {} },
 	restingIcon = { defaults = {} },
+	-- Shamans (Units.PlayerHasTotems). Blizzard's TotemFrame hides with its PlayerFrame.
+	totems = { defaults = {} },
+	-- The only frame that offers the red screen edge: it shows the player's own health.
+	lowHealth = { screen = true, defaults = {} },
 }
 
 -- Each definition owns its defaults; changing a compact row must not change
@@ -82,10 +90,13 @@ Units.definitions.pet = {
 		name = { size = 9 }, time = { size = 9 } } },
 	auras = { defaults = { durationSize = 9, countSize = 8,
 		buffs = { max = 6, size = 18 }, debuffs = { max = 6, size = 18 } } },
+	-- Only a hunter's pet has a mood.
+	happiness = { defaults = {} },
 	sample = { name = "Wolf", lastname = "", level = 42, isPlayer = false, creatureType = "Beast", classification = "normal",
 		reaction = "friendly", healthMax = 6000, health = 3900, heal = 600, absorb = 900, healAbsorb = 0,
 		powerType = "FOCUS", powerMax = 100, power = 70, cost = 20,
-		spell = "Bite", spellIcon = [[Interface\Icons\Ability_Druid_FerociousBite]], castTime = 1.5 },
+		spell = "Bite", spellIcon = [[Interface\Icons\Ability_Druid_FerociousBite]], castTime = 1.5,
+		happiness = 3 },
 }
 
 Units.definitions.target = {
@@ -300,15 +311,6 @@ for unit, style in pairs(UNIT_STYLES) do
 end
 ApplyStyle(Units.definitions.targettarget, { width = 108 })
 
--- The pet frame shows only what is turned on by hand.
-ApplyStyle(Units.definitions.pet, {
-	health = { enabled = false },
-	power = { enabled = false },
-	auras = { enabled = false },
-	raidTarget = { enabled = false },
-})
-Units.definitions.pet.borderDefaults = { enabled = false }
-
 -- Classes whose Forever UI shows combo points.
 Units.COMBO_POINT_CLASSES = { ROGUE = true, DRUID = true }
 
@@ -319,15 +321,25 @@ function Units.PlayerHasComboPoints()
 	return Units.COMBO_POINT_CLASSES[class] == true
 end
 
+-- Whether the player's class has totems.
+function Units.PlayerHasTotems()
+	local _, class = UnitClass("player")
+	return not issecretvalue(class) and class == "SHAMAN"
+end
+
 function Units:GetSpec(def, frame)
 	local spec = { frame = frame, rows = def.rows, width = def.width, resting = def.resting, readyCheck = def.readyCheck,
-		barLayout = def.barLayout,
+		barLayout = def.barLayout, lazyParts = def.lazyParts,
 		playerFrame = def.playerFrame, borderDefaults = def.borderDefaults, hoverDefaults = def.hoverDefaults,
+		rangeDefaults = def.rangeDefaults,
 		threat = def.threat, blizzardAuras = def.blizzardAuras }
 	for _, part in ipairs(ns.Components.UnitFrame.PARTS) do spec[part.key] = def[part.key] end
 	-- The class is fixed for the session: other classes' frames leave the row out.
 	if spec.comboPoints then
 		spec.comboPoints = ns.Util.Merge(ns.Util.Copy(spec.comboPoints), { available = Units.PlayerHasComboPoints() })
+	end
+	if spec.totems then
+		spec.totems = ns.Util.Merge(ns.Util.Copy(spec.totems), { available = Units.PlayerHasTotems() })
 	end
 	return spec
 end
@@ -357,30 +369,39 @@ end
 Units.SAMPLE = {
 	name = "Uther", lastname = "Lightbringer", level = 42, className = "Paladin",
 	health = 15600, healthMax = 24000, heal = 2400, absorb = 3600, healAbsorb = 1200,
+	pendingHealing = { 1800, 900 },
 	power = 8400, powerMax = 12000, cost = 1500, powerType = "MANA",
+	fiveSecondRule = 0.6, -- share of the five seconds; nil: no spark
 	xp = 41000, xpMax = 98000, rested = 30000,
 	comboPoints = 3, comboPointsMax = 5,
+	-- In the order shown: earth, fire, water, air.
+	totems = {
+		{ icon = [[Interface\Icons\Spell_Nature_StoneSkinTotem]], duration = 120, remaining = 96 },
+		{ icon = [[Interface\Icons\Spell_Fire_SearingTotem]], duration = 55, remaining = 31 },
+		{ icon = [[Interface\Icons\INV_Spear_04]], duration = 60, remaining = 12 },
+		{ icon = [[Interface\Icons\Spell_Nature_Windfury]], duration = 120, remaining = 74 },
+	},
 	class = "PALADIN",
 	spell = "Flash of Light", spellIcon = [[Interface\Icons\Spell_Holy_FlashHeal]], castProgress = 0.6, castTime = 1.5,
 	castLatency = 0.15, gcdProgress = 0.4,
 	buffs = {
-		{ icon = [[Interface\Icons\Spell_Holy_WordFortitude]], duration = 3600, remaining = 1800, sourceUnit = "player", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Holy_MagicalSentry]], duration = 3600, remaining = 180, sourceUnit = "party1", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Holy_Renew]], duration = 15, remaining = 8, sourceUnit = "player", isRaidInCombat = true },
-		{ icon = [[Interface\Icons\Spell_Nature_Rejuvenation]], duration = 12, remaining = 5, sourceUnit = "party1", isRaidInCombat = true },
-		{ icon = [[Interface\Icons\Spell_Nature_ResistNature]], duration = 20, remaining = 14, sourceUnit = "party1" },
-		{ icon = [[Interface\Icons\Spell_Holy_PowerWordShield]], duration = 30, remaining = 21, sourceUnit = "player" },
-		{ icon = [[Interface\Icons\INV_Misc_Herb_Felblossom]], duration = 15, remaining = 9, applications = 3, sourceUnit = "player", isRaidInCombat = true },
-		{ icon = [[Interface\Icons\Spell_Nature_Regeneration]], duration = 0, sourceUnit = "player", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Holy_DivineIntervention]], duration = 8, remaining = 5, sourceUnit = "player", isBigDefensive = true, isImportant = true },
-		{ icon = [[Interface\Icons\Spell_Holy_SealOfProtection]], duration = 10, remaining = 4, sourceUnit = "party1", isExternalDefensive = true },
+		{ icon = [[Interface\Icons\Spell_Holy_WordFortitude]], spellId = 1243, duration = 3600, remaining = 1800, sourceUnit = "player", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Holy_MagicalSentry]], spellId = 1459, duration = 3600, remaining = 180, sourceUnit = "party1", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Holy_Renew]], spellId = 139, duration = 15, remaining = 8, sourceUnit = "player", isRaidInCombat = true },
+		{ icon = [[Interface\Icons\Spell_Nature_Rejuvenation]], spellId = 774, duration = 12, remaining = 5, sourceUnit = "party1", isRaidInCombat = true },
+		{ icon = [[Interface\Icons\Spell_Nature_ResistNature]], spellId = 8936, duration = 20, remaining = 14, sourceUnit = "party1" },
+		{ icon = [[Interface\Icons\Spell_Holy_PowerWordShield]], spellId = 17, duration = 30, remaining = 21, sourceUnit = "player" },
+		{ icon = [[Interface\Icons\INV_Misc_Herb_Felblossom]], spellId = 408124, duration = 15, remaining = 9, applications = 3, sourceUnit = "player", isRaidInCombat = true },
+		{ icon = [[Interface\Icons\Spell_Nature_Regeneration]], spellId = 1126, duration = 0, sourceUnit = "player", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Holy_DivineIntervention]], spellId = 642, duration = 8, remaining = 5, sourceUnit = "player", isBigDefensive = true, isImportant = true },
+		{ icon = [[Interface\Icons\Spell_Holy_SealOfProtection]], spellId = 1022, duration = 10, remaining = 4, sourceUnit = "party1", isExternalDefensive = true },
 	},
 	debuffs = {
-		{ icon = [[Interface\Icons\Spell_Frost_FrostBolt02]], duration = 15, remaining = 7, dispelName = "Magic", sourceUnit = "player", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Shadow_CurseOfTounges]], duration = 24, remaining = 18, dispelName = "Curse", sourceUnit = "party1", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Shadow_AbominationExplosion]], duration = 20, remaining = 13, dispelName = "Disease", applications = 2, sourceUnit = "party1", isRaid = true },
-		{ icon = [[Interface\Icons\Spell_Nature_CorrosiveBreath]], duration = 12, remaining = 6, dispelName = "Poison", applications = 4, sourceUnit = "player", isRaid = true },
-		{ icon = [[Interface\Icons\Ability_Gouge]], duration = 15, remaining = 11, sourceUnit = "party1", isCrowdControl = true },
+		{ icon = [[Interface\Icons\Spell_Frost_FrostBolt02]], spellId = 116, duration = 15, remaining = 7, dispelName = "Magic", sourceUnit = "player", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Shadow_CurseOfTounges]], spellId = 1714, duration = 24, remaining = 18, dispelName = "Curse", sourceUnit = "party1", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Shadow_AbominationExplosion]], spellId = 7102, duration = 20, remaining = 13, dispelName = "Disease", applications = 2, sourceUnit = "party1", isRaid = true },
+		{ icon = [[Interface\Icons\Spell_Nature_CorrosiveBreath]], spellId = 3396, duration = 12, remaining = 6, dispelName = "Poison", applications = 4, sourceUnit = "player", isRaid = true },
+		{ icon = [[Interface\Icons\Ability_Gouge]], spellId = 1776, duration = 15, remaining = 11, sourceUnit = "party1", isCrowdControl = true },
 	},
 }
 

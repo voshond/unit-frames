@@ -36,6 +36,27 @@ function Helpers.UseEagerAuras(enabled)
 	eagerAuras = enabled == true
 end
 
+-- Helpers.UseLegacyGroups(true) makes every later ClickGrid load default to
+-- the group panel of v1.9.0, as a stamped profile looks (Config.LEGACY_GROUPS):
+-- for specs that switch single indicators, debuffs or range on themselves or
+-- count the work of a refresh.
+local legacyGroups = false
+function Helpers.UseLegacyGroups(enabled)
+	legacyGroups = enabled == true
+end
+
+local function ApplyLegacyGroups(ns, cg)
+	local legacy = ns.Config.LEGACY_GROUPS
+	for group, values in pairs(legacy.settings) do
+		for key, value in pairs(values) do ns.Schema.Find(cg.Config.schema, group .. "." .. key).default = value end
+	end
+	local member = cg.definitions.member
+	member.rangeDefaults = ns.Util.Copy(legacy.member.range)
+	member.lowHealth.defaults.enabled = legacy.member.lowHealth.enabled
+	local debuffs = ns.Util.Merge(member.auras.defaults.debuffs, legacy.member.auras.debuffs)
+	for key in pairs(ns.Config.LEGACY_GROUP_DEBUFFS) do debuffs[key] = nil end
+end
+
 -- The FramesUI addons from .framesui (bash scripts/fetch-framesui.sh).
 Helpers.FRAMESUI_TOC = ".framesui/FramesUI/FramesUI.toc"
 Helpers.WIDGETS_TOC = ".framesui/FramesUI_Widgets/FramesUI_Widgets.toc"
@@ -131,6 +152,8 @@ end
 -- containers then give their buttons the unit's auras from Mock.State.
 -- Call it after a load, before any aura group exists.
 function Helpers.LoadAuraButtons()
+	-- The client's checks of aura button options; they return the options.
+	_G.C_AuraContainerUtil = setmetatable({}, { __index = function() return function(options) return options end end })
 	local Blizzard = require("wowmock.blizzard")
 	Blizzard.Load("Blizzard_PrivateAurasUI", { files = { "Shared/PrivateAurasTooltip.lua" } })
 	Blizzard.Load("Blizzard_SharedXMLGame", { files = { "Tooltip/TooltipDataHandler.lua" } })
@@ -245,14 +268,16 @@ function Helpers.InstallGroupAPI()
 	return api
 end
 
--- saved: the ClickGrid profile found at load ({ settings, member, target, pet }).
+-- saved: the ClickGrid profile found at load ({ settings, member, target, pet }),
+-- or a whole UnitFramesDB (a table with `profiles`).
 -- beforeLogin() may set up the group the player logs in with.
 function Helpers.LoadClickGrid(workbench, saved, beforeLogin)
-	local db = saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
+	local db = saved and saved.profiles and saved or saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
 	local ns = Helpers.LoadAddon(true, true, db)
 	Mock.InstallUI()
 	Helpers.InstallGroupAPI()
 	local cg = Helpers.LoadToc("UnitFrames_ClickGrid/UnitFrames_ClickGrid.toc", "UnitFrames_ClickGrid")
+	if legacyGroups then ApplyLegacyGroups(ns, cg) end
 	Mock.FireEvent("ADDON_LOADED", "UnitFrames_ClickGrid")
 	if beforeLogin then beforeLogin() end
 	Mock.FireEvent("PLAYER_LOGIN")
@@ -283,9 +308,87 @@ function Helpers.InstallSmartClicks(cg)
 	return keys, grouped
 end
 
+-- A party for the missing raid buffs: the player's class, the first ranks they
+-- know and the other members' classes. Everyone is in range and plain (the
+-- client hides nothing out of combat), and the cells show the party. Returns
+-- the state the stubs read: known[id], reagents[spell name], range[unit].
+function Helpers.InstallRaidBuffs(cg, class, known, members)
+	local State = require("wowmock.state")
+	local api = { known = {}, reagents = {}, range = {} }
+	for _, id in ipairs(known) do api.known[id] = true end
+	State.Clear()
+	State.SetUnit("player", { class = class })
+	local group = {}
+	for index, member in ipairs(members) do group[index] = { name = "Member" .. index, class = member } end
+	State.SetGroup({ members = group })
+	_G.UnitClass = function(unit)
+		local record = State.Get(unit)
+		if record then return record.class, record.class end
+	end
+	_G.UnitIsUnit = function(a, b) return State.Get(a) == State.Get(b) end
+	_G.UnitName = function(unit)
+		local record = State.Get(unit)
+		return record and record.name
+	end
+	_G.CheckInteractDistance = function(unit) return api.range[unit] ~= false end
+	_G.PlayerInCombat = function() return Mock.inCombat == true end
+	_G.SPELL_FAILED_LINE_OF_SIGHT = "Target not in line of sight"
+	_G.GetBindingText = function(key) return key end
+	C_SpellBook.IsSpellKnown = function(id) return api.known[id] == true end
+	C_Spell.IsSpellInRange = function(_, unit) return api.range[unit] ~= false end
+	C_Spell.IsConsumableSpell = function(name) return api.reagents[name] ~= nil end
+	C_Spell.GetSpellCastCount = function(name) return api.reagents[name] or 0 end
+	cg.headers.party:Assign(1, "player")
+	for index = 1, #members do cg.headers.party:Assign(index + 1, "party" .. index) end
+	return api
+end
+
+-- Gives the Workbench stage, sized by its anchors, a size of its own, then
+-- lets a frame step resize what those anchors hold.
+function Helpers.SizeStage(wb, width, height)
+	wb.stage:ClearAllPoints()
+	wb.stage:SetPoint("TOPLEFT")
+	wb.stage:SetSize(width, height)
+	Mock.Advance(0.1)
+end
+
+-- A party cell to render: the stub headers place none, so it gets the middle
+-- of the screen.
+function Helpers.ProofCell(cg)
+	local header = cg.headers.party
+	header:Show()
+	local cell = header:GetAttribute("child1")
+	cell:ClearAllPoints()
+	cell:SetPoint("CENTER", UIParent)
+	cell:Show()
+	return cell
+end
+
 -- One click of the smart wrapper as the client runs it (OnClick's pre-body).
 function Helpers.SmartClick(cg, frame, button, down)
 	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)
+end
+
+-- The frame handle methods the hover keys use and the mock lacks: the panel's
+-- key bindings (they land in Mock.overrideBindings) and the hit test of the
+-- grid buttons made so far. Returns the mouse: Enter and Leave move the cursor
+-- onto and off a button, and `over` is the button under it.
+function Helpers.InstallHoverKeys(cg)
+	local mouse = {}
+	cg.panel.ClearBindings = function(self) ClearOverrideBindings(self) end
+	cg.panel.SetBindingClick = function(self, ...) SetOverrideBindingClick(self, ...) end
+	for _, frame in ipairs(cg.frames) do
+		frame.IsUnderMouse = function(self) return mouse.over == self end
+	end
+	function mouse.Enter(frame)
+		mouse.over = frame
+		frame:RunScript("OnEnter", true)
+	end
+	function mouse.Leave(frame)
+		if mouse.over == frame then mouse.over = nil end
+		frame:RunScript("OnLeave", true)
+	end
+	return mouse
 end
 
 -- Runs the frames ClickGrid needs to build the raid cells still missing.
@@ -306,6 +409,34 @@ function Helpers.JoinRaid(subgroups)
 	Mock.inRaid, Mock.groupSize, Mock.raidSubgroups = true, #subgroups, subgroups
 	Mock.FireEvent("GROUP_ROSTER_UPDATE")
 	Helpers.BuildRaid()
+end
+
+-- Gives a unit button oUF's event methods. Returns fire(event, unit, ...),
+-- which calls the handlers the client would: an event registered with a unit
+-- arrives only for the frame's unit. `events` lists the registered events
+-- ({ [event] = { unitless = , handlers } }).
+function Helpers.RecordUnitEvents(frame)
+	local events = {}
+	frame.RegisterEvent = function(_, event, handler, unitless)
+		local entry = events[event] or {}
+		events[event] = entry
+		entry.unitless = entry.unitless or unitless or false
+		for _, known in ipairs(entry) do if known == handler then return end end
+		entry[#entry + 1] = handler
+	end
+	frame.UnregisterEvent = function(_, event, handler)
+		local entry = events[event]
+		if not entry then return end
+		for index, known in ipairs(entry) do
+			if known == handler then table.remove(entry, index) break end
+		end
+		if #entry == 0 then events[event] = nil end
+	end
+	return function(event, unit, ...)
+		local entry = events[event]
+		if not entry or not entry.unitless and unit ~= frame.__unit then return end
+		for _, handler in ipairs(entry) do handler(frame, event, unit, ...) end
+	end, events
 end
 
 local proof

@@ -8,6 +8,7 @@ local SYNONYMS = {
 	{ "colour", "color" }, { "opacity", "transparency" }, { "castbar", "cast bar" },
 	{ "cc", "crowd control" }, { "gcd", "global cooldown" }, { "percent", "percentage", "%" },
 	{ "clickgrid", "party", "raid" }, { "spark", "fill edge highlight" },
+	{ "hide", "blacklist" }, { "show only", "whitelist" },
 }
 
 local function Normalise(value)
@@ -34,7 +35,7 @@ function Catalogue.Build(entries)
 			index.models[entry.id] = model
 			for _, record in ipairs(model.records) do
 				record.group = "settings"
-				index.records[#index.records + 1] = record
+				if not record.unlisted then index.records[#index.records + 1] = record end
 			end
 		end
 		if not entry.settingsTargets then

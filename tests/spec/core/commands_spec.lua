@@ -39,6 +39,7 @@ describe("Slash command help", function()
 			{ "/uf help - show this list of commands" },
 			{ "/uf wb - open settings and previews" },
 			{ "/uf welcome - walk through presets and the first setup again" },
+			{ "/uf unhide - show the spell again that you hid last with Shift + left-click on its icon" },
 			{ "/uf minimap - show or hide the minimap icon" },
 			{ "/uf logs [clear] - show or clear saved diagnostic entries" },
 			{ "/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes" },
@@ -64,7 +65,7 @@ describe("Slash command help", function()
 		messages = {}
 		ns.Print = function(_, ...) messages[#messages + 1] = { ... } end
 		SlashCmdList.UNITFRAMES("help")
-		assert.equals(7, #messages)
+		assert.equals(8, #messages)
 		for _, message in ipairs(messages) do assert.is_nil(message[1]:find("/uf perf", 1, true) or message[1]:find("/uf check", 1, true)) end
 	end)
 
@@ -76,7 +77,7 @@ describe("Slash command help", function()
 		ns.Perf.MeasureEdit = function() error("help must not edit settings") end
 		ns.Perf.StartSuite = function() error("help must not start a suite") end
 		SlashCmdList.UNITFRAMES("perf help")
-		assert.equals(13, #messages)
+		assert.equals(14, #messages)
 		assert.is_not_nil(messages[1][1]:find("=|r performance help |c", 1, true))
 		table.remove(messages, 1)
 		assert.equals("/uf perf - performance snapshot", messages[1][1])
@@ -87,6 +88,7 @@ describe("Slash command help", function()
 		assert.equals("/uf perf suite save | saved - preserve or show a comparison baseline", messages[10][1])
 		assert.equals("/uf perf capture - run the baseline, detailed refresh reports and ClickGrid edit probes together", messages[11][1])
 		assert.equals("/uf perf raid40 - the migration baseline: a 40-member preview, the saved suite and detailed reports", messages[12][1])
+		assert.equals("/uf perf raidfight [seconds] - a fake 40-player fight on the real raid cells, solo and out of combat", messages[13][1])
 		assert.is_nil(ns.Workbench)
 	end)
 end)

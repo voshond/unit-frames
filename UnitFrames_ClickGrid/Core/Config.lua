@@ -9,7 +9,8 @@ Config.schema = {
 		schema = UF.Components.Backdrop.schema },
 	{ key = "titles", type = "group", label = "Group / column titles", schema = CG.TitleSchema },
 	{ key = "indicators", type = "group", label = "Status indicators", schema = CG.IndicatorSchema },
-	{ key = "slots", type = "group", label = "Fixed friendly buff slots", schema = CG.SlotSchema },
+	{ key = "slots", type = "group", label = "Buff markers", schema = CG.SlotSchema },
+	{ key = "missingBuffs", type = "group", label = "Missing raid buffs", schema = CG.MissingBuffs.schema },
 }
 
 -- Old profiles kept uniform padding in Panel layout. Read/import an
@@ -52,10 +53,10 @@ local function MigrateProfile(profile)
 	Config.MigrateHover(profile)
 end
 
--- Fixed slots also need parseable spell IDs, beyond the schema's types.
+-- Buff markers also need parseable spell IDs, beyond the schema's types.
 local function CheckSlots(candidate)
 	for _, slot in pairs(UF.Schema.Resolve(CG.SlotSchema, candidate.slots)) do
-		local ids, reason = CG.Slots.ParseIDs(slot.spell)
+		local ids, reason = CG.Markers.ParseIDs(slot.spell)
 		if not ids then return false, reason end
 	end
 	return true
@@ -148,8 +149,14 @@ function Config:GetBindings()
 	return loadouts[key]
 end
 
+-- `button` is the index of an input in CG.Bindings.inputs.
 function Config:SetBinding(button, modifier, reaction, field, value)
-	return self.bindings:Set("button" .. button .. "." .. modifier .. "." .. reaction .. "." .. field, value)
+	return self.bindings:Set(CG.Bindings.inputs[button].key .. "." .. modifier .. "." .. reaction .. "." .. field, value)
+end
+
+-- The key of a key slot; nil resets it to none.
+function Config:SetHoverKey(button, key)
+	return self.bindings:Set("hoverkeys." .. CG.Bindings.inputs[button].key, key)
 end
 
 function Config:SetSmart(feature, field, value)
@@ -159,5 +166,5 @@ end
 -- One commit for a whole action group: never an intermediate action/argument
 -- pair. nil resets the group to its default.
 function Config:SetAction(button, modifier, reaction, action)
-	return self.bindings:Set("button" .. button .. "." .. modifier .. "." .. reaction, action and UF.Util.Copy(action))
+	return self.bindings:Set(CG.Bindings.inputs[button].key .. "." .. modifier .. "." .. reaction, action and UF.Util.Copy(action))
 end

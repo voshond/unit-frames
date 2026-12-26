@@ -4,6 +4,7 @@ local HELP = {
 	"/uf help - show this list of commands",
 	"/uf wb - open settings and previews",
 	"/uf welcome - walk through presets and the first setup again",
+	"/uf unhide - show the spell again that you hid last with Shift + left-click on its icon",
 	"/uf minimap - show or hide the minimap icon",
 	"/uf logs [clear] - show or clear saved diagnostic entries",
 	"/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes",
@@ -64,6 +65,10 @@ function commands.welcome()
 	ns:OpenOnboarding()
 end
 commands.onboarding = commands.welcome
+
+function commands.unhide()
+	ns.Units.HiddenSpells:Undo()
+end
 
 function commands.minimap()
 	ns.Launcher:ToggleMinimap()
