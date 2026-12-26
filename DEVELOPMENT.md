@@ -917,6 +917,45 @@ In-game numbers: run `/uf perf combat` with the 40-member preview open or in a
 group, before and after this change, and add the `handler` lines and the
 `decorationReflow` total here.
 
+#### Health updates (UNIT-113)
+
+`Units/HealthUpdate.lua` replaces the update of oUF's Health element through
+its `Override` and `UpdateColor` hooks. `UNIT_HEALTH`, `UNIT_MAXHEALTH`,
+`UNIT_HEAL_PREDICTION`, `UNIT_ABSORB_AMOUNT_CHANGED` and
+`UNIT_HEAL_ABSORB_AMOUNT_CHANGED` only queue the frame (`Core/FrameQueue.lua`).
+The next `OnUpdate` runs one update per queued frame. A new unit, a shown
+frame, the end of a loading screen, `UNIT_CONNECTION` and a refresh update at
+once. The dead and offline look and ClickGrid's death icon queue `UNIT_HEALTH`
+the same way.
+
+The bar changes colour on `UNIT_FACTION`, `UNIT_CONNECTION`,
+`UNIT_NAME_UPDATE` (the class can arrive with the name) and full updates. In
+gradient mode it also changes colour with each health update.
+
+Counters: `healthEvent` per queued value event, `healthUpdate` per update. The
+`health` timing in `/uf perf combat` and `/uf perf watch` covers one update
+with its overheal and DoT damage work, without the colour.
+
+The bar takes one heal prediction per update. The overheal levels still take
+one for the raw amount and one per level, four by default.
+`Overheal.SHARE_PREDICTION` (`Components/Overheal.lua`) makes them read the
+bar's own prediction, with other clamp options between the reads. It is off
+until the client shows that `GetIncomingHeals` follows an option changed after
+the prediction. To test it, cast a heal on yourself at full health and run
+this before the cast ends:
+
+```
+/run local c=CreateUnitHealPredictionCalculator()c:SetIncomingHealClampMode(1)UnitGetDetailedHealPrediction("player","player",c)for _,p in ipairs{1,1.25,1.5}do c:SetIncomingHealOverflowPercent(p)print(p,c:GetIncomingHeals())end
+```
+
+The switch may go on when the first amount is 0 and the next amounts grow with
+the percentage up to the heal. Three equal amounts mean that the client keeps
+the first result: remove the switch then. The heal must be larger than a
+quarter of maximum health to tell the last two apart.
+
+The numbers of the fake raid fight before and after this change are still to
+be recorded here.
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
