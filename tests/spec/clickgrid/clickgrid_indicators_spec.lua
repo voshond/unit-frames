@@ -15,11 +15,10 @@ describe("ClickGrid status indicators", function()
 
 	it("prepares only enabled portrait backends outside combat and reuses them", function()
 		local frame = CG.headers.party:GetAttribute("child1").Member
-		local portrait = frame.uf:GetPart("portrait")
-		assert.is_nil(portrait.model)
-		assert.is_nil(portrait.texture)
+		assert.is_nil(frame.uf:GetPart("portrait"))
 		CG.Config:SetStyle("member", "portrait.mode", "2D")
 		CG.Config:SetStyle("member", "portrait.enabled", true)
+		local portrait = frame.uf:GetPart("portrait")
 		assert.is_nil(portrait.model)
 		local texture = portrait.texture
 		assert.is_not_nil(texture)
