@@ -75,6 +75,77 @@ function Config.StampLegacyBorder(theme)
 	end
 end
 
+--[[
+The group panel (ClickGrid) defaults up to v1.9.0, and the stamp that keeps
+them, for the same reason as the border's. It runs here, on the raw saved
+variables, so it also covers profiles that never changed a group setting and
+players who have ClickGrid switched off. It runs once per install and sets
+global.groupDefaultsVersion; later profiles start with the new defaults. A
+group default that changes again belongs in this table with a new version.
+]]
+Config.GROUP_DEFAULTS_VERSION = 1
+Config.LEGACY_GROUPS = {
+	settings = {
+		panel = { hideBlizzardFrames = false },
+		indicators = { threat = false, dispel = false },
+	},
+	member = {
+		range = { enabled = false },
+		auras = { debuffs = { enabled = false, size = 16 } },
+	},
+}
+-- Member debuff options that followed Global Settings > Aura Icons and now
+-- have a default of their own: the stamp takes the theme's value first.
+Config.LEGACY_GROUP_DEBUFFS = { filter = "HARMFUL", alignment = "start", offsetY = 0 }
+
+-- Fills `values` into `target` where it has none, group by group.
+local function Fill(target, values)
+	for key, value in pairs(values) do
+		if type(value) == "table" then
+			if target[key] == nil then target[key] = {} end
+			if type(target[key]) == "table" then Fill(target[key], value) end
+		elseif target[key] == nil then
+			target[key] = value
+		end
+	end
+end
+
+-- Fills the old group defaults into ClickGrid data ({ settings, member, ... })
+-- where it has none. `theme`: the theme overrides saved with it, or nil.
+function Config.StampLegacyGroups(data, theme)
+	local shared = Util.GetPath(theme or {}, "auras.debuffs")
+	if type(shared) ~= "table" then shared = {} end
+	local debuffs = {}
+	for key, value in pairs(Config.LEGACY_GROUP_DEBUFFS) do
+		if shared[key] ~= nil then value = shared[key] end
+		debuffs[key] = value
+	end
+	Fill(data, Config.LEGACY_GROUPS)
+	Fill(data, { member = { auras = { debuffs = debuffs } } })
+end
+
+local function Table(parent, key)
+	if type(parent[key]) ~= "table" then parent[key] = {} end
+	return parent[key]
+end
+
+-- AceDB drops empty namespace profiles at logout, so the profile names come
+-- from the core's profiles, the characters' keys and the namespace together.
+local function StampGroupProfiles(saved)
+	if type(saved.global) == "table" and saved.global.groupDefaultsVersion ~= nil then return end
+	local groups = Table(Table(Table(saved, "namespaces"), "ClickGrid"), "profiles")
+	local profiles = type(saved.profiles) == "table" and saved.profiles or {}
+	local names = {}
+	for name in pairs(profiles) do names[name] = true end
+	for name in pairs(groups) do names[name] = true end
+	for _, name in pairs(type(saved.profileKeys) == "table" and saved.profileKeys or {}) do names[name] = true end
+	for name in pairs(names) do
+		local profile = profiles[name]
+		local theme = type(profile) == "table" and type(profile.theme) == "table" and profile.theme or nil
+		Config.StampLegacyGroups(Table(groups, name), theme)
+	end
+end
+
 local function StampProfiles(saved)
 	local changed = BorderDefaultChanged()
 	if saved == nil then
@@ -96,8 +167,10 @@ function Config:Initialize()
 	-- No saved variables yet: a first install, offered the Getting started guide.
 	self.freshInstall = UnitFramesDB == nil
 	local stamped = StampProfiles(UnitFramesDB)
+	if UnitFramesDB then StampGroupProfiles(UnitFramesDB) end
 	self.db = LibStub("AceDB-3.0"):New("UnitFramesDB", BuildDefaults(), true)
 	if stamped then self.db.global.borderStyleVersion = Config.BORDER_STYLE_VERSION end
+	self.db.global.groupDefaultsVersion = Config.GROUP_DEFAULTS_VERSION
 	OwnProfile(self.db)
 	local function OnProfile()
 		self:ProfileChanged()

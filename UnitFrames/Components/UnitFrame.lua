@@ -38,6 +38,7 @@ spec:
   frame     use this frame as the root (the oUF unit button); else one is created
   width     default width (of the rows area, including the border padding)
   borderDefaults  frame border option defaults, e.g. { enabled = false }
+  rangeDefaults  out-of-range opacity option defaults, e.g. { enabled = true }
   hoverDefaults  mouseover highlight option defaults, e.g. { color = { 0.2, 0.8, 1, 0.35 } }
   resting  offer the resting border (player)
   threat    { defaults } to offer the threat glow: the player's threat on the
@@ -371,7 +372,7 @@ function UnitFrame.BuildSchema(spec)
 		{ key = "spacing", type = "range", label = "Bar spacing", min = 0, max = 20, step = 1, default = 1 },
 		{ key = "border", type = "group", label = "Frame border", schema = Backdrop.schema,
 			defaults = ns.Util.Merge({ enabled = true }, spec.borderDefaults or {}) },
-		{ key = "range", type = "group", label = "Out-of-range opacity", schema = {
+		{ key = "range", type = "group", label = "Out-of-range opacity", defaults = spec.rangeDefaults, schema = {
 			{ key = "enabled", type = "toggle", label = "Enabled", default = false },
 			{ key = "outsideAlpha", type = "range", label = "Out-of-range opacity", min = 0, max = 1, step = 0.05, default = 0.55,
 				tooltip = "0 = transparent, 1 = fully opaque. In-range and unavailable checks stay fully opaque. Fades the whole frame, including its extras." },

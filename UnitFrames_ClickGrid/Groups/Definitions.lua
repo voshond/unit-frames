@@ -3,8 +3,11 @@ local UF, Copy = CG.UF, CG.UF.Util.Copy
 
 -- Independent copies; never change the shared pet/target-of-target definitions.
 -- The player pet's frame turns its bars off by default; group bars keep them.
+-- A changed default also changes every saved profile that never set it: add the
+-- old value to Config.LEGACY_GROUPS (UnitFrames/Core/Config.lua).
 local member = UF.Units:Derive("pet", {
 	label = "Group member", width = 120,
+	rangeDefaults = { enabled = true },
 	rows = {
 		health = { defaults = { enabled = true, height = 36 }, spec = { textDefaults = { belowLeft = { format = "level:class" } } } },
 		power = { defaults = { height = 6, enabled = true } },
@@ -16,11 +19,14 @@ local member = UF.Units:Derive("pet", {
 	-- Mouse-transparent so hover and mouseover casts still reach the member.
 	categoryAuras = { noMouse = true, defaults = { anchor = "CENTER", size = 18 } },
 })
--- Replaces the pet's aura defaults as a whole.
+-- Replaces the pet's aura defaults as a whole. Cells stand one unit apart, so
+-- the debuffs sit inside the cell's bottom edge (offsetY = size + gap), between
+-- the level text and the bottom right buff slot.
 member.auras.defaults = {
 	durationSize = 8, countSize = 8,
 	buffs = { enabled = true, filter = UF.Components.Auras.MY_HEALS, maxDuration = 0, max = 4, size = 14, position = "top", gap = 1, alignment = "end" },
-	debuffs = { enabled = false, sort = "unitDebuff", max = 3, size = 16, position = "bottom", gap = 1 },
+	debuffs = { enabled = true, filter = "HARMFUL|RAID", sort = "unitDebuff", max = 3, size = 14, position = "bottom", gap = 1,
+		alignment = "center", offsetY = 15 },
 }
 CG.definitions = {
 	member = member,
@@ -61,7 +67,7 @@ CG.definitions.pet.hoverDefaults = { color = { 0.2, 0.8, 1, 0.35 } }
 
 CG.LayoutSchema = {
 	{ key = "enabled", type = "toggle", label = "Show healing panel", default = true },
-	{ key = "hideBlizzardFrames", type = "toggle", label = "Hide Blizzard party and raid frames", default = false,
+	{ key = "hideBlizzardFrames", type = "toggle", label = "Hide Blizzard party and raid frames", default = true,
 		tooltip = "Hide Blizzard's party frames, raid frames and raid manager while ClickGrid is enabled. Changes wait until combat ends. Turning this off or disabling ClickGrid restores Blizzard's visibility rules." },
 	{ key = "groupTools", type = "toggle", label = "Show group tools", default = true,
 		hidden = function(c) return not c.hideBlizzardFrames end,
@@ -163,14 +169,14 @@ CG.IndicatorSchema = UF.Schema.Concat(
 	},
 	Placed("summon", "Summon", "Summon icon", "TOP", 7, "Shows pending, accepted or declined summons."),
 	{
-		{ key = "threat", type = "toggle", label = "Threat", default = false },
+		{ key = "threat", type = "toggle", label = "Threat", default = true },
 		{ key = "threatStyle", type = "select", label = "Threat style", default = "highlight",
 			values = { { "highlight", "Cell highlight" }, { "glow", "Soft glow" } },
 			hidden = function(c) return not c.threat end,
 			tooltip = "Cell highlight outlines the cell with Blizzard's raid frame aggro highlight. Soft glow draws a soft halo around the cell instead." },
 		{ key = "threatGlow", type = "group", label = "Threat glow", schema = CELL_GLOW_SCHEMA,
 			hidden = function(c) return not (c.threat and c.threatStyle == "glow") end },
-		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = false,
+		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = true,
 			tooltip = "A glow around the cell while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
 		{ key = "dispelFilter", type = "select", label = "Dispellable by", default = "HARMFUL|RAID",
 			values = { { "HARMFUL|RAID", "Me" }, { "HARMFUL|RAID_PLAYER_DISPELLABLE", "Anyone in the group" } },

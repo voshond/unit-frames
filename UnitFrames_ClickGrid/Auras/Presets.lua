@@ -133,9 +133,10 @@ function Presets.Apply(id, placement, side)
 end
 
 -- A style string's ClickGrid section (Integration/Profiles.lua) with the set
--- placed: it replaces every store, so it carries all of them as saved.
-function Presets.StyleSection(id, placement, side)
-	local data = UF.Profiles.sections.clickgrid.export()
+-- placed: it replaces every store, so it carries all of them as saved, or as
+-- in `data`, a section to add the set to.
+function Presets.StyleSection(id, placement, side, data)
+	data = data or UF.Profiles.sections.clickgrid.export()
 	Presets.EditStyle(data.member, CG.Config.styles.member:Resolved(), id, placement, side)
 	data.settings.slots = data.settings.slots or {}
 	Presets.EditSlots(data.settings.slots, CG.Config:Resolved().slots, id, placement, BuffSpells.PlayerClass())

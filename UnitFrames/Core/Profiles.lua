@@ -23,7 +23,9 @@ encoded (C_EncodingUtil, ns.Caps.encoding). They carry one kind of data:
 prepare validates everything before anything is written and returns an
 apply function plus the paths it skipped; apply then cannot fail. The core
 "style" kind holds the theme and every unit's overrides; companions add
-their own style data to it with RegisterStyleSection(key, { export, prepare }).
+their own style data to it with RegisterStyleSection(key, { export, prepare,
+upgrade }); the optional upgrade(data, theme) does for a section what a
+kind's upgrade does, with the string's theme overrides.
 The "all" kind bundles every other kind in one string.
 
 Any string can also carry frame positions (Export with { positions = true }):
@@ -260,9 +262,17 @@ follow the current default.
 local BORDER_KEYS = { "borderTexture", "borderSize" }
 
 local function UpgradeStyle(data)
-	if type(data) ~= "table" or data.borderStyle ~= nil then return end
-	if data.theme == nil then data.theme = {} end
-	if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
+	if type(data) ~= "table" then return end
+	if data.borderStyle == nil then
+		if data.theme == nil then data.theme = {} end
+		if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
+	end
+	for _, key in ipairs(Profiles.sectionOrder) do
+		local section = Profiles.sections[key]
+		if section.upgrade and type(data[key]) == "table" then
+			section.upgrade(data[key], type(data.theme) == "table" and data.theme or nil)
+		end
+	end
 end
 
 local function ExportStyle()

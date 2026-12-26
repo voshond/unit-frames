@@ -21263,7 +21263,7 @@ option border.size type="range" label="Border size" inherit="borderSize" min=1 m
 option border.color type="color" label="Border colour" inherit="borderColor"
 option border.background type="background" label="Background" inherit="backgroundTexture"
 option border.backgroundColor type="color" label="Background colour" inherit="backgroundColor"
-option range type="group" label="Out-of-range opacity"
+option range type="group" label="Out-of-range opacity" defaults={enabled=true}
 option range.enabled type="toggle" label="Enabled" default=false
 option range.outsideAlpha type="range" label="Out-of-range opacity" default=0.55 min=0 max=1 step=0.05 tooltip=#31bd172e
 option range.mode type="select" label="Range check" default="group" values=#b1e9e395 tooltip=#2c964cf0
@@ -21980,7 +21980,7 @@ option castbar.colors.success type="color" label="Succeeded" inherit="colors.cas
 option castbar.background type="color" label="Background" default={0,0,0,0} tooltip=#0297179c
 option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 min=0 max=2 step=0.1
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
-option auras type="group" label="Buffs & debuffs" defaults={buffs={alignment="end",enabled=true,filter="MY_HEALS",gap=1,max=4,maxDuration=0,position="top",size=14},countSize=8,debuffs={enabled=false,gap=1,max=3,position="bottom",size=16,sort="unitDebuff"},durationSize=8}
+option auras type="group" label="Buffs & debuffs" defaults={buffs={alignment="end",enabled=true,filter="MY_HEALS",gap=1,max=4,maxDuration=0,position="top",size=14},countSize=8,debuffs={alignment="center",enabled=true,filter="HARMFUL|RAID",gap=1,max=3,offsetY=15,position="bottom",size=14,sort="unitDebuff"},durationSize=8}
 option auras.enabled type="toggle" label="Enabled" default=true
 option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
@@ -22240,9 +22240,9 @@ default auras.buffs.sort = "expiration"
 default auras.buffs.swipe = "normal"
 default auras.countPosition = "BOTTOMRIGHT"
 default auras.countSize = 8
-default auras.debuffs.alignment = "start"
-default auras.debuffs.enabled = false
-default auras.debuffs.filter = "HARMFUL"
+default auras.debuffs.alignment = "center"
+default auras.debuffs.enabled = true
+default auras.debuffs.filter = "HARMFUL|RAID"
 default auras.debuffs.gap = 1
 default auras.debuffs.growth = "forward"
 default auras.debuffs.height = 26
@@ -22250,11 +22250,11 @@ default auras.debuffs.lineSize = 0
 default auras.debuffs.max = 3
 default auras.debuffs.maxDuration = 0
 default auras.debuffs.offsetX = 0
-default auras.debuffs.offsetY = 0
+default auras.debuffs.offsetY = 15
 default auras.debuffs.position = "bottom"
 default auras.debuffs.separateHeight = false
 default auras.debuffs.showSwipeEdge = true
-default auras.debuffs.size = 16
+default auras.debuffs.size = 14
 default auras.debuffs.sort = "unitDebuff"
 default auras.debuffs.swipe = "normal"
 default auras.dispelBorder = true
@@ -22876,7 +22876,7 @@ default raidTarget.offsetX = 0
 default raidTarget.offsetY = 0
 default raidTarget.order = 1
 default raidTarget.size = 12
-default range.enabled = false
+default range.enabled = true
 default range.mode = "group"
 default range.outsideAlpha = 0.55
 default range.spell = ""
@@ -22976,9 +22976,9 @@ resolved auras.buffs.sort = "expiration"
 resolved auras.buffs.swipe = "normal"
 resolved auras.countPosition = "BOTTOMRIGHT"
 resolved auras.countSize = 8
-resolved auras.debuffs.alignment = "start"
-resolved auras.debuffs.enabled = false
-resolved auras.debuffs.filter = "HARMFUL"
+resolved auras.debuffs.alignment = "center"
+resolved auras.debuffs.enabled = true
+resolved auras.debuffs.filter = "HARMFUL|RAID"
 resolved auras.debuffs.gap = 1
 resolved auras.debuffs.growth = "forward"
 resolved auras.debuffs.height = 26
@@ -22986,11 +22986,11 @@ resolved auras.debuffs.lineSize = 0
 resolved auras.debuffs.max = 3
 resolved auras.debuffs.maxDuration = 0
 resolved auras.debuffs.offsetX = 0
-resolved auras.debuffs.offsetY = 0
+resolved auras.debuffs.offsetY = 15
 resolved auras.debuffs.position = "bottom"
 resolved auras.debuffs.separateHeight = false
 resolved auras.debuffs.showSwipeEdge = true
-resolved auras.debuffs.size = 16
+resolved auras.debuffs.size = 14
 resolved auras.debuffs.sort = "unitDebuff"
 resolved auras.debuffs.swipe = "normal"
 resolved auras.dispelBorder = true
@@ -23689,7 +23689,7 @@ resolved raidTarget.offsetX = 0
 resolved raidTarget.offsetY = 0
 resolved raidTarget.order = 1
 resolved raidTarget.size = 12
-resolved range.enabled = false
+resolved range.enabled = true
 resolved range.mode = "group"
 resolved range.outsideAlpha = 0.55
 resolved range.spell = ""
@@ -23713,11 +23713,14 @@ definition auras.defaults.buffs.maxDuration = 0
 definition auras.defaults.buffs.position = "top"
 definition auras.defaults.buffs.size = 14
 definition auras.defaults.countSize = 8
-definition auras.defaults.debuffs.enabled = false
+definition auras.defaults.debuffs.alignment = "center"
+definition auras.defaults.debuffs.enabled = true
+definition auras.defaults.debuffs.filter = "HARMFUL|RAID"
 definition auras.defaults.debuffs.gap = 1
 definition auras.defaults.debuffs.max = 3
+definition auras.defaults.debuffs.offsetY = 15
 definition auras.defaults.debuffs.position = "bottom"
-definition auras.defaults.debuffs.size = 16
+definition auras.defaults.debuffs.size = 14
 definition auras.defaults.debuffs.sort = "unitDebuff"
 definition auras.defaults.durationSize = 8
 definition borderDefaults.enabled = false
@@ -23738,6 +23741,7 @@ definition portrait.defaults.enabled = false
 definition portrait.lazyBackends = true
 definition raidTarget.defaults.enabled = true
 definition raidTarget.defaults.size = 12
+definition rangeDefaults.enabled = true
 definition readyCheck = true
 definition rows = {{defaults={enabled=true,height=36,left={size=10},right={format="health:percent",size=9}},key="health",label="Health",options={{default="class",key="colorMode",label="Bar colour",type="select",values={{"class","Class / reaction colour"},{"gradient","Health gradient"},{"theme","Theme colour"}}}},spec={formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","health:current","health:value","health:percent","health:current:percent","health:value:percent","health:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","cast:name","level:class:cast","level:info:cast","threat"},overheal=true,pendingDamage=true,segments={{colorInherit="colors.heal",key="heal",label="Incoming heals",mode="append"},{appendToFill=true,colorInherit="colors.absorb",configurablePlacement=true,key="absorb",label="Absorb shields",mode="overlay"},{colorInherit="colors.healAbsorb",key="healAbsorb",label="Heal absorbs",mode="inset"}},textDefaults={belowLeft={enabled=false,format="level:class"},left="name",right="health:value"},valueKind="health"}},{defaults={enabled=true,height=6,right={format="power:percent",size=8}},key="power",label="Power",spec={colorInherit="colors.mana",formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","power:current","power:value","power:percent","power:current:percent","power:value:percent","power:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","threat"},segments={{colorInherit="colors.powerCost",key="cost",label="Spell cost",mode="inset"}},textDefaults={right="power:value"},valueKind="power"}}}
 definition sample.absorb = 900
@@ -28797,7 +28801,7 @@ definition width = 85
 ## clickgrid.settings
 option panel type="group" label="Panel layout"
 option panel.enabled type="toggle" label="Show healing panel" default=true
-option panel.hideBlizzardFrames type="toggle" label="Hide Blizzard party and raid frames" default=false tooltip=#1cad414b
+option panel.hideBlizzardFrames type="toggle" label="Hide Blizzard party and raid frames" default=true tooltip=#1cad414b
 option panel.groupTools type="toggle" label="Show group tools" default=true tooltip=#49945ee1 hidden
 option panel.showSolo type="toggle" label="Show when solo" default=true
 option panel.roleOrder type="select" label="Member role order" default="roster" values=#46f36583 tooltip=#b8409360
@@ -28898,13 +28902,13 @@ option indicators.summonOrder type="range" label="Summon icon order" default=7 m
 option indicators.summonGap type="range" label="Summon icon gap" default=2 min=0 max=20 step=1 tooltip=#bd35420d hidden
 option indicators.summonOffsetX type="range" label="Summon icon horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#eb5f914e hidden
 option indicators.summonOffsetY type="range" label="Summon icon vertical offset" default=0 min=-100 max=100 step=1 tooltip=#eb5f914e hidden
-option indicators.threat type="toggle" label="Threat" default=false
+option indicators.threat type="toggle" label="Threat" default=true
 option indicators.threatStyle type="select" label="Threat style" default="highlight" values=#9f5fac9f tooltip=#68869441 hidden
 option indicators.threatGlow type="group" label="Threat glow" hidden
 option indicators.threatGlow.size type="range" label="Glow size" default=12 min=4 max=32 step=1 tooltip=#885cb368
 option indicators.threatGlow.opacity type="range" label="Glow opacity" default=1 min=0.1 max=1 step=0.05
 option indicators.threatGlow.corners type="select" label="Glow corners" default="sharp" values=#588056eb tooltip=#0be64519
-option indicators.dispel type="toggle" label="Dispellable debuff glow" default=false tooltip=#f7b90564
+option indicators.dispel type="toggle" label="Dispellable debuff glow" default=true tooltip=#f7b90564
 option indicators.dispelFilter type="select" label="Dispellable by" default="HARMFUL|RAID" values=#77fc2dc4 tooltip=#a27ba28b hidden
 option indicators.dispelGlow type="group" label="Dispellable glow" hidden
 option indicators.dispelGlow.size type="range" label="Glow size" default=12 min=4 max=32 step=1 tooltip=#885cb368 hidden
@@ -28963,7 +28967,7 @@ default indicators.deathOffsetY = 0
 default indicators.deathOrder = 5
 default indicators.deathPosition = "TOP"
 default indicators.deathSize = 14
-default indicators.dispel = false
+default indicators.dispel = true
 default indicators.dispelFilter = "HARMFUL|RAID"
 default indicators.dispelGlow.corners = "sharp"
 default indicators.dispelGlow.opacity = 1
@@ -29009,7 +29013,7 @@ default indicators.summonOffsetY = 0
 default indicators.summonOrder = 7
 default indicators.summonPosition = "TOP"
 default indicators.summonSize = 14
-default indicators.threat = false
+default indicators.threat = true
 default indicators.threatGlow.corners = "sharp"
 default indicators.threatGlow.opacity = 1
 default indicators.threatGlow.size = 12
@@ -29018,7 +29022,7 @@ default panel.columns = 4
 default panel.enabled = true
 default panel.flow = "down"
 default panel.groupTools = true
-default panel.hideBlizzardFrames = false
+default panel.hideBlizzardFrames = true
 default panel.mode = "subgroups"
 default panel.roleOrder = "roster"
 default panel.rows = 10
@@ -29099,7 +29103,7 @@ resolved indicators.deathOffsetY = 0
 resolved indicators.deathOrder = 5
 resolved indicators.deathPosition = "TOP"
 resolved indicators.deathSize = 14
-resolved indicators.dispel = false
+resolved indicators.dispel = true
 resolved indicators.dispelFilter = "HARMFUL|RAID"
 resolved indicators.dispelGlow.corners = "sharp"
 resolved indicators.dispelGlow.opacity = 1
@@ -29145,7 +29149,7 @@ resolved indicators.summonOffsetY = 0
 resolved indicators.summonOrder = 7
 resolved indicators.summonPosition = "TOP"
 resolved indicators.summonSize = 14
-resolved indicators.threat = false
+resolved indicators.threat = true
 resolved indicators.threatGlow.corners = "sharp"
 resolved indicators.threatGlow.opacity = 1
 resolved indicators.threatGlow.size = 12
@@ -29154,7 +29158,7 @@ resolved panel.columns = 4
 resolved panel.enabled = true
 resolved panel.flow = "down"
 resolved panel.groupTools = true
-resolved panel.hideBlizzardFrames = false
+resolved panel.hideBlizzardFrames = true
 resolved panel.mode = "subgroups"
 resolved panel.roleOrder = "roster"
 resolved panel.rows = 10
