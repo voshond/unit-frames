@@ -20,6 +20,8 @@ spec: everything Bar takes (segments, colorInherit), plus
                 at the configured height (a covering castbar uses it). Texts
                 live on the bar and follow it, so frames anchored to them
                 (icons before the name) need the forbidden layout aspect too.
+  lazyTexts     create a text the first time it is switched on; until then
+                GetText returns nil for it and `texts` leaves it out
 ]]
 local TextBar = ns.Component:Extend("TextBar")
 
@@ -49,12 +51,19 @@ function TextBar:OnCreate(parent, spec)
 		self.bar = self:NewChild("bar", Bar.New, Bar, parent, self:ChildConfig("bar"), spec)
 		self.frame = self.bar:GetFrame()
 	end
-	local host = self.bar:GetTextParent()
 	self.texts = {}
-	for _, slot in ipairs(TextBar.SLOTS) do
-		self.texts[slot.key] = self:NewChild(slot.key, Text.New, Text, host, self:ChildConfig(slot.key),
-			{ host = host, formats = spec.formats, context = TextContext(spec), schemaOwner = spec.schemaOwner })
-	end
+	if spec.lazyTexts then return end
+	for _, slot in ipairs(TextBar.SLOTS) do self:CreateText(slot, self.NewChild) end
+end
+
+-- newChild: NewChild during construction, NewLateChild while applying.
+function TextBar:CreateText(slot, newChild)
+	local spec, host = self.spec, self.bar:GetTextParent()
+	local text = newChild(self, slot.key, Text.New, Text, host, self:ChildConfig(slot.key),
+		{ host = host, formats = spec.formats, context = TextContext(spec), schemaOwner = spec.schemaOwner })
+	self.texts[slot.key] = text
+	if self.textWidth then text:SetHostSize(self.textWidth, self.textHeight) end
+	return text
 end
 
 -- Text slot schemas and defaults, shared by every row with the same formats
@@ -124,29 +133,35 @@ function TextBar:OnApply(cfg)
 	local centred = cfg.textLayout == "centred"
 	for _, slot in ipairs(TextBar.SLOTS) do
 		local text = self.texts[slot.key]
-		local above, below = slot.below, self:BelowSlot(slot.key)
-		if centred then
-			-- A block's lines sit around the middle by their font sizes and
-			-- the gap: plain settings, never the (possibly secret) geometry.
-			local gap = cfg.lineGap
-			if above and cfg[above].enabled and cfg[slot.key].enabled then
-				text:SetAutoVertical("middle", -(cfg[above].size + gap) / 2)
-			elseif below and cfg[below].enabled and cfg[slot.key].enabled then
-				text:SetAutoVertical("middle", (cfg[below].size + gap) / 2)
-			else
-				text:SetAutoVertical("middle")
-			end
-		elseif above then
-			text:SetAutoVertical("bottom")
-		else
-			text:SetAutoVertical(below and cfg[below].enabled and "top" or "middle")
-		end
-		self:ApplyChild(text, slot.key, cfg)
+		if not text and cfg.enabled and cfg[slot.key].enabled then text = self:CreateText(slot, self.NewLateChild) end
+		if text then self:ApplyText(text, slot, cfg, centred) end
 	end
 	for _, line in ipairs(TextBar.LINES) do
-		self.texts[line[1]]:SetTrailingSpace(self:SharedLineSpace(cfg, line[1], line[2]))
+		local text = self.texts[line[1]]
+		if text then text:SetTrailingSpace(self:SharedLineSpace(cfg, line[1], line[2])) end
 	end
 	self:LayoutTextBounds()
+end
+
+function TextBar:ApplyText(text, slot, cfg, centred)
+	local above, below = slot.below, self:BelowSlot(slot.key)
+	if centred then
+		-- A block's lines sit around the middle by their font sizes and
+		-- the gap: plain settings, never the (possibly secret) geometry.
+		local gap = cfg.lineGap
+		if above and cfg[above].enabled and cfg[slot.key].enabled then
+			text:SetAutoVertical("middle", -(cfg[above].size + gap) / 2)
+		elseif below and cfg[below].enabled and cfg[slot.key].enabled then
+			text:SetAutoVertical("middle", (cfg[below].size + gap) / 2)
+		else
+			text:SetAutoVertical("middle")
+		end
+	elseif above then
+		text:SetAutoVertical("bottom")
+	else
+		text:SetAutoVertical(below and cfg[below].enabled and "top" or "middle")
+	end
+	self:ApplyChild(text, slot.key, cfg)
 end
 
 -- Slots on one line: the first gives way to the second at its right end.
@@ -164,9 +179,10 @@ at its font size. Nothing when the two don't share a line.
 function TextBar:SharedLineSpace(cfg, leftKey, rightKey)
 	local left, right = cfg[leftKey], cfg[rightKey]
 	local sample = ns.Units and ns.Units.SAMPLE
-	if not (sample and left.enabled and right.enabled and right.format ~= "none") then return 0 end
+	local rightText = self.texts[rightKey]
+	if not (sample and rightText and left.enabled and right.enabled and right.format ~= "none") then return 0 end
 	if left.justifyH ~= "LEFT" or right.justifyH ~= "RIGHT" or left.rotation ~= 0 or right.rotation ~= 0 then return 0 end
-	local shown = self.texts[rightKey]:GetTemplate().sample(sample):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	local shown = rightText:GetTemplate().sample(sample):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	if shown == "" then return 0 end
 	return math.ceil((#shown + 1) * right.size * GLYPH_WIDTH) + LINE_GAP
 end
@@ -215,6 +231,7 @@ function TextBar:LayoutTextBounds()
 	for _, text in pairs(self.texts) do text:SetHostSize(width, height) end
 end
 
+-- Nil for a lazy text that was never switched on.
 function TextBar:GetText(key)
 	return self.texts[key]
 end
@@ -230,7 +247,7 @@ function TextBar:EnabledTexts()
 				return nil
 			end
 			local text = self.texts[slot.key]
-			if text:IsEnabled() then
+			if text and text:IsEnabled() then
 				return slot.key, text
 			end
 		end

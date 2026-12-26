@@ -85,9 +85,9 @@ local function TagRow(frame, row, rowEnabled)
 	local TextTags = ns.TextTags
 	for _, slot in ipairs(ns.Components.TextBar.SLOTS) do
 		local text = row:GetText(slot.key)
-		local fs = text:GetFrame()
-		local template, preset = text:GetTemplate(), text:GetPresetTag()
-		if rowEnabled and text:IsEnabled() and not template.empty then
+		local fs = text and text:GetFrame()
+		if text and rowEnabled and text:IsEnabled() and not text:GetTemplate().empty then
+			local preset = text:GetPresetTag()
 			clearedTags[fs] = nil
 			if preset then
 				TextTags.Unbind(fs)
@@ -98,9 +98,9 @@ local function TagRow(frame, row, rowEnabled)
 				end
 			else
 				presetTags[fs] = nil
-				TextTags.Bind(frame, fs, template)
+				TextTags.Bind(frame, fs, text:GetTemplate())
 			end
-		else
+		elseif text then
 			ClearTag(frame, fs)
 		end
 	end
