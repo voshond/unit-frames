@@ -31,7 +31,7 @@ function CG:RefreshChanges(kind, path)
 	end
 	if kind ~= "settings" or not UF.Schema.Find(self.Config.schema, path) then return { full = true } end
 	local root = path:match("^[^%.]+")
-	if root == "indicators" or root == "slots" then return { [root] = true } end
+	if root == "indicators" or root == "slots" or root == "missingBuffs" then return { [root] = true } end
 	if root == "titles" or root == "border" or root == "panel" then
 		return { layout = true, blizzard = root ~= "titles" }
 	end

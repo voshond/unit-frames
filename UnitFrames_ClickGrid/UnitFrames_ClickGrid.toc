@@ -11,6 +11,7 @@
 Core\Init.lua
 Groups\Definitions.lua
 Groups\Ordering.lua
+Buffs\Catalogue.lua
 Core\Config.lua
 Bindings\Compiler.lua
 Bindings\Announce.lua
@@ -28,6 +29,10 @@ Groups\Refresh.lua
 Groups\Panel.lua
 Integration\GroupTools.lua
 Integration\BlizzardFrames.lua
+Buffs\Scan.lua
+Buffs\Icons.lua
+Buffs\Button.lua
+Buffs\Runtime.lua
 Groups\Headers.lua
 Groups\Runtime.lua
 Preview.lua

@@ -153,6 +153,7 @@ function Preview:FeedCell(cell, index, live, unit)
 			UF.Units:ShowSample(cell.target, targetValues)
 		end
 	end
+	CG.MissingBuffs:FeedPreview(cell, index, live, unit)
 	self:FeedInlinePet(cell, index, live, unit)
 end
 
