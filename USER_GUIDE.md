@@ -268,6 +268,20 @@ unit and ClickGrid member bar; the ClickGrid preview shows one, two and three
 levels on members 1, 4 and 5. In the Health bar preview, set **Health %** and
 **Incoming heals %** to add up to more than 100, 125 or 150.
 
+## Heals over time
+
+**Health > Heals over time > Show heals over time** (off by default) marks
+the healing your own Renew, Rejuvenation, Regrowth or Riptide will still do,
+after the incoming heals. It shrinks with each tick. It goes when the heal
+ends, is dispelled or is used up. **Heal over time colour** and **Heal over
+time texture** set its look. A full health bar has no room for it.
+
+The amount is an estimate, because the game hides heal amounts in combat. It
+uses the spell's rank, its tooltip and your healing power. Heals cast before
+a `/reload` are not counted, and neither are heals on pets. When the game
+hides who a cast was for, the bar shows nothing. The **Overheal** edge does
+not count these heals.
+
 ## Text formats
 
 **Character name** shows the unit's name without its Forever surname.
