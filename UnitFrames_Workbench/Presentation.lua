@@ -56,6 +56,7 @@ function Presentation.Hint(pageId, section)
 	if pageId == "@power" then return "The resource shown depends on the unit." end
 	if pageId == "@castbar" then return "This frame's cast bar is independent of Cast bar & swing timers." end
 	if pageId == "@comboPoints" then return "Combo points are available for rogues and druids. Target frames show points on your current target." end
+	if pageId == "@totems" then return "Totems are available for shamans. Right-click an icon on the live frame to dismiss its totem." end
 	if pageId == "@states" then return "Resting text uses a text-slot preset. For Offline / dead text, choose Custom and select that piece source." end
 	if pageId == "@auras" then
 		if section.id:find(":slots", 1, true) then return "Pin friendly buff spell IDs to fixed positions. Slots share member external aura artwork, including its on/off state." end

@@ -95,6 +95,15 @@ local function Values(unit, d, healthPct, time)
 	if d.comboPoints then
 		v.comboPoints = time and math.floor(time) % (v.comboPointsMax + 1) or d.comboPoints
 	end
+	-- The first totems stand; animated, they run out and start again.
+	for index = #v.totems, 1, -1 do
+		local totem = v.totems[index]
+		if index > (d.totems or 0) then
+			v.totems[index] = nil
+		elseif time then
+			totem.remaining = (totem.remaining - time - 1) % totem.duration + 1
+		end
+	end
 	v.showCast = d.showCast
 	v.status = d.status ~= "none" and d.status or nil
 	v.raidTarget = d.raidTarget
@@ -215,6 +224,11 @@ local function RegisterUnit(unit)
 			max = sample.comboPointsMax, step = 1, default = sample.comboPoints,
 			hidden = function() return not UF.Units.PlayerHasComboPoints() end,
 			tooltip = "Static holds this count; Animated counts up and empties again. Shown for rogues and druids, while the frame's Combo points row is enabled." }
+	end
+	if def.totems then
+		schema[#schema + 1] = { key = "totems", type = "range", label = "Totems", min = 0, max = #sample.totems, step = 1,
+			default = #sample.totems, hidden = function() return not UF.Units.PlayerHasTotems() end,
+			tooltip = "Sample totems that stand, in the order shown. Animated runs their time down and starts again. Shown for shamans, while the frame's Totems are enabled." }
 	end
 	Workbench:Register({
 		id = "unit." .. unit,
