@@ -93,6 +93,7 @@ Units\Drivers.lua
 Units\Elements.lua
 Units\TextTags.lua
 Units\TargetFollow.lua
+Units\PollTurns.lua
 Units\Style.lua
 Units\Preview.lua
 
