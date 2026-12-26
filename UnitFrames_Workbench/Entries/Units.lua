@@ -91,6 +91,14 @@ local function Values(unit, d, healthPct, time)
 	v.pendingDamage = PendingDamage(v.healthMax * d.dots / 100, time)
 	if d.execute then v.executeHit = v.healthMax * d.execute / 100 end
 	if d.xp then v.xp = v.xpMax * d.xp / 100 end
+	-- Animated: a mana spell every seven seconds, so the spark also rests.
+	if d.fiveSecondRule then
+		v.fiveSecondRule = d.fiveSecondRule / 100
+		if time then
+			local progress = time % 7 / UF.FiveSecondRule.SECONDS
+			v.fiveSecondRule = progress <= 1 and progress or nil
+		end
+	end
 	-- Animated: one more point per second, then empty again.
 	if d.comboPoints then
 		v.comboPoints = time and math.floor(time) % (v.comboPointsMax + 1) or d.comboPoints
@@ -185,6 +193,8 @@ local function RegisterUnit(unit)
 	if unit == "player" then
 		schema[#schema + 1] = { key = "resting", type = "toggle", label = "Resting", default = false,
 			tooltip = "Preview the resting border, resting icon and Resting (zZz) text. Static holds the resting colour; Animated pulses it." }
+		schema[#schema + 1] = { key = "fiveSecondRule", type = "range", label = "Five-second rule %", min = 0, max = 100, step = 1, default = 60,
+			tooltip = "How far the five-second rule spark has crossed the mana bar. Enable it in the frame's Power style first. Animated casts a mana spell every seven seconds." }
 		schema[#schema + 1] = Range("xp", "XP %", 42)
 	else
 		schema[#schema + 1] = { key = "npc", type = "toggle", label = "NPC", default = sample.isPlayer == false }
