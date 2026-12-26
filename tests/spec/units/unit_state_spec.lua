@@ -114,6 +114,15 @@ describe("Dead & ghost and offline looks", function()
 		assert.equals("dead", uf:GetUnitState(), "releasing makes a ghost")
 		handlers.UNIT_HEALTH[1](frame, "UNIT_HEALTH", "party1")
 		assert.equals("dead", uf:GetUnitState(), "another unit's event leaves it alone")
+		frame:Show()
+		Mock.ghosts.player = nil
+		handlers.UNIT_HEALTH[1](frame, "UNIT_HEALTH", "player")
+		assert.equals("dead", uf:GetUnitState(), "health events wait for the rendered frame")
+		ns.FrameQueue.driver:RunScript("OnUpdate", 0.016)
+		assert.is_nil(uf:GetUnitState())
+		Mock.ghosts.player = true
+		handlers.PLAYER_ALIVE[1](frame, "PLAYER_ALIVE")
+		assert.equals("dead", uf:GetUnitState())
 		Mock.ghosts.player = nil
 		handlers.PLAYER_UNGHOST[1](frame, "PLAYER_UNGHOST")
 		AssertAlive()

@@ -738,7 +738,11 @@ describe("ClickGrid status indicators", function()
 			end
 		end
 		assert.is_true(frame:IsElementEnabled("UFCG_DeathIndicator"))
-		frame.RegisterEvent = function(_, event, _, shared) events[event] = shared or false end
+		local onHealth
+		frame.RegisterEvent = function(_, event, handler, shared)
+			events[event] = shared or false
+			if event == "UNIT_HEALTH" then onHealth = handler end
+		end
 		frame.UnregisterEvent = function(_, event) events[event] = nil end
 		assert.is_true(element.enable(frame))
 		assert.same({ UNIT_HEALTH = false, UNIT_CONNECTION = false, PLAYER_DEAD = true, PLAYER_ALIVE = true, PLAYER_UNGHOST = true }, events)
@@ -748,7 +752,10 @@ describe("ClickGrid status indicators", function()
 		assert.is_false(death:IsShown())
 		assert.same({ "CENTER", frame, "TOP", 0, 0 }, Anchor(ready:GetParent()))
 		Mock.dead.party1 = true
-		element.update(frame, "UNIT_HEALTH")
+		onHealth(frame, "UNIT_HEALTH", "party1")
+		assert.is_false(death:IsShown(), "health events wait for the rendered frame")
+		frame.IsVisible = function() return true end
+		UF.FrameQueue.driver:RunScript("OnUpdate", 0.016)
 		assert.is_true(death:IsShown())
 		assert.equals("RaidFrame-Icon-Rez", Atlas())
 		assert.same({ "CENTER", frame, "TOP", -8, 0 }, Anchor(ready:GetParent()))
