@@ -2,8 +2,8 @@ local _, CG = ...
 local UF = CG.UF
 
 --[[
-The current target's mark on a member or pet bar: a halo inside the cell edge
-(UF.Glow.Inside), above the bars and the other cell halos, below the icons.
+The current target's mark on a member or pet bar: light from the top
+edge (UF.Glow.Beam), above the bars and the other cell marks, below the icons.
 
 config: the status indicators (CG.TargetMarkSchema is part of them).
 spec: { unitFrame = the bar's UnitFrame, live = bind the oUF element on the unit button }
@@ -11,6 +11,9 @@ spec: { unitFrame = the bar's UnitFrame, live = bind the oUF element on the unit
 local TargetMark = UF.Component:Extend("ClickGridTargetMark")
 CG.TargetMark = TargetMark
 TargetMark.schema = CG.TargetMarkSchema
+
+-- The light's depth as a share of the bar's height: thinner than a debuff's.
+local DEPTH = 0.45
 
 --[[
 UFCG_TargetMark: whether the frame's unit is the player's target. The result
@@ -39,22 +42,19 @@ end)
 
 function TargetMark:OnCreate(button, spec)
 	self.button, self.unitFrame, self.live = button, spec.unitFrame, spec.live
-	self.frame = CG.CreateHalo("target", button, button)
+	self.frame = CG.CreateMark("target", button, button)
 end
 
 function TargetMark:OnApply(cfg)
 	if cfg.target then
 		UF.Glow.SyncLevel(self.frame)
-		UF.Glow.Inside(self.frame, 1, CG.CellMetrics(self.button, self.unitFrame))
+		local _, height, _, texel = CG.CellMetrics(self.button, self.unitFrame)
+		UF.Glow.Beam(self.frame, "TOP", height * DEPTH, texel)
 		UF.Glow.SetColor(self.frame, UF.Util.UnpackColor(cfg.targetColor))
 	else
 		self.frame:Hide()
 	end
 	if self.live then UF.Units.SetElement(self.button, "UFCG_TargetMark", cfg.target and self or nil) end
-end
-
-function TargetMark:OnRelease()
-	UF.Glow.Release(self.frame)
 end
 
 -- targeted: a boolean, plain or secret.

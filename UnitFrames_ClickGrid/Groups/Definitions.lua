@@ -158,17 +158,19 @@ end
 local readySchema = UF.Components.ReadyCheckIcon.schema
 -- Cells are short: their glows default to sharp corners.
 local CELL_GLOW_SCHEMA = UF.Schema.Override(UF.Glow.UNDER_SCHEMA, "corners", { default = "sharp" })
--- The dispel halo sits inside the cell (Glow.Inside): its reach and corners are the art's.
+-- The dispel light rises from the cell's bottom edge (Glow.Beam): only its
+-- opacity is a choice. Below 1 the debuff icons under it stay readable.
 local function Hidden() return true end
-local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA, "size", { hidden = Hidden }),
-	"corners", { hidden = Hidden })
+local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA,
+	"size", { hidden = Hidden }), "corners", { hidden = Hidden }), "opacity", { default = 0.75 })
 
 -- The current target's mark, on member and pet bars (Indicators/TargetMark.lua).
 local function NoTarget(c) return not c.target end
 CG.TargetMarkSchema = {
 	{ key = "target", type = "toggle", label = "Current target", default = true,
-		tooltip = "A halo inside the cell of the member or pet you have targeted. Works in combat." },
-	{ key = "targetColor", type = "color", label = "Target mark colour", default = { 1, 1, 1, 1 }, hidden = NoTarget },
+		tooltip = "Light from the top edge of the member or pet you have targeted. Works in combat." },
+	-- The accent of our own windows, which marks what is selected there.
+	{ key = "targetColor", type = "color", label = "Target mark colour", default = { 0.98, 0.78, 0.46, 1 }, hidden = NoTarget },
 }
 
 CG.IndicatorSchema = UF.Schema.Concat(
@@ -190,11 +192,11 @@ CG.IndicatorSchema = UF.Schema.Concat(
 		{ key = "threatStyle", type = "select", label = "Threat style", default = "highlight",
 			values = { { "highlight", "Cell highlight" }, { "glow", "Soft glow" } },
 			hidden = function(c) return not c.threat end,
-			tooltip = "Cell highlight draws a line and a glow inside the cell's edge. Soft glow draws a halo around the cell instead, which needs space between the cells." },
+			tooltip = "Cell highlight draws a line on the cell's edge with a glow inside it. Soft glow draws a halo around the cell instead, which needs space between the cells." },
 		{ key = "threatGlow", type = "group", label = "Threat glow", schema = CELL_GLOW_SCHEMA,
 			hidden = function(c) return not (c.threat and c.threatStyle == "glow") end },
 		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = true,
-			tooltip = "A halo inside the cell's edge while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
+			tooltip = "Light from the cell's bottom edge while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
 		{ key = "dispelFilter", type = "select", label = "Dispellable by", default = "HARMFUL|RAID",
 			values = { { "HARMFUL|RAID", "Me" }, { "HARMFUL|RAID_PLAYER_DISPELLABLE", "Anyone in the group" } },
 			hidden = function(c) return not c.dispel end,

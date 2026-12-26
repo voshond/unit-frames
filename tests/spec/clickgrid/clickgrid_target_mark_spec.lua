@@ -36,10 +36,10 @@ describe("ClickGrid target mark", function()
 		UF, CG = Helpers.LoadClickGrid(false, { settings = { indicators = { target = false } } })
 		local member = Cell().Member
 		assert.is_false(member:IsElementEnabled("UFCG_TargetMark"))
-		assert.is_nil(Mark(member):GetFrame().box)
+		assert.is_nil(Mark(member):GetFrame().beam)
 		CG.Config:Set("indicators.target", true)
 		assert.is_true(member:IsElementEnabled("UFCG_TargetMark"))
-		assert.is_not_nil(Mark(member):GetFrame().box)
+		assert.is_not_nil(Mark(member):GetFrame().beam)
 		assert.is_false(Mark(member):GetFrame():IsShown(), "hidden until the first check")
 		CG.Config:Set("indicators.target", false)
 		assert.is_false(member:IsElementEnabled("UFCG_TargetMark"))
@@ -50,7 +50,7 @@ describe("ClickGrid target mark", function()
 		CG.Config:Set("indicators.target", true)
 		local member = Cell().Member
 		local frame = Mark(member):GetFrame()
-		local box = frame.box
+		local beam = frame.beam
 		member.__unit = "party1"
 		assert.same({ { "party1", "target" } }, TargetChanged(member, true))
 		assert.is_true(frame:IsShown())
@@ -59,7 +59,7 @@ describe("ClickGrid target mark", function()
 		assert.equals(0, frame:GetAlpha())
 		TargetChanged(member, nil)
 		assert.equals(0, frame:GetAlpha(), "no answer is no target")
-		assert.equals(box, frame.box)
+		assert.equals(beam, frame.beam)
 		member.__unit = nil
 		assert.equals(0, #TargetChanged(member, true), "a cell without a unit asks nothing")
 	end)
@@ -95,25 +95,30 @@ describe("ClickGrid target mark", function()
 		assert.is_false(mark:GetFrame():IsShown())
 	end)
 
-	it("draws a line with an inner glow in the chosen colour", function()
+	it("lights the cell from its top edge, without padding, in the chosen colour", function()
+		local member = Cell().Member
+		local frame = Mark(member):GetFrame()
+		local accent = { UF.UI.context:ColorRGBA("accent") }
+		assert.equals(member, select(2, frame:GetPoint(1)))
+		assert.equals(0, select(4, frame:GetPoint(1)) or 0)
+		assert.same({ frame.beam, frame.source }, frame.textures)
+		for _, texture in ipairs(frame.textures) do
+			assert.equals("TOPLEFT", (texture:GetPoint(1)))
+			assert.same(accent, texture.__state.vertexColor, "our windows' selection colour by default")
+		end
+		assert.is_true(frame.beam:GetHeight() < member.uf.layout.height / 2, "thinner than a debuff's light")
 		CG.Config:Set("indicators.targetColor", { 1, 0.8, 0, 1 })
-		local box = Mark(Cell().Member):GetFrame().box
-		assert.equals("glowInner", box.glowTier)
-		assert.same({ 1, 0.8, 0, 1 }, box.corners.tl.__state.vertexColor)
-		assert.same({ 1, 0.8, 0, 1 }, box.glows["corner.tl"].__state.vertexColor)
+		for _, texture in ipairs(frame.textures) do assert.same({ 1, 0.8, 0, 1 }, texture.__state.vertexColor) end
 	end)
 
-	it("has a ring of its own around the threat and the dispel halo", function()
+	it("leaves the threat glow and the dispel light visible", function()
 		CG.Config:Set("indicators.threat", true)
 		CG.Config:Set("indicators.dispel", true)
 		local member = Cell().Member
 		local status = CG:GetGridButton(member).status
-		local rings = { Mark(member):GetFrame(), status.ThreatIndicator.Highlight, status.dispelGlow }
-		for index = 2, #rings do
-			local outer, inner = rings[index - 1], rings[index]
-			assert.is_true(select(4, outer:GetPoint(1)) < select(4, inner:GetPoint(1)), "ring " .. index)
-			assert.is_true(outer:GetFrameLevel() > inner:GetFrameLevel())
-		end
+		assert.is_true(status.ThreatIndicator.Highlight.box.glowShown)
+		assert.is_not_nil(status.dispelGlow.beam)
+		assert.is_true(Mark(member):GetFrame():GetFrameLevel() > status.ThreatIndicator.Highlight:GetFrameLevel())
 	end)
 
 	it("sits above the cell border, below the icons", function()
@@ -125,15 +130,12 @@ describe("ClickGrid target mark", function()
 		assert.is_true(level < levels.decorations)
 	end)
 
-	it("marks pets, over the edges of a bar too narrow for the art", function()
+	it("marks pets", function()
 		CG.Config:Set("indicators.target", true)
 		local pet = Cell().Pet
 		local mark = Mark(pet)
 		assert.is_true(pet:IsElementEnabled("UFCG_TargetMark"))
-		local _, texel = UF.Glow.Metrics(pet)
-		local frame = mark:GetFrame()
-		local grown = -2 * select(4, frame:GetPoint(1))
-		assert.is_true(pet.uf.layout.width + grown >= 17 * texel - 1e-6)
+		assert.is_not_nil(mark:GetFrame().beam)
 		pet.__unit = "partypet1"
 		assert.same({ { "partypet1", "target" } }, TargetChanged(pet, Mock.Secret(true)))
 		assert.equals(1, mark:GetFrame():GetAlpha().secretValue)

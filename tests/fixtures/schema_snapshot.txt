@@ -29442,19 +29442,19 @@ option indicators.summonOrder type="range" label="Summon icon order" default=7 m
 option indicators.summonGap type="range" label="Summon icon gap" default=2 min=0 max=20 step=1 tooltip=#bd35420d hidden
 option indicators.summonOffsetX type="range" label="Summon icon horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#eb5f914e hidden
 option indicators.summonOffsetY type="range" label="Summon icon vertical offset" default=0 min=-100 max=100 step=1 tooltip=#eb5f914e hidden
-option indicators.target type="toggle" label="Current target" default=true tooltip=#5d463acf
-option indicators.targetColor type="color" label="Target mark colour" default={1,1,1,1} hidden
+option indicators.target type="toggle" label="Current target" default=true tooltip=#96471062
+option indicators.targetColor type="color" label="Target mark colour" default={0.98,0.78,0.46,1} hidden
 option indicators.threat type="toggle" label="Threat" default=true
-option indicators.threatStyle type="select" label="Threat style" default="highlight" values=#9f5fac9f tooltip=#345b4141 hidden
+option indicators.threatStyle type="select" label="Threat style" default="highlight" values=#9f5fac9f tooltip=#9d65c6c4 hidden
 option indicators.threatGlow type="group" label="Threat glow" hidden
 option indicators.threatGlow.size type="range" label="Glow size" default=12 min=4 max=32 step=1 tooltip=#885cb368
 option indicators.threatGlow.opacity type="range" label="Glow opacity" default=1 min=0.1 max=1 step=0.05
 option indicators.threatGlow.corners type="select" label="Glow corners" default="sharp" values=#588056eb tooltip=#0be64519
-option indicators.dispel type="toggle" label="Dispellable debuff glow" default=true tooltip=#a0d5cc71
+option indicators.dispel type="toggle" label="Dispellable debuff glow" default=true tooltip=#2def3cb1
 option indicators.dispelFilter type="select" label="Dispellable by" default="HARMFUL|RAID" values=#77fc2dc4 tooltip=#a27ba28b hidden
 option indicators.dispelGlow type="group" label="Dispellable glow" hidden
 option indicators.dispelGlow.size type="range" label="Glow size" default=12 min=4 max=32 step=1 tooltip=#885cb368 hidden
-option indicators.dispelGlow.opacity type="range" label="Glow opacity" default=1 min=0.1 max=1 step=0.05
+option indicators.dispelGlow.opacity type="range" label="Glow opacity" default=0.75 min=0.1 max=1 step=0.05
 option indicators.dispelGlow.corners type="select" label="Glow corners" default="sharp" values=#588056eb tooltip=#0be64519 hidden
 option indicators.phase type="toggle" label="Different phase" default=true
 option indicators.size type="range" label="Other status icon size" default=14 min=8 max=32 step=1
@@ -29671,7 +29671,7 @@ default indicators.deathSize = 14
 default indicators.dispel = true
 default indicators.dispelFilter = "HARMFUL|RAID"
 default indicators.dispelGlow.corners = "sharp"
-default indicators.dispelGlow.opacity = 1
+default indicators.dispelGlow.opacity = 0.75
 default indicators.dispelGlow.size = 12
 default indicators.leader = true
 default indicators.leaderGap = 2
@@ -29715,7 +29715,7 @@ default indicators.summonOrder = 7
 default indicators.summonPosition = "TOP"
 default indicators.summonSize = 14
 default indicators.target = true
-default indicators.targetColor = {1,1,1,1}
+default indicators.targetColor = {0.98,0.78,0.46,1}
 default indicators.threat = true
 default indicators.threatGlow.corners = "sharp"
 default indicators.threatGlow.opacity = 1
@@ -29935,7 +29935,7 @@ resolved indicators.deathSize = 14
 resolved indicators.dispel = true
 resolved indicators.dispelFilter = "HARMFUL|RAID"
 resolved indicators.dispelGlow.corners = "sharp"
-resolved indicators.dispelGlow.opacity = 1
+resolved indicators.dispelGlow.opacity = 0.75
 resolved indicators.dispelGlow.size = 12
 resolved indicators.leader = true
 resolved indicators.leaderGap = 2
@@ -29979,7 +29979,7 @@ resolved indicators.summonOrder = 7
 resolved indicators.summonPosition = "TOP"
 resolved indicators.summonSize = 14
 resolved indicators.target = true
-resolved indicators.targetColor = {1,1,1,1}
+resolved indicators.targetColor = {0.98,0.78,0.46,1}
 resolved indicators.threat = true
 resolved indicators.threatGlow.corners = "sharp"
 resolved indicators.threatGlow.opacity = 1

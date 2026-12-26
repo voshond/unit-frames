@@ -7,9 +7,11 @@ style. A holder frame carries the glow; toggle the holder, never its pieces.
 - Glow.Box: the outer glow of a FramesUI Box with no fill and a transparent
   line, coloured raw (secret threat colours). Its size picks a reach step
   and its corners the box's corners, as on the unit frames' FramesUI border.
-- Glow.Inside: a coloured line with a glow towards the middle, drawn over the
-  frame's bars: for cells that touch, where a glow around the frame has no
-  room. Raw colours (secret values pass), or the engine's dispel tint.
+- Glow.Edge: a coloured line on the frame's outermost pixels with a glow
+  towards the middle, drawn over the frame's bars: for cells that touch, where
+  a glow around the frame has no room. Raw colours (secret values pass).
+- Glow.Beam: light from the frame's top or bottom edge, one texture. Takes raw
+  colours, or the engine's dispel tint once the caller registers it.
 - Glow.Compact: the glow pieces of a FramesUI compact border with its lines
   hidden, handed to the caller (tint = false) for the engine's dispel tint.
 
@@ -56,16 +58,14 @@ local SyncLevel = Glow.SyncLevel
 --[[
 A hidden holder. With `frame` (the frame the glow belongs to)
 it covers that frame one frame level below it, so the frame's backdrop and
-contents sit on top of the glow, or `offset` levels above it (Glow.Inside,
-whose line `grow` moves outwards in texels, inwards below zero).
+contents sit on top of the glow, or `offset` levels above it (Glow.Edge).
 It stays `parent`'s child for its visibility either way. Its art comes with
-the first Glow.Box, Glow.Inside or Glow.Compact.
+the first Glow.Box, Glow.Edge, Glow.Beam or Glow.Compact.
 ]]
-function Glow.Create(parent, frame, offset, grow)
+function Glow.Create(parent, frame, offset)
 	local holder = CreateFrame("Frame", nil, parent)
 	holder:SetAllPoints(frame or parent)
 	holder.textures = {}
-	holder.grow = grow or 0
 	levelFrames[holder], levelOffsets[holder] = frame, offset or -1
 	SyncLevel(holder)
 	holder:Hide()
@@ -150,61 +150,94 @@ function Glow.Apply(holder, cfg, width, height, size, texel)
 	return box
 end
 
--- A Box's walls stay apart from this many texels on.
-local MIN_TEXELS = 17
+-- The Box's line lies this many texels inside its frame.
+local LINE_INSET = 2
+local LINE_TEXELS = 2
+
+local function EdgeLines(holder)
+	local lines = {}
+	for index = 1, 4 do lines[index] = holder:CreateTexture(nil, "OVERLAY") end
+	local top, bottom, left, right = unpack(lines)
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	bottom:SetPoint("BOTTOMLEFT")
+	bottom:SetPoint("BOTTOMRIGHT")
+	left:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+	left:SetPoint("BOTTOMLEFT", bottom, "TOPLEFT")
+	right:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT")
+	right:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
+	for _, line in ipairs(lines) do line:SetColorTexture(1, 1, 1, 1) end
+	return lines
+end
 
 --[[
-The holder's line and inner glow for a frame of this size, made on first use
-(nil while FramesUI is refused); it keeps its colour. On a frame thinner than
-a Box can be, the holder grows evenly over its edges. holder.textures lists
-every piece. With `swap` a size change makes new pieces and returns the old
-ones: the caller takes those from the engine (see Glow.Compact).
+The holder's line on the outermost pixels of its frame, made on first use.
+The inner glow is that of a FramesUI Box whose own line would lie there
+(nothing while FramesUI is refused). The holder keeps its
+colour.
 ]]
-function Glow.Inside(holder, opacity, width, height, size, texel, swap)
-	if not ns.UI.ready then return nil end
-	local frame = levelFrames[holder]
-	local growX = math.max(holder.grow, math.ceil(MIN_TEXELS - width / texel) / 2) * texel
-	local growY = math.max(holder.grow, math.ceil(MIN_TEXELS - height / texel) / 2) * texel
-	width, height = width + 2 * growX, height + 2 * growY
-	holder.inside = holder.inside or {}
-	local changed = ns.UI.lib.Pieces.Changed(holder.inside, width, height, size, texel)
-	if changed then
-		holder:ClearAllPoints()
-		holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -growX, growY)
-		holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", growX, -growY)
-	end
-	local box, previous = holder.box, nil
-	if box and changed then
-		if swap then
-			box:Release()
-			previous, box = holder.textures, nil
-		else
-			box.opts.thin, box.opts.narrow = height < 2 * size or nil, width < 2 * size or nil
-			box:SetMetrics(size, texel, width, height)
+function Glow.Edge(holder, width, height, size, texel, opacity)
+	if not holder.lines then holder.lines = EdgeLines(holder) end
+	if holder.lineTexel ~= texel then
+		holder.lineTexel = texel
+		for index, line in ipairs(holder.lines) do
+			if index <= 2 then line:SetHeight(LINE_TEXELS * texel) else line:SetWidth(LINE_TEXELS * texel) end
 		end
 	end
-	if not box then
-		ns.Perf:Count("glowBox")
-		box = ns.UI.context:Box(holder, {
-			fill = false, shadow = false, instant = true, overlay = false, corners = "sharp",
-			thin = height < 2 * size or nil, narrow = width < 2 * size or nil,
-			metrics = { size = size, texel = texel, width = width, height = height },
-		})
-		holder.box = box
-	end
-	box:SetGlow(true, "accent", "inner", opacity)
-	if changed then
-		holder.textures = {}
-		for _, list in ipairs({ box.corners, box.edges, box.glows }) do
-			for _, texture in pairs(list) do holder.textures[#holder.textures + 1] = texture end
+	if ns.UI.ready then
+		local grow = LINE_INSET * texel
+		if not holder.glowHost then
+			holder.glowHost = CreateFrame("Frame", nil, holder)
+			holder.glowHost:SetFrameLevel(holder:GetFrameLevel())
+			holder.metrics = {}
 		end
+		width, height = width + 2 * grow, height + 2 * grow
+		if ns.UI.lib.Pieces.Changed(holder.metrics, size, texel, width, height) then
+			holder.glowHost:SetPoint("TOPLEFT", -grow, grow)
+			holder.glowHost:SetPoint("BOTTOMRIGHT", grow, -grow)
+			if holder.box then
+				holder.box.opts.thin = height < 2 * size or nil
+				holder.box:SetMetrics(size, texel, width, height)
+			end
+		end
+		if not holder.box then
+			ns.Perf:Count("glowBox")
+			holder.box = ns.UI.context:Box(holder.glowHost, {
+				lines = false, fill = false, shadow = false, instant = true, overlay = false, corners = "sharp",
+				thin = height < 2 * size or nil,
+				metrics = { size = size, texel = texel, width = width, height = height },
+			})
+		end
+		holder.box:SetGlow(true, "accent", "inner", opacity)
 	end
 	local color = holder.color
-	if color then
-		box:SetBorderColorRGBA(color[1], color[2], color[3], color[4])
-		box:SetGlowColor(color[1], color[2], color[3], color[4])
+	if color then Glow.SetColor(holder, color[1], color[2], color[3], color[4]) end
+end
+
+-- The holder's light from its "TOP" or "BOTTOM" edge, `height` deep, made on
+-- first use (nil while FramesUI is refused). With a texel it starts at a solid
+-- line on that edge.
+function Glow.Beam(holder, edge, height, texel)
+	if not ns.UI.ready then return nil end
+	if not holder.beam then
+		holder.beam = holder:CreateTexture(nil, "ARTWORK")
+		holder.beam:SetPoint(edge .. "LEFT")
+		holder.beam:SetPoint(edge .. "RIGHT")
+		ns.UI.lib.Pieces.SetBeam(holder.beam, edge:lower(), "strong")
+		holder.textures = { holder.beam }
 	end
-	return previous
+	holder.beam:SetHeight(height)
+	if texel then
+		if not holder.source then
+			holder.source = holder:CreateTexture(nil, "OVERLAY")
+			holder.source:SetPoint(edge .. "LEFT")
+			holder.source:SetPoint(edge .. "RIGHT")
+			holder.source:SetColorTexture(1, 1, 1, 1)
+			holder.textures[2] = holder.source
+		end
+		holder.source:SetHeight(LINE_TEXELS * texel)
+	end
+	return holder.beam
 end
 
 --[[
@@ -310,8 +343,8 @@ function Glow.SetColor(holder, r, g, b, a)
 	holder.color = color
 	color[1], color[2], color[3], color[4] = r, g, b, a
 	ns.Perf:Count("glowColorWrite")
+	for _, line in ipairs(holder.lines or {}) do line:SetVertexColor(r, g, b, a) end
 	if holder.box then
-		if holder.inside then holder.box:SetBorderColorRGBA(r, g, b, a) end
 		holder.box:SetGlowColor(r, g, b, a)
 		return
 	end
@@ -322,5 +355,5 @@ end
 function Glow.Release(holder)
 	if not holder.box then return end
 	holder.box:Release()
-	holder.box, holder.signature, holder.metrics, holder.inside = nil, nil, nil, nil
+	holder.box, holder.signature, holder.metrics = nil, nil, nil
 end

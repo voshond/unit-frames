@@ -210,10 +210,9 @@ and new profiles use the new ones.
     button hide there, and the key does nothing in combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
   summon, phase, threat and native private-aura anchors, subject to
-  client support. Threat, the current target and dispellable debuffs each draw
-  a halo, a line with a glow, inside the cell's edge and over its bars. Each
-  has a ring of its own, the target outside and the debuff inside, so one cell
-  can show all three. **Threat style > Soft glow** draws the threat around the
+  client support. Threat is a line on the cell's edge with a glow inside it,
+  the current target a thin light from the top edge, and a dispellable debuff
+  light from the bottom edge, so one cell can show all three. **Threat style > Soft glow** draws the threat around the
   cell instead, which needs space between the cells.
   **Dispellable debuff glow** takes the debuff type's
   colour while the member has a debuff you (or anyone in the group) can

@@ -37,12 +37,13 @@ for _, item in ipairs(PLACED) do PLACEMENT_KEYS[item[1]] = UF.IconPlacement.Pref
 -- Private aura row offsets from the cell edge it sits on.
 local PRIVATE_INSETS = { RIGHT = { -2, 0 }, LEFT = { 2, 0 }, TOP = { 0, -2 }, BOTTOM = { 0, 2 }, CENTER = { 0, 0 } }
 
--- The halos at a cell's edge, over its bars and border: one ring each, so a
--- targeted tank with a debuff shows all three. The level above the cell, and
--- how far the line moves outwards (texels).
-local HALOS = { target = { 23, 2 }, threat = { 22, 0 }, dispel = { 21, -2 } }
-function CG.CreateHalo(key, parent, button)
-	return UF.Glow.Create(parent, button, HALOS[key][1], HALOS[key][2])
+-- The marks of a cell, over its bars and border, each in a shape of its own,
+-- so a targeted tank with a debuff shows all three: threat is a line on the
+-- edge with a glow, the target light from the top, a debuff light from the bottom.
+-- Their levels above the cell.
+local MARK_LEVELS = { target = 23, threat = 22, dispel = 21 }
+function CG.CreateMark(key, parent, button)
+	return UF.Glow.Create(parent, button, MARK_LEVELS[key])
 end
 
 -- Spirit healer artwork used by the original resurrection indicator.
@@ -141,10 +142,10 @@ local function ColorThreat(threat, r, g, b, a)
 end
 
 --[[
-UFCG_DispelGlow: a halo inside the cell's edge while the member has a dispellable
+UFCG_DispelGlow: light from the cell's bottom edge while the member has a dispellable
 debuff. Auras are secret, so a hidden native aura slot is the gate: the
 engine shows its button only while a matching debuff exists, and tints the
-pieces registered on it by dispel type (native colours). The halo is owned
+texture registered on it by dispel type (native colours). The light is owned
 by that button but covers the whole cell, above its bars: cells stand one
 unit apart, so a glow around or under them has no room. No aura data is read.
 ]]
@@ -260,7 +261,7 @@ function Status:OnCreate(button, spec)
 
 	local threat = Host(overlay)
 	threat:SetAllPoints(button)
-	threat.Highlight = CG.CreateHalo("threat", threat, button)
+	threat.Highlight = CG.CreateMark("threat", threat, button)
 	-- Under the cell like the unit frames' glows; the host still toggles it.
 	threat.Glow = UF.Glow.Create(threat, button)
 	threat.Override = Threat
@@ -314,7 +315,7 @@ function Status:InitDispelSlot(slot)
 	slot:SetSize(1, 1)
 	slot:SetPoint("CENTER", self.frame, "CENTER")
 	-- Its art comes with the first restyle that has the glow on.
-	local glow = CG.CreateHalo("dispel", slot, self.button)
+	local glow = CG.CreateMark("dispel", slot, self.button)
 	glow:Show()
 	self.dispelSlot, self.dispelGlow = slot, glow
 end
@@ -323,29 +324,20 @@ function Status:SetDispelUnit(unit)
 	UF.AuraContainers.Follow(self.dispelContainer, unit)
 end
 
--- The opacity is the holder's: the engine's tint replaces a piece's alpha.
--- Returns the pieces a new cell size replaced.
+-- The opacity is the holder's: the engine's tint replaces a texture's alpha.
 local function DrawDispel(status, glow)
 	UF.Glow.SyncLevel(glow)
 	glow:SetAlpha(status.resolved.dispelGlow.opacity)
-	local width, height, size, texel = CG.CellMetrics(status.button, status.unitFrame)
-	return UF.Glow.Inside(glow, 1, width, height, size, texel, true)
+	return UF.Glow.Beam(glow, "BOTTOM", status.unitFrame.layout.height)
 end
 
 -- The live glow descends from a native aura button, which denies addon access
 -- while aura data is secret: restyle it at the next combat end then.
--- The pieces take the engine's tint; a new cell size swaps
--- the registered pieces, removing the old ones from the engine first.
 local function RestyleDispel(status)
-	local glow, slot = status.dispelGlow, status.dispelSlot
-	if not (status.resolved.dispel or glow.box) then return end
-	local previous = DrawDispel(status, glow)
-	for _, piece in ipairs(previous or {}) do
-		slot:RemoveDispelTypeTexture(piece)
-		piece:Hide()
-	end
-	if glow.box and (previous or not glow.registered) then
-		RegisterDispel(slot, glow.textures)
+	local glow = status.dispelGlow
+	if not (status.resolved.dispel or glow.beam) then return end
+	if DrawDispel(status, glow) and not glow.registered then
+		RegisterDispel(status.dispelSlot, glow.textures)
 		glow.registered = true
 	end
 end
@@ -427,7 +419,7 @@ local function Apply(self, cfg)
 		UF.Glow.SyncLevel(shown)
 		local width, height, size, texel = CG.CellMetrics(button, self.unitFrame)
 		if glow then UF.Glow.Apply(shown, cfg.threatGlow, width, height, size, texel)
-		else UF.Glow.Inside(shown, 1, width, height, size, texel) end
+		else UF.Glow.Edge(shown, width, height, size, texel, 1) end
 	end
 	-- Only the shown presentation takes threat colours: a new style takes
 	-- the last one now.
@@ -446,7 +438,7 @@ local function Apply(self, cfg)
 	end
 	Bind("UFCG_DispelGlow", cfg.dispel and self.dispelContainer and self or nil)
 	if self.dispelSample then
-		self:ApplyDispelSample()
+		DrawDispel(self, self.dispelSample)
 		if not cfg.dispel then self.dispelSample:Hide() end
 	end
 	local private = self.PrivateAuras
@@ -539,17 +531,11 @@ function Status:ShowSample(index, ready, values)
 	local dispel = cfg.dispel and SampleDispel(cfg, values and values.debuffs)
 	if dispel then
 		if not self.dispelSample then
-			self.dispelSample = CG.CreateHalo("dispel", self.frame, self.button)
-			self:ApplyDispelSample()
+			self.dispelSample = CG.CreateMark("dispel", self.frame, self.button)
+			DrawDispel(self, self.dispelSample)
 		end
 		UF.Glow.SetColor(self.dispelSample, AuraUtil.GetAuraBorderColor(dispel.dispelName):GetRGBA())
 	end
 	if self.dispelSample then self.dispelSample:SetShown(dispel and true or false) end
 	self.unitFrame:GetDecorations():Reflow()
-end
-
--- The preview's dispel halo: plain samples, coloured by us.
-function Status:ApplyDispelSample()
-	local sample = self.dispelSample
-	for _, piece in ipairs(DrawDispel(self, sample) or {}) do piece:Hide() end
 end

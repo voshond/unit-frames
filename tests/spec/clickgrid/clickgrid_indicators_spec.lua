@@ -213,7 +213,7 @@ describe("ClickGrid status indicators", function()
 		UnitThreatSituation = previous
 	end)
 
-	it("switches threat between the halo inside the cell and a soft glow under it #glow", function()
+	it("switches threat between the line on the cell's edge and a soft glow under it #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local threat = status.ThreatIndicator
@@ -221,11 +221,13 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", true)
 		assert.equals(threat, member.ThreatIndicator)
 		assert.is_true(threat.Highlight:IsShown())
-		-- A FramesUI line and inner glow over the bars, below the icons.
+		-- A line on the outermost pixels and a FramesUI inner glow, over the bars.
+		assert.equals(4, #threat.Highlight.lines)
+		assert.equals(member, select(2, threat.Highlight:GetPoint(1)))
 		assert.is_true(threat.Highlight.box.glowShown)
 		assert.equals("glowInner", threat.Highlight.box.glowTier)
 		assert.is_true(threat.Highlight:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
-		for _, texture in ipairs(threat.Highlight.textures) do
+		for _, texture in pairs(threat.Highlight.box.glows) do
 			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
 		end
 		assert.is_false(threat.Glow:IsShown())
@@ -307,7 +309,7 @@ describe("ClickGrid status indicators", function()
 		threat.Override(member)
 		threat.Override(member)
 		assert.same({ highlight = 1, glow = 0 }, writes, "the hidden glow takes no colour")
-		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.box.corners.tl.__state.vertexColor)
+		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.lines[1].__state.vertexColor)
 		assert.same(GlowRGBA(1, UF.Colors.ThreatCurve():Evaluate(2):GetRGBA()), threat.Highlight.box.glows["corner.tl"].__state.vertexColor)
 
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -353,7 +355,7 @@ describe("ClickGrid status indicators", function()
 		Mock.inCombat = false
 	end)
 
-	it("rings the whole cell through a hidden native dispel slot, in native type colours #glow", function()
+	it("lights the whole cell through a hidden native dispel slot, in native type colours #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local container = status.dispelContainer
@@ -376,8 +378,8 @@ describe("ClickGrid status indicators", function()
 		assert.equals(slot, glow:GetParent())
 		assert.equals(member, select(2, glow:GetPoint(1)))
 		assert.is_true(glow:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
-		-- FramesUI lines and inner glow in a LibSharedMedia style too.
-		assert.equals(16, #glow.textures)
+		-- One FramesUI texture, in a LibSharedMedia style too.
+		assert.equals(1, #glow.textures)
 		for _, texture in ipairs(glow.textures) do
 			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
 			local options = slot.__state.dispelTextures[texture]
@@ -396,7 +398,7 @@ describe("ClickGrid status indicators", function()
 		-- Restyles wait for combat to end, as the slot button is locked while auras are secret.
 		Mock.inCombat = true
 		CG.Config:Set("indicators.dispelGlow.opacity", 0.3)
-		assert.equals(1, Helpers.DrawnAlpha(glow.textures[1]))
+		assert.equals(0.75, Helpers.DrawnAlpha(glow.textures[1]))
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		-- One alpha per texture: the engine's tint replaces a piece's alpha, so
@@ -422,8 +424,8 @@ describe("ClickGrid status indicators", function()
 		assert.is_nil(Border.BoxOf(member.uf.border))
 		assert.is_nil(member.uf.border:GetBackdrop())
 		assert.is_nil(threat.Glow.box)
-		assert.is_nil(threat.Highlight.box)
-		assert.is_nil(holder.box)
+		assert.is_nil(threat.Highlight.lines)
+		assert.is_nil(holder.beam)
 
 		CG.Config:Set("indicators.threat", true)
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -453,10 +455,10 @@ describe("ClickGrid status indicators", function()
 			assert.equals(0.5, piece:GetAlpha())
 		end
 
-		-- The dispel halo: line and inner glow pieces, tinted by the engine.
+		-- The dispel light: one texture, tinted by the engine.
 		CG.Config:Set("indicators.dispel", true)
-		local dispelBox, pieces = holder.box, holder.textures
-		assert.is_not_nil(dispelBox)
+		local beam, pieces = holder.beam, holder.textures
+		assert.same({ beam }, pieces)
 		for _, piece in ipairs(pieces) do
 			local options = slot.__state.dispelTextures[piece]
 			assert.equals(Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, options.style)
@@ -464,16 +466,10 @@ describe("ClickGrid status indicators", function()
 		end
 		slot:MockUpdateDispelTextures("Curse")
 		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, pieces[1].__state.vertexColor)
-		-- A new cell size swaps the registered pieces: the old ones leave the engine first.
+		-- A new cell size keeps the registered texture.
 		CG.Config:SetStyle("member", "health.height", 14)
-		assert.is_true(holder.box ~= dispelBox)
-		for _, piece in ipairs(pieces) do
-			assert.is_nil(slot.__state.dispelTextures[piece])
-			assert.is_false(piece:IsShown())
-		end
-		for _, piece in ipairs(holder.textures) do
-			assert.is_not_nil(slot.__state.dispelTextures[piece])
-		end
+		assert.equals(beam, holder.beam)
+		assert.is_not_nil(slot.__state.dispelTextures[beam])
 
 		-- A LibSharedMedia style keeps the same FramesUI glows at the theme's metrics.
 		CG.Config:SetStyle("member", "border.border", UF.UI.LEGACY_BORDER)
