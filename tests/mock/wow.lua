@@ -5,12 +5,33 @@ are cleared on every Mock.Install(). tests/mock/ouf.lua is the oUF stand-in.
 ]]
 local Mock = require("wowmock")
 
+-- The readers the client closes to addons while auras are secret
+-- (RequiresUnitAuraAccess). They raise an error instead of a secret result.
+local AURA_READERS = { "GetAuraDataByIndex", "GetBuffDataByIndex", "GetDebuffDataByIndex", "GetUnitAuras",
+	"GetAuraDataByAuraInstanceID" }
+
+local function CloseSecretAuras()
+	_G.C_Secrets = _G.C_Secrets or {}
+	C_Secrets.ShouldAurasBeSecret = function() return Mock.aurasSecret == true end
+	for _, name in ipairs(AURA_READERS) do
+		local read = C_UnitAuras[name]
+		C_UnitAuras[name] = read and function(...)
+			if Mock.aurasSecret then
+				error(name .. "(): Auras cannot be accessed when secret while tainted by 'UnitFrames'", 2)
+			end
+			return read(...)
+		end
+	end
+end
+
 Mock.Extend("UnitFrames", {
 	globals = { "UnitFrames", "UnitFramesDB", "UnitFramesWorkbenchDB", "UnitFramesPerfDB" },
 	-- Mock.plates maps a unit token ("target", "nameplate1") to the nameplate
 	-- token showing that mob; a plate's own token maps to itself. Plate frames
 	-- carry the token NamePlateBaseMixin:SetUnit stores.
+	installUI = CloseSecretAuras,
 	install = function()
+		CloseSecretAuras()
 		-- The execute estimate's reads. Mock.spellTextures[id] (nil: none), Mock.spellUsable[id]
 		-- (false: not usable), Mock.powerCosts[id] ({ { type, cost } }), crit chances.
 		Mock.spellTextures, Mock.spellUsable, Mock.powerCosts = {}, {}, {}

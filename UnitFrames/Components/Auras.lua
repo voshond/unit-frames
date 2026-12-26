@@ -232,11 +232,19 @@ function Auras:CreateContainers()
 	return created
 end
 
--- Whether `unit` has an aura `filter` accepts. A secret answer (auras are
--- secret, as in combat) counts as one: the group is made at once.
+-- While auras are secret (in combat) the client answers no aura question of an
+-- addon: it raises an error.
+local function AurasSecret()
+	return C_Secrets.ShouldAurasBeSecret()
+end
+
+-- Whether `unit` has an aura `filter` accepts. Where the client does not say,
+-- it counts as one: the group is made. pcall: a single unit can be closed to
+-- addons while auras as a whole are not secret.
 local function HasAura(unit, filter)
-	local aura = C_UnitAuras.GetAuraDataByIndex(unit, 1, filter)
-	return issecretvalue(aura) or aura ~= nil
+	if AurasSecret() then return true end
+	local readable, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, filter)
+	return not readable or issecretvalue(aura) or aura ~= nil
 end
 
 -- The groups the live display needs and lacks: (host container, kind) pairs.
@@ -253,11 +261,40 @@ end
 
 -- Parts waiting for a group, by unit: UNIT_AURA probes them again.
 local watching = {}
+
+-- While auras are secret every aura event makes its part's groups, so the start
+-- of a raid fight would make those of all cells at once: a few per frame.
+local GROWN_PER_FRAME = 2
+local growing = {}
+local grower = CreateFrame("Frame")
+Auras.grower = grower
+grower:Hide()
+grower:SetScript("OnUpdate", function()
+	for _ = 1, GROWN_PER_FRAME do
+		local auras = table.remove(growing, 1)
+		if not auras then break end
+		growing[auras] = nil
+		-- It may have found its groups or lost its unit since.
+		if auras.watchedUnit then auras:Grow() end
+	end
+	if #growing == 0 then grower:Hide() end
+end)
+
+local function GrowSoon(auras)
+	if growing[auras] then return end
+	growing[auras] = true
+	growing[#growing + 1] = auras
+	grower:Show()
+end
+
 local watcher = CreateFrame("Frame")
 watcher:SetScript("OnEvent", function(_, _, unit)
 	local parts = watching[unit]
 	if not parts then return end
-	for auras in pairs(parts) do auras:Grow() end
+	local secret = AurasSecret()
+	for auras in pairs(parts) do
+		if secret then GrowSoon(auras) else auras:Grow() end
+	end
 end)
 
 local function Unwatch(auras)

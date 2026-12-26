@@ -70,7 +70,12 @@ describe("Aura button cost #perf", function()
 			added = {}
 			local add = ns.Components.Auras.AddGroup
 			ns.Components.Auras.AddGroup = function(self, containerKind, kind)
+				-- The client locks a button after initializeFrame, wowmock before it
+				-- (UNIT-92): open while the group is made, locked again right after.
+				local secret = Mock.aurasSecret
+				Mock.aurasSecret = false
 				local now = add(self, containerKind, kind)
+				Mock.aurasSecret = secret
 				if now then added[#added + 1] = containerKind .. ":" .. kind end
 				return now
 			end
@@ -126,12 +131,48 @@ describe("Aura button cost #perf", function()
 			assert.equals(0, restyled)
 		end)
 
-		it("treats a secret answer as an aura", function()
+		-- The client raises an error on an aura question while auras are secret.
+		it("makes the groups without asking while auras are secret", function()
+			Mock.aurasSecret, Mock.inCombat = true, true
+			assert.has_no_error(function() auras:SetUnit("player") end)
+			assert.same({ "buffs:buffs", "buffs:debuffs" }, added)
+			assert.is_nil(auras.watchedUnit)
+			Mock.aurasSecret, Mock.inCombat = false, false
+		end)
+
+		it("makes them for a unit that alone is closed to addons", function()
 			local probe = C_UnitAuras.GetAuraDataByIndex
-			C_UnitAuras.GetAuraDataByIndex = function() return Mock.Secret({}) end
-			auras:SetUnit("player")
+			C_UnitAuras.GetAuraDataByIndex = function() error("Auras cannot be accessed when secret") end
+			assert.has_no_error(function() auras:SetUnit("player") end)
 			C_UnitAuras.GetAuraDataByIndex = probe
 			assert.same({ "buffs:buffs", "buffs:debuffs" }, added)
+		end)
+
+		it("spreads the groups of aura events in a fight over frames", function()
+			local Auras = ns.Components.Auras
+			local waiting = {}
+			for index, unit in ipairs({ "player", "target", "focus" }) do
+				ns.Config:SetUnitValue(unit, "auras.enabled", true)
+				waiting[index] = ns.Units.frames[unit].uf:GetPart("auras")
+				waiting[index]:SetUnit("player")
+				assert.equals("player", waiting[index].watchedUnit)
+			end
+			added = {}
+			local function Waiting()
+				local count = 0
+				for _, part in ipairs(waiting) do if part.watchedUnit then count = count + 1 end end
+				return count
+			end
+			Mock.aurasSecret, Mock.inCombat = true, true
+			assert.has_no_error(function() Mock.FireEvent("UNIT_AURA", "player") end)
+			assert.equals(3, Waiting(), "nothing in the event itself")
+			Auras.grower:RunScript("OnUpdate", 0.016)
+			assert.equals(1, Waiting())
+			Auras.grower:RunScript("OnUpdate", 0.016)
+			assert.equals(0, Waiting())
+			assert.is_false(Auras.grower:IsShown())
+			assert.equals(6, #added)
+			Mock.aurasSecret, Mock.inCombat = false, false
 		end)
 
 		it("probes with the group's filter and skips disabled groups", function()
