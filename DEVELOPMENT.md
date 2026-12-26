@@ -612,9 +612,10 @@ the fixed slots of older profiles, so those need no migration. Containers and
 slots are never freed: each cell makes one container with its first marker and
 one slot per marker, outside combat, and unused slots are switched off.
 
-To measure four markers per cell, run the raid fight of `UnitFrames_Perf` once
-without markers. Then place the druid set, which works on every class, and run
-it again:
+To measure four markers per cell, run `/uf perf raidfight` once without markers.
+Then place the druid set, which works on every class, and run it again. The
+report compares the two runs. Blizzard's code does the work of the native slots,
+so check that the report's native part covers it:
 
 ```text
 /run local c=UnitFrames.ClickGrid;c.Config.settings:Edit("slots",function(s,r)c.BuffPresets.EditSlots(s,r,"heals","markers","DRUID")end)
