@@ -308,6 +308,34 @@ function Helpers.JoinRaid(subgroups)
 	Helpers.BuildRaid()
 end
 
+-- Gives a unit button oUF's event methods. Returns fire(event, unit, ...),
+-- which calls the handlers the client would: an event registered with a unit
+-- arrives only for the frame's unit. `events` lists the registered events
+-- ({ [event] = { unitless = , handlers } }).
+function Helpers.RecordUnitEvents(frame)
+	local events = {}
+	frame.RegisterEvent = function(_, event, handler, unitless)
+		local entry = events[event] or {}
+		events[event] = entry
+		entry.unitless = entry.unitless or unitless or false
+		for _, known in ipairs(entry) do if known == handler then return end end
+		entry[#entry + 1] = handler
+	end
+	frame.UnregisterEvent = function(_, event, handler)
+		local entry = events[event]
+		if not entry then return end
+		for index, known in ipairs(entry) do
+			if known == handler then table.remove(entry, index) break end
+		end
+		if #entry == 0 then events[event] = nil end
+	end
+	return function(event, unit, ...)
+		local entry = events[event]
+		if not entry or not entry.unitless and unit ~= frame.__unit then return end
+		for _, handler in ipairs(entry) do handler(frame, event, unit, ...) end
+	end, events
+end
+
 local proof
 function Helpers.Snapshot(name, region, options)
 	if os.getenv("UF_PROOF") ~= "1" then return nil end

@@ -127,7 +127,7 @@ describe("Text presets", function()
 			assert.same(Set(expected.events), Set(format.events), id)
 			assert.same(Set(expected.shared), SharedSet(format), id)
 			if expected.events ~= "" then
-				assert.same(Set(expected.events), Set(ns.oUF.Tags.Events["uf:" .. id]), id)
+				assert.same(Set(expected.events), Set(ns.TextEvents.Events["uf:" .. id]), id)
 			end
 			for event in pairs(Set(expected.shared)) do
 				assert.is_true(ns.oUF.Tags.SharedEvents[event], id .. ": " .. event)

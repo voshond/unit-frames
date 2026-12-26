@@ -85,7 +85,7 @@ describe("PvP flags beside level and class", function()
 	it("subscribes both tags to faction/PvP updates and keeps other formats unchanged", function()
 		for _, id in ipairs({ "level:class", "level:info" }) do
 			for _, event in ipairs({ "UNIT_FACTION", "PLAYER_PVP_FLAG_CHANGED", "PLAYER_REGEN_ENABLED" }) do
-				assert.is_not_nil(ns.oUF.Tags.Events["uf:" .. id]:find(event, 1, true), id .. ": " .. event)
+				assert.is_not_nil(ns.TextEvents.Events["uf:" .. id]:find(event, 1, true), id .. ": " .. event)
 			end
 		end
 		assert.is_true(ns.oUF.Tags.SharedEvents.PLAYER_PVP_FLAG_CHANGED)

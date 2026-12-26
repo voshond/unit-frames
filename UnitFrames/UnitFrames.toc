@@ -93,6 +93,7 @@ Timers\Swing.lua
 Timers\Feed.lua
 Units\HealthUpdate.lua
 Units\Drivers.lua
+Units\TextEvents.lua
 Units\Elements.lua
 Units\TextTags.lua
 Units\Style.lua

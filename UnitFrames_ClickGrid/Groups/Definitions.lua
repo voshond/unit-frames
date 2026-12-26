@@ -7,7 +7,8 @@ local member = UF.Units:Derive("pet", {
 	label = "Group member", width = 120,
 	rows = {
 		health = { defaults = { enabled = true, height = 36 }, spec = { textDefaults = { belowLeft = { format = "level:class" } } } },
-		power = { defaults = { height = 6, enabled = true } },
+		-- Up to 40 cells: the slow power event, like Blizzard's raid frames.
+		power = { defaults = { height = 6, enabled = true }, spec = { frequentUpdates = false } },
 	},
 	portrait = { defaults = { enabled = false } },
 	castbar = { defaults = { enabled = false } },
@@ -29,7 +30,7 @@ CG.definitions = {
 		rows = {
 			health = { defaults = { enabled = true, height = 20, columnWidth = 8, bar = { orientation = "VERTICAL" } },
 				spec = { textDefaults = { left = { enabled = false }, right = { enabled = false }, belowLeft = { enabled = false } } } },
-			power = { defaults = { enabled = false, columnWidth = 3, bar = { orientation = "VERTICAL" } } },
+			power = { defaults = { enabled = false, columnWidth = 3, bar = { orientation = "VERTICAL" } }, spec = { frequentUpdates = false } },
 		},
 		portrait = { defaults = { enabled = false } },
 		castbar = { defaults = { enabled = false } },

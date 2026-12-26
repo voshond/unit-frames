@@ -174,8 +174,14 @@ local function Smoothing(bar)
 	return Enum.StatusBarInterpolation.Immediate
 end
 
+-- Events that change only the amount of power. The colour follows the power
+-- type, so it stays as it is; oUF's other power events (power type,
+-- connection) and every refresh write it.
+local POWER_AMOUNT_EVENTS = { UNIT_POWER_UPDATE = true, UNIT_POWER_FREQUENT = true, UNIT_MAXPOWER = true }
+
 -- Colour override (oUF calls it after every update). Values may be secret.
-local function UpdatePowerColor(self, _, unit)
+local function UpdatePowerColor(self, event, unit)
+	if POWER_AMOUNT_EVENTS[event] then return end
 	if not unit or self.__unit ~= unit then -- same guard as oUF's own elements
 		return
 	end
@@ -247,7 +253,8 @@ Drivers.rows.power = {
 		local power = bar:GetStatusBar()
 		power.CostPrediction = bar:GetSegmentBar("cost")
 		power.smoothing = Smoothing(bar)
-		power.frequentUpdates = true
+		-- UNIT_POWER_FREQUENT for a smooth bar, else UNIT_POWER_UPDATE.
+		power.frequentUpdates = row.spec.frequentUpdates
 		power.UpdateColor = UpdatePowerColor
 		return power
 	end,

@@ -214,9 +214,10 @@ function Status:OnCreate(button, spec)
 	self.frame = overlay
 
 	-- oUF calls these after native updates, also in combat: only plain
-	-- addon hosts move, never the protected button.
-	local function Reflow()
-		if not self.released then self.unitFrame:GetDecorations():Reflow() end
+	-- addon hosts move, never the protected button. Every roster event updates
+	-- the icons of every member, mostly without a change.
+	local function UpdateStack()
+		if not self.released then self.unitFrame:GetDecorations():Update() end
 	end
 	self.hosts = {}
 	self.placementWidgets = {}
@@ -235,7 +236,7 @@ function Status:OnCreate(button, spec)
 		for _, element in ipairs(item[2]) do
 			local icon = ready and ready:GetWidget() or host:CreateTexture(nil, "OVERLAY")
 			icon:SetAllPoints(host)
-			icon.PostUpdate = Reflow
+			icon.PostUpdate = UpdateStack
 			icon:Hide()
 			self[element] = icon
 			widgets[#widgets + 1] = icon
