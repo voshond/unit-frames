@@ -186,7 +186,7 @@ including alpha/beta tags, omit these entries from navigation and registration;
 unit settings, their previews, Theme, Profiles and ClickGrid remain available.
 Theme controls shared appearance defaults.
 
-Release packaging stamps all five TOCs with the version tag (without an
+Release packaging stamps the five UnitFrames TOCs with the version tag (without an
 optional `v` prefix), the tag's full commit SHA, and the `release` channel.
 The existing GitHub workflow selects the tag automatically and uploads that
 same stamped ZIP to CurseForge when publishing is enabled. No version bump
@@ -450,13 +450,21 @@ the exact tagged addon files. It replaces the ZIP/checksum assets without
 moving the tag or recreating the release. Simply rerunning an older failed
 run still uses that run's old scripts.
 
-The ZIP has five top-level addon folders, ready to extract into
-`Interface/AddOns`; no additional containing project directory is used.
-All five TOC versions come from the tag. Library Lua/XML, fonts, license files
-and notices are included. FramesUI is not: players install the FramesUI
-release beside UnitFrames, and the validator fails on a bundled copy. Tests, developer scripts and reference checkouts
-are excluded. The bundle validator checks TOC and nested XML references, Lua
-syntax, versions, font files and license notices before the archive is created.
+The ZIP has seven top-level addon folders, ready to extract into
+`Interface/AddOns`; no additional containing project directory is used: the
+five UnitFrames addons, whose TOC versions come from the tag, and `FramesUI`
+and `FramesUI_Widgets` at the commit the tag's `.framesui-version` pins.
+Library Lua/XML, fonts, license files and notices are included. Tests,
+developer scripts and reference checkouts are excluded. The bundle validator
+checks TOC and nested XML references, Lua syntax, versions, font files and
+license notices before the archive is created. It also fails without the two
+FramesUI addons, on a FramesUI older than `REQUIRED_MINOR` and on a copy
+embedded in another addon.
+
+FramesUI has no CurseForge project of its own, so the ZIP is how players get
+it. Another addon that ships it writes to the same two folders, and the one
+installed last wins. If that leaves an older FramesUI, `Core/UI.lua` says so
+in chat and draws the legacy border.
 
 GitHub's generated source archives are not installable release bundles.
 Releases in a **private** GitHub repository are visible only to people with
@@ -502,14 +510,7 @@ In GitHub **Settings > Secrets and variables > Actions**, configure:
 | Secret | `CF_API_TOKEN` | Upload API token from the [CurseForge API token page](https://authors.curseforge.com/#/api-tokens) |
 | Variable | `CF_PROJECT_ID` | Numeric ID of your registered project |
 | Variable | `CF_GAME_VERSION_IDS` | Compatible numeric game-version IDs, comma-separated, without spaces |
-| Variable | `CF_FRAMESUI_SLUG` | Slug of the FramesUI project on CurseForge, the last part of its page address |
 | Variable | `CF_ENABLED` | `true`, only after the project and version mapping are ready |
-
-UnitFrames does not load without the FramesUI addon, and the ZIP leaves it
-out. Each upload therefore names FramesUI as a required dependency, so the
-CurseForge app installs both. FramesUI needs a CurseForge project of its own
-for that. Without `CF_FRAMESUI_SLUG` the upload stops before it contacts
-CurseForge.
 
 The upload API's `/api/game/versions` endpoint lists version IDs; use your
 token as the `X-Api-Token` header. The uploader checks that your configured IDs
@@ -527,11 +528,11 @@ job, while the GitHub ZIP remains available.
 To inspect upload metadata without a token or network request:
 
 ```sh
-CF_PROJECT_ID=123 CF_GAME_VERSION_IDS=456,789 CF_FRAMESUI_SLUG=framesui \
+CF_PROJECT_ID=123 CF_GAME_VERSION_IDS=456,789 \
   bash scripts/publish-curseforge.sh --dry-run .release/UnitFrames-v0.1.0.zip v0.1.0
 ```
 
-These values are examples, not an actual project, slug or compatible game version.
+These IDs are examples, not actual project or compatible game-version IDs.
 No project registration, release publication or CurseForge upload is done by
 running the packaging tests.
 

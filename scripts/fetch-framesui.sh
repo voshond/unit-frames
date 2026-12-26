@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Fetches FramesUI-1.0's two addons (this repository's FramesUI/ and
-# FramesUI_Widgets/ folders) at the commit an addon pins, for its specs and
-# its dev client. The addon depends on them (## Dependencies: FramesUI) and
-# never ships them. Addon repos keep a copy of this script as
-# scripts/fetch-framesui.sh; run it from the addon's root.
+# FramesUI_Widgets/ folders) at the commit an addon pins, for its specs, its
+# dev client and its release ZIP. The addon depends on them (## Dependencies:
+# FramesUI) and loads no file of theirs itself. Addon repos keep a copy of
+# this script as scripts/fetch-framesui.sh; run it from the addon's root.
 #
 #   bash scripts/fetch-framesui.sh           fetch where a copy is missing or stale
 #   bash scripts/fetch-framesui.sh --check   fail when a copy differs from the pin

@@ -12,15 +12,18 @@ PolyForm license text is reproduced unchanged.
 
 | Component | Included in | License and notices |
 |---|---|---|
-| LibStub | UnitFrames, UnitFrames_Media | Public domain; preserve the credits in `Libs/LibStub/LibStub.lua`: Kaelten, Cladhaire, ckknight, Mikk, Ammo, Nevcairiel and joshborke. |
+| LibStub | UnitFrames, UnitFrames_Media, FramesUI | Public domain; preserve the credits in `Libs/LibStub/LibStub.lua`: Kaelten, Cladhaire, ckknight, Mikk, Ammo, Nevcairiel and joshborke. |
 | CallbackHandler-1.0 | UnitFrames, UnitFrames_Media | Ace3 license; copyright (c) 2007, Ace3 Development Team. Full text in each addon's `Licenses/Ace3.txt`. |
 | AceDB-3.0 | UnitFrames | Ace3 license; copyright (c) 2007, Ace3 Development Team. Full text in `UnitFrames/Licenses/Ace3.txt`. |
 | LibSharedMedia-3.0 | UnitFrames, UnitFrames_Media | GNU LGPL 2.1; author Elkano, inspired by SurfaceLib by Haste/Otravi. Preserve the library's source header. Full LGPL and accompanying GPL text in each addon's `Licenses/`. |
+| FramesUI | FramesUI, FramesUI_Widgets (their own addon folders in the release ZIP) | Original work of the UnitFrames author, from [frames-ui-lib](https://github.com/voshond/frames-ui-lib). |
+| Polymorph-1.0 | FramesUI | MIT; copyright (c) 2026 noelcserepy. Full text in `FramesUI/Libs/Polymorph/LICENSE`. |
+| Lucide icons (baked into `Art/Symbols.tga`) | FramesUI | ISC. Full text in `FramesUI/Art/Lucide-LICENSE.txt`. |
 | oUF | UnitFrames | MIT; copyright (c) 2006–2026 Trond A Ekseth and (c) 2016–2026 Val Voronov, Adrian L Lange and Rainrider. Full text in `UnitFrames/Libs/oUF/LICENSE.txt`. |
 | LibEditMode | UnitFrames | Custom upstream license; copyright (c) 2022–2026 Adrian L Lange. Full text in `UnitFrames/Libs/LibEditMode/LICENSE.txt`. |
 | DoesItDie (ported DoT tracking logic) | UnitFrames (`Tracking/`) | MIT; copyright (c) 2026 Joe Greive. Full text in `UnitFrames/Licenses/DoesItDie-MIT.txt`. |
 | Forever spell database exports | Generated metadata in `UnitFrames/Tracking/DotCatalog.lua` and `UnitFrames/Tracking/BuffCatalog.lua`; manifest in `data/forever-spells/` and small records in `tests/fixtures/dot_source.json` | Blizzard client data exported by [Wago](https://wago.tools/db2), pinned to the Forever build and source commit in the manifest. Raw CSV snapshots and the full audit are ignored development inputs under `examples/forever-spells/` and are not shipped in addon ZIPs. |
-| Roboto Condensed Light, Regular, Medium and Bold | UnitFrames_Media | SIL Open Font License 1.1; copyright 2011 The Roboto Project Authors. Full text in `UnitFrames_Media/Fonts/RobotoCondensed-OFL.txt`; notices also appear in the font metadata. |
+| Roboto Condensed Light, Regular, Medium and Bold | UnitFrames_Media, FramesUI (without Light) | SIL Open Font License 1.1; copyright 2011 The Roboto Project Authors. Full text in `UnitFrames_Media/Fonts/RobotoCondensed-OFL.txt` and `FramesUI/Fonts/RobotoCondensed-OFL.txt`; notices also appear in the font metadata. |
 
 Ace3's license allows embedding but prohibits standalone redistribution
 without prior written authorization. LibEditMode's license allows distribution
@@ -49,7 +52,7 @@ not bundled here.
 
 ## Preparing a release
 
-- Include `LICENSE` and `NOTICE.txt` from every addon folder you distribute.
+- Include `LICENSE` and `NOTICE.txt` from every UnitFrames addon folder you distribute.
   Their copies must stay consistent with the repository's license and notices.
   Preserve the `Required Notice:` copyright line and the additional LGPL
   compatibility permission. Repository/source distributions also need the

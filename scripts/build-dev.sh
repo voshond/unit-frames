@@ -17,9 +17,10 @@ fi
 addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid UnitFrames_Onboarding UnitFrames_Perf)
 for addon in "${addons[@]}"; do
 	cp -a "$repo_dir/$addon" "$output_dir/"
-	# FramesUI is the separate addon the core depends on; drop an older checkout's embedded copy.
+	# FramesUI goes in as an addon of its own; drop an older checkout's embedded copy.
 	rm -rf -- "$output_dir/$addon/Libs/FramesUI"
 done
+bundle_framesui "$output_dir" "$(< "$repo_dir/.framesui-version")"
 stamp_build_info "$output_dir" "$build_version" development "$build_commit" "${addons[@]}"
 cp "$repo_dir/LICENSE" "$output_dir/"
 luajit "$repo_dir/scripts/validate-release.lua" "$output_dir" "$build_version" development "$build_commit"
