@@ -71,11 +71,9 @@ describe("ClickGrid preview lifecycle", function()
 		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, Glow(2).textures[1].__state.vertexColor)
 		assert.equals(cells[1].member:GetFrame(), select(2, Glow(1):GetPoint(1)))
 		local cell = cells[1].member:GetFrame()
-		assert.equals(cell:GetFrameLevel() - 1, Glow(1):GetFrameLevel(), "under the cell, like live glows")
-		cell:SetFrameLevel(cell:GetFrameLevel() + 5)
-		assert.is_true(Glow(1):GetFrameLevel() < cell:GetFrameLevel(), "re-levelling the stage leaves it under the cell")
+		assert.is_true(Glow(1):GetFrameLevel() > cell:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border, "over the bars, like live cells")
 		assert.is_true(Glow(4) == nil or not Glow(4):IsShown())
-		-- FramesUI compact glow art in a LibSharedMedia style too.
+		-- FramesUI art in a LibSharedMedia style too.
 		assert.is_not_nil(tostring(Glow(1).textures[1]:GetTexture()):find("FramesUI", 1, true))
 		CG.Config:Set("indicators.dispelGlow.opacity", 0.5)
 		assert.equals(0.5, Helpers.DrawnAlpha(Glow(1).textures[1]))
@@ -93,9 +91,7 @@ describe("ClickGrid preview lifecycle", function()
 		local status = cells[1].status
 		local holder = status.dispelSample
 		assert.is_true(holder:IsShown())
-		local cell = cells[1].member:GetFrame()
-		assert.equals(cell:GetFrameLevel() - 1, holder:GetFrameLevel())
-		local glows = select(2, holder.compact:GetTextures())
+		local glows = holder.textures
 		assert.same({ AuraUtil.GetAuraBorderColor("Magic"):GetRGBA() }, glows[1].__state.vertexColor)
 		CG.Config:Set("indicators.dispelGlow.opacity", 0.5)
 		assert.equals(0.5, Helpers.DrawnAlpha(glows[1]))

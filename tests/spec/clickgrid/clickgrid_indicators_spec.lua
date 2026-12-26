@@ -213,7 +213,7 @@ describe("ClickGrid status indicators", function()
 		UnitThreatSituation = previous
 	end)
 
-	it("switches threat between the cell highlight and a native soft glow #glow", function()
+	it("switches threat between the halo inside the cell and a soft glow under it #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local threat = status.ThreatIndicator
@@ -221,9 +221,13 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", true)
 		assert.equals(threat, member.ThreatIndicator)
 		assert.is_true(threat.Highlight:IsShown())
-		-- The whole-frame aggro art, not the 8px threat dot stretched into a diamond.
-		assert.equals("RaidFrame-AgroFrame", threat.Highlight.__state.atlas)
-		assert.equals("atlas:RaidFrame-AgroFrame", threat.Highlight:GetTexture())
+		-- A FramesUI line and inner glow over the bars, below the icons.
+		assert.is_true(threat.Highlight.box.glowShown)
+		assert.equals("glowInner", threat.Highlight.box.glowTier)
+		assert.is_true(threat.Highlight:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
+		for _, texture in ipairs(threat.Highlight.textures) do
+			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
+		end
 		assert.is_false(threat.Glow:IsShown())
 
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -292,21 +296,19 @@ describe("ClickGrid status indicators", function()
 		CG.Config:Set("indicators.threat", true)
 		member.__unit = "raid1"
 		local writes = { highlight = 0, glow = 0 }
-		local highlightColor, glowColor = threat.Highlight.SetVertexColor, UF.Glow.SetColor
-		threat.Highlight.SetVertexColor = function(...)
-			writes.highlight = writes.highlight + 1
-			return highlightColor(...)
-		end
-		UF.Glow.SetColor = function(...)
-			writes.glow = writes.glow + 1
-			return glowColor(...)
+		local setColor = UF.Glow.SetColor
+		UF.Glow.SetColor = function(holder, ...)
+			local kind = holder == threat.Highlight and "highlight" or "glow"
+			writes[kind] = writes[kind] + 1
+			return setColor(holder, ...)
 		end
 		local previous = UnitThreatSituation
 		UnitThreatSituation = function() return 2 end
 		threat.Override(member)
 		threat.Override(member)
 		assert.same({ highlight = 1, glow = 0 }, writes, "the hidden glow takes no colour")
-		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.__state.vertexColor)
+		assert.same({ UF.Colors.ThreatCurve():Evaluate(2):GetRGBA() }, threat.Highlight.box.corners.tl.__state.vertexColor)
+		assert.same(GlowRGBA(1, UF.Colors.ThreatCurve():Evaluate(2):GetRGBA()), threat.Highlight.box.glows["corner.tl"].__state.vertexColor)
 
 		CG.Config:Set("indicators.threatStyle", "glow")
 		local box = threat.Glow.box
@@ -351,7 +353,7 @@ describe("ClickGrid status indicators", function()
 		Mock.inCombat = false
 	end)
 
-	it("glows the whole cell through a hidden native dispel slot, in native type colours #glow", function()
+	it("rings the whole cell through a hidden native dispel slot, in native type colours #glow", function()
 		local member = CG.headers.party:GetAttribute("child1").Member
 		local status = CG:GetGridButton(member).status
 		local container = status.dispelContainer
@@ -369,16 +371,13 @@ describe("ClickGrid status indicators", function()
 		UF.oUF.elements.UFCG_DispelGlow.update(member)
 		assert.equals("raid3", container:GetUnit())
 
-		-- Owned by the engine-shown slot button, covering the whole cell one
-		-- level below it, like the unit frames' glows.
+		-- Owned by the engine-shown slot button, covering the whole cell above
+		-- its bars: under the cell only scraps of it would show.
 		assert.equals(slot, glow:GetParent())
 		assert.equals(member, select(2, glow:GetPoint(1)))
-		assert.equals(member:GetFrameLevel() - 1, glow:GetFrameLevel())
-		member:SetFrameLevel(member:GetFrameLevel() + 5)
-		assert.is_true(glow:GetFrameLevel() < member:GetFrameLevel(), "re-levelling the cell leaves the glow under it")
-		-- FramesUI compact glow pieces in a LibSharedMedia style too; the lines stay hidden.
-		assert.is_true(#glow.textures >= 4)
-		for _, line in ipairs((glow.compact:GetTextures())) do assert.is_false(line:IsShown()) end
+		assert.is_true(glow:GetFrameLevel() > member:GetFrameLevel() + UF.Components.Backdrop.LEVELS.border)
+		-- FramesUI lines and inner glow in a LibSharedMedia style too.
+		assert.equals(16, #glow.textures)
 		for _, texture in ipairs(glow.textures) do
 			assert.is_not_nil(tostring(texture:GetTexture()):find("FramesUI", 1, true))
 			local options = slot.__state.dispelTextures[texture]
@@ -423,7 +422,8 @@ describe("ClickGrid status indicators", function()
 		assert.is_nil(Border.BoxOf(member.uf.border))
 		assert.is_nil(member.uf.border:GetBackdrop())
 		assert.is_nil(threat.Glow.box)
-		assert.is_nil(holder.compact)
+		assert.is_nil(threat.Highlight.box)
+		assert.is_nil(holder.box)
 
 		CG.Config:Set("indicators.threat", true)
 		CG.Config:Set("indicators.threatStyle", "glow")
@@ -453,23 +453,21 @@ describe("ClickGrid status indicators", function()
 			assert.equals(0.5, piece:GetAlpha())
 		end
 
-		-- The dispel glow: compact glow pieces under the cell, tinted by the engine.
+		-- The dispel halo: line and inner glow pieces, tinted by the engine.
 		CG.Config:Set("indicators.dispel", true)
-		assert.is_not_nil(holder.compact)
-		assert.equals(member:GetFrameLevel() - 1, holder:GetFrameLevel())
-		local lines, glows = holder.compact:GetTextures()
-		for _, line in ipairs(lines) do assert.is_false(line:IsShown()) end
-		for _, piece in ipairs(glows) do
+		local dispelBox, pieces = holder.box, holder.textures
+		assert.is_not_nil(dispelBox)
+		for _, piece in ipairs(pieces) do
 			local options = slot.__state.dispelTextures[piece]
 			assert.equals(Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, options.style)
 			assert.is_false(options.showWithoutDispelType)
 		end
 		slot:MockUpdateDispelTextures("Curse")
-		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, glows[1].__state.vertexColor)
+		assert.same({ AuraUtil.GetAuraBorderColor("Curse"):GetRGBA() }, pieces[1].__state.vertexColor)
 		-- A new cell size swaps the registered pieces: the old ones leave the engine first.
 		CG.Config:SetStyle("member", "health.height", 14)
-		assert.is_true(holder.compact:GetTextures() ~= lines)
-		for _, piece in ipairs(glows) do
+		assert.is_true(holder.box ~= dispelBox)
+		for _, piece in ipairs(pieces) do
 			assert.is_nil(slot.__state.dispelTextures[piece])
 			assert.is_false(piece:IsShown())
 		end

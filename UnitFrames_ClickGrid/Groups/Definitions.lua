@@ -158,7 +158,7 @@ end
 local readySchema = UF.Components.ReadyCheckIcon.schema
 -- Cells are short: their glows default to sharp corners.
 local CELL_GLOW_SCHEMA = UF.Schema.Override(UF.Glow.UNDER_SCHEMA, "corners", { default = "sharp" })
--- The dispel glow is FramesUI compact glow art: its reach and corners are the art's.
+-- The dispel halo sits inside the cell (Glow.Inside): its reach and corners are the art's.
 local function Hidden() return true end
 local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA, "size", { hidden = Hidden }),
 	"corners", { hidden = Hidden })
@@ -167,10 +167,7 @@ local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEM
 local function NoTarget(c) return not c.target end
 CG.TargetMarkSchema = {
 	{ key = "target", type = "toggle", label = "Current target", default = true,
-		tooltip = "Marks the member or pet you have targeted. Works in combat." },
-	{ key = "targetStyle", type = "select", label = "Target mark style", default = "corners",
-		values = { { "corners", "Corner brackets" }, { "outline", "Full outline" } }, hidden = NoTarget,
-		tooltip = "Corner brackets mark the four corners of the cell. Full outline draws a line around the whole cell, inside its edge." },
+		tooltip = "A halo inside the cell of the member or pet you have targeted. Works in combat." },
 	{ key = "targetColor", type = "color", label = "Target mark colour", default = { 1, 1, 1, 1 }, hidden = NoTarget },
 }
 
@@ -193,11 +190,11 @@ CG.IndicatorSchema = UF.Schema.Concat(
 		{ key = "threatStyle", type = "select", label = "Threat style", default = "highlight",
 			values = { { "highlight", "Cell highlight" }, { "glow", "Soft glow" } },
 			hidden = function(c) return not c.threat end,
-			tooltip = "Cell highlight outlines the cell with Blizzard's raid frame aggro highlight. Soft glow draws a soft halo around the cell instead." },
+			tooltip = "Cell highlight draws a line and a glow inside the cell's edge. Soft glow draws a halo around the cell instead, which needs space between the cells." },
 		{ key = "threatGlow", type = "group", label = "Threat glow", schema = CELL_GLOW_SCHEMA,
 			hidden = function(c) return not (c.threat and c.threatStyle == "glow") end },
 		{ key = "dispel", type = "toggle", label = "Dispellable debuff glow", default = true,
-			tooltip = "A glow around the cell while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
+			tooltip = "A halo inside the cell's edge while the member has a debuff that can be dispelled, in Blizzard's debuff type colour. Works in combat." },
 		{ key = "dispelFilter", type = "select", label = "Dispellable by", default = "HARMFUL|RAID",
 			values = { { "HARMFUL|RAID", "Me" }, { "HARMFUL|RAID_PLAYER_DISPELLABLE", "Anyone in the group" } },
 			hidden = function(c) return not c.dispel end,

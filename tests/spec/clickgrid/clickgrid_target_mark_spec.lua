@@ -27,15 +27,6 @@ describe("ClickGrid target mark", function()
 		return calls
 	end
 
-	local function ShownLines(mark)
-		local shown = 0
-		for _, line in ipairs(mark.lines) do
-			assert.equals(line:IsShown(), line.edge:IsShown())
-			if line:IsShown() then shown = shown + 1 end
-		end
-		return shown
-	end
-
 	it("is on for a new profile", function()
 		assert.is_true(CG.Config:Resolved().indicators.target)
 		assert.is_true(Cell().Member:IsElementEnabled("UFCG_TargetMark"))
@@ -45,10 +36,10 @@ describe("ClickGrid target mark", function()
 		UF, CG = Helpers.LoadClickGrid(false, { settings = { indicators = { target = false } } })
 		local member = Cell().Member
 		assert.is_false(member:IsElementEnabled("UFCG_TargetMark"))
-		assert.equals(0, #Mark(member).lines)
+		assert.is_nil(Mark(member):GetFrame().box)
 		CG.Config:Set("indicators.target", true)
 		assert.is_true(member:IsElementEnabled("UFCG_TargetMark"))
-		assert.equals(8, #Mark(member).lines)
+		assert.is_not_nil(Mark(member):GetFrame().box)
 		assert.is_false(Mark(member):GetFrame():IsShown(), "hidden until the first check")
 		CG.Config:Set("indicators.target", false)
 		assert.is_false(member:IsElementEnabled("UFCG_TargetMark"))
@@ -59,6 +50,7 @@ describe("ClickGrid target mark", function()
 		CG.Config:Set("indicators.target", true)
 		local member = Cell().Member
 		local frame = Mark(member):GetFrame()
+		local box = frame.box
 		member.__unit = "party1"
 		assert.same({ { "party1", "target" } }, TargetChanged(member, true))
 		assert.is_true(frame:IsShown())
@@ -67,7 +59,7 @@ describe("ClickGrid target mark", function()
 		assert.equals(0, frame:GetAlpha())
 		TargetChanged(member, nil)
 		assert.equals(0, frame:GetAlpha(), "no answer is no target")
-		assert.equals(8, #Mark(member).lines)
+		assert.equals(box, frame.box)
 		member.__unit = nil
 		assert.equals(0, #TargetChanged(member, true), "a cell without a unit asks nothing")
 	end)
@@ -103,39 +95,48 @@ describe("ClickGrid target mark", function()
 		assert.is_false(mark:GetFrame():IsShown())
 	end)
 
-	it("switches between brackets and an outline in the chosen colour", function()
-		CG.Config:Set("indicators.target", true)
-		local mark = Mark(Cell().Member)
-		assert.equals(8, ShownLines(mark))
+	it("draws a line with an inner glow in the chosen colour", function()
 		CG.Config:Set("indicators.targetColor", { 1, 0.8, 0, 1 })
-		CG.Config:Set("indicators.targetStyle", "outline")
-		assert.equals(4, ShownLines(mark))
-		for _, line in ipairs(mark.lines) do assert.same({ 1, 0.8, 0, 1 }, line.__state.colorTexture) end
-		CG.Config:Set("indicators.targetStyle", "corners")
-		assert.equals(8, ShownLines(mark))
-		assert.equals(8, #mark.lines, "a style switch reuses the lines")
+		local box = Mark(Cell().Member):GetFrame().box
+		assert.equals("glowInner", box.glowTier)
+		assert.same({ 1, 0.8, 0, 1 }, box.corners.tl.__state.vertexColor)
+		assert.same({ 1, 0.8, 0, 1 }, box.glows["corner.tl"].__state.vertexColor)
 	end)
 
-	it("sits above the mouseover wash and the cell border, below the icons", function()
+	it("has a ring of its own around the threat and the dispel halo", function()
+		CG.Config:Set("indicators.threat", true)
+		CG.Config:Set("indicators.dispel", true)
+		local member = Cell().Member
+		local status = CG:GetGridButton(member).status
+		local rings = { Mark(member):GetFrame(), status.ThreatIndicator.Highlight, status.dispelGlow }
+		for index = 2, #rings do
+			local outer, inner = rings[index - 1], rings[index]
+			assert.is_true(select(4, outer:GetPoint(1)) < select(4, inner:GetPoint(1)), "ring " .. index)
+			assert.is_true(outer:GetFrameLevel() > inner:GetFrameLevel())
+		end
+	end)
+
+	it("sits above the cell border, below the icons", function()
 		CG.Config:Set("indicators.target", true)
 		local member = Cell().Member
 		local levels = UF.Components.Backdrop.LEVELS
 		local level = Mark(member):GetFrame():GetFrameLevel() - member:GetFrameLevel()
-		assert.is_true(level > levels.hover and level > levels.frame)
+		assert.is_true(level > levels.border)
 		assert.is_true(level < levels.decorations)
 	end)
 
-	it("marks pets with brackets that fit their narrow bar", function()
+	it("marks pets, over the edges of a bar too narrow for the art", function()
 		CG.Config:Set("indicators.target", true)
 		local pet = Cell().Pet
 		local mark = Mark(pet)
 		assert.is_true(pet:IsElementEnabled("UFCG_TargetMark"))
-		assert.is_true(2 * mark.lines[1]:GetWidth() <= pet.uf.layout.width)
+		local _, texel = UF.Glow.Metrics(pet)
+		local frame = mark:GetFrame()
+		local grown = -2 * select(4, frame:GetPoint(1))
+		assert.is_true(pet.uf.layout.width + grown >= 17 * texel - 1e-6)
 		pet.__unit = "partypet1"
 		assert.same({ { "partypet1", "target" } }, TargetChanged(pet, Mock.Secret(true)))
 		assert.equals(1, mark:GetFrame():GetAlpha().secretValue)
-		CG.Config:Set("indicators.targetStyle", "outline")
-		assert.equals(4, ShownLines(mark))
 		CG.Config:Set("indicators.target", false)
 		assert.is_false(pet:IsElementEnabled("UFCG_TargetMark"))
 	end)

@@ -210,14 +210,16 @@ and new profiles use the new ones.
     button hide there, and the key does nothing in combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
   summon, phase, threat and native private-aura anchors, subject to
-  client support. Threat outlines the cell with Blizzard's raid aggro highlight by default; **Threat style >
-  Soft glow** draws a soft halo around the cell instead.
-  **Dispellable debuff glow** lights the whole cell in the debuff type's
+  client support. Threat, the current target and dispellable debuffs each draw
+  a halo, a line with a glow, inside the cell's edge and over its bars. Each
+  has a ring of its own, the target outside and the debuff inside, so one cell
+  can show all three. **Threat style > Soft glow** draws the threat around the
+  cell instead, which needs space between the cells.
+  **Dispellable debuff glow** takes the debuff type's
   colour while the member has a debuff you (or anyone in the group) can
   dispel, gated by a hidden native aura slot so it works in combat.
   **Current target** marks the member or pet you have
-  targeted, in combat too, with corner brackets or a full outline inside the
-  cell edge (**Target mark style**) in a colour of your choice. The preview
+  targeted, in combat too, in a colour of your choice. The preview
   shows it on member 4.
   **Low health warning** (on by default, below 35%) glows around and tints the
   cell of a member with low health, in combat too, and never for dead or

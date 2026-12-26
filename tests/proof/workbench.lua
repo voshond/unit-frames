@@ -18,34 +18,31 @@ end
 
 -- The target mark on member 4 beside every other cell highlight: threat on
 -- member 1, dispel glows on members 1 to 3, mouseover on member 5.
-local function TargetMark(style, threatStyle)
+-- `all` marks member 1 as the target too: every halo on one cell.
+local function TargetMark(threatStyle, all)
 	return function()
 		local _, cg, workbench = Helpers.LoadClickGrid(true)
 		cg.Config:Set("indicators.target", true)
-		cg.Config:Set("indicators.targetStyle", style)
 		cg.Config:Set("indicators.threat", true)
 		cg.Config:Set("indicators.threatStyle", threatStyle)
 		cg.Config:Set("indicators.dispel", true)
 		workbench:Open("clickgrid.panel")
 		workbench.handle.cells[5].member:SetHovered(true)
+		if all then workbench.handle.cells[1].targetMark:ShowSample(true) end
 		return workbench.handle.frame
 	end
 end
 
 -- An inline pet as the current target, inside its member's cell.
-local function PetTargetMark(style)
-	return function()
-		local ns, cg = Helpers.LoadClickGrid()
-		cg.Config:Set("indicators.target", true)
-		cg.Config:Set("indicators.targetStyle", style)
-		local cell = Helpers.ProofCell(cg)
-		for _, frame in ipairs({ cell.Member, cell.Pet }) do
-			frame:Show()
-			ns.Units:ShowSample(frame.uf, ns.Util.Copy(ns.Units.SAMPLE))
-		end
-		cg:GetGridButton(cell.Pet).targetMark:SetTargeted(true)
-		return cell
+local function PetTargetMark()
+	local ns, cg = Helpers.LoadClickGrid()
+	local cell = Helpers.ProofCell(cg)
+	for _, frame in ipairs({ cell.Member, cell.Pet }) do
+		frame:Show()
+		ns.Units:ShowSample(frame.uf, ns.Util.Copy(ns.Units.SAMPLE))
 	end
+	cg:GetGridButton(cell.Pet).targetMark:SetTargeted(true)
+	return cell
 end
 
 -- Member 1 is above the limit, 2 and 4 are below it, 3 and 5 are dead.
@@ -338,10 +335,10 @@ return {
 	{ name = "workbench-player", build = UnitPreview("unit.player") },
 	{ name = "workbench-target", build = UnitPreview("unit.target") },
 	{ name = "clickgrid-panel", build = ClickGridPreview("clickgrid.panel") },
-	{ name = "clickgrid-target-mark-corners", build = TargetMark("corners", "highlight") },
-	{ name = "clickgrid-target-mark-outline", build = TargetMark("outline", "glow") },
-	{ name = "clickgrid-target-mark-pet-corners", build = PetTargetMark("corners") },
-	{ name = "clickgrid-target-mark-pet-outline", build = PetTargetMark("outline") },
+	{ name = "clickgrid-target-mark", build = TargetMark("highlight") },
+	{ name = "clickgrid-target-mark-all", build = TargetMark("highlight", true) },
+	{ name = "clickgrid-target-mark-threat-glow", build = TargetMark("glow") },
+	{ name = "clickgrid-target-mark-pet", build = PetTargetMark },
 	{ name = "clickgrid-low-health", build = LowHealthCells },
 	{ name = "clickgrid-new-profile-5", build = NewProfileGroup(5) },
 	{ name = "clickgrid-new-profile-20", build = NewProfileGroup(20) },

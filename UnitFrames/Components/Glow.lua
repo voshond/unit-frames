@@ -7,6 +7,9 @@ style. A holder frame carries the glow; toggle the holder, never its pieces.
 - Glow.Box: the outer glow of a FramesUI Box with no fill and a transparent
   line, coloured raw (secret threat colours). Its size picks a reach step
   and its corners the box's corners, as on the unit frames' FramesUI border.
+- Glow.Inside: a coloured line with a glow towards the middle, drawn over the
+  frame's bars: for cells that touch, where a glow around the frame has no
+  room. Raw colours (secret values pass), or the engine's dispel tint.
 - Glow.Compact: the glow pieces of a FramesUI compact border with its lines
   hidden, handed to the caller (tint = false) for the engine's dispel tint.
 
@@ -34,31 +37,36 @@ Glow.UNDER_SCHEMA = ns.Schema.Concat(Glow.schema, { Glow.CORNERS_OPTION })
 -- The Box corner for each corner setting: its glow follows the box's corners.
 Glow.BOX_CORNERS = { sharp = "sharp", soft = "chamfer", round = "chamfer" }
 
--- Holders drawn under a frame -> that frame.
-local underFrames = setmetatable({}, { __mode = "k" })
+-- Holders levelled by a frame -> that frame, and their levels above it.
+local levelFrames = setmetatable({}, { __mode = "k" })
+local levelOffsets = setmetatable({}, { __mode = "k" })
 
--- One level below its frame. The level is fixed: the client re-levels
--- children above their parent whenever the parent's level changes, which
--- would lift the glow over the frame. Owners call this after re-levelling.
+-- Below its frame, or `offset` levels above it. The level is fixed: the
+-- client re-levels children above their parent whenever the parent's level
+-- changes, which would lift a glow over the frame. Owners call this after
+-- re-levelling.
 function Glow.SyncLevel(holder)
-	local under = underFrames[holder]
-	if not under then return end
-	holder:SetFrameLevel(math.max(0, under:GetFrameLevel() - 1))
+	local frame = levelFrames[holder]
+	if not frame then return end
+	holder:SetFrameLevel(math.max(0, frame:GetFrameLevel() + levelOffsets[holder]))
 	holder:SetFixedFrameLevel(true)
 end
 local SyncLevel = Glow.SyncLevel
 
 --[[
-A hidden holder. With `under` (the frame the glow surrounds) it covers that
-frame one frame level below it, so the frame's backdrop and contents sit on
-top of the glow. It stays `parent`'s child for its visibility either way.
-Its art comes with the first Glow.Box or Glow.Compact.
+A hidden holder. With `frame` (the frame the glow belongs to)
+it covers that frame one frame level below it, so the frame's backdrop and
+contents sit on top of the glow, or `offset` levels above it (Glow.Inside,
+whose line `grow` moves outwards in texels, inwards below zero).
+It stays `parent`'s child for its visibility either way. Its art comes with
+the first Glow.Box, Glow.Inside or Glow.Compact.
 ]]
-function Glow.Create(parent, under)
+function Glow.Create(parent, frame, offset, grow)
 	local holder = CreateFrame("Frame", nil, parent)
-	holder:SetAllPoints(under or parent)
+	holder:SetAllPoints(frame or parent)
 	holder.textures = {}
-	underFrames[holder] = under
+	holder.grow = grow or 0
+	levelFrames[holder], levelOffsets[holder] = frame, offset or -1
 	SyncLevel(holder)
 	holder:Hide()
 	return holder
@@ -140,6 +148,63 @@ function Glow.Apply(holder, cfg, width, height, size, texel)
 		box:SetGlowColor(color[1], color[2], color[3], color[4])
 	end
 	return box
+end
+
+-- A Box's walls stay apart from this many texels on.
+local MIN_TEXELS = 17
+
+--[[
+The holder's line and inner glow for a frame of this size, made on first use
+(nil while FramesUI is refused); it keeps its colour. On a frame thinner than
+a Box can be, the holder grows evenly over its edges. holder.textures lists
+every piece. With `swap` a size change makes new pieces and returns the old
+ones: the caller takes those from the engine (see Glow.Compact).
+]]
+function Glow.Inside(holder, opacity, width, height, size, texel, swap)
+	if not ns.UI.ready then return nil end
+	local frame = levelFrames[holder]
+	local growX = math.max(holder.grow, math.ceil(MIN_TEXELS - width / texel) / 2) * texel
+	local growY = math.max(holder.grow, math.ceil(MIN_TEXELS - height / texel) / 2) * texel
+	width, height = width + 2 * growX, height + 2 * growY
+	holder.inside = holder.inside or {}
+	local changed = ns.UI.lib.Pieces.Changed(holder.inside, width, height, size, texel)
+	if changed then
+		holder:ClearAllPoints()
+		holder:SetPoint("TOPLEFT", frame, "TOPLEFT", -growX, growY)
+		holder:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", growX, -growY)
+	end
+	local box, previous = holder.box, nil
+	if box and changed then
+		if swap then
+			box:Release()
+			previous, box = holder.textures, nil
+		else
+			box.opts.thin, box.opts.narrow = height < 2 * size or nil, width < 2 * size or nil
+			box:SetMetrics(size, texel, width, height)
+		end
+	end
+	if not box then
+		ns.Perf:Count("glowBox")
+		box = ns.UI.context:Box(holder, {
+			fill = false, shadow = false, instant = true, overlay = false, corners = "sharp",
+			thin = height < 2 * size or nil, narrow = width < 2 * size or nil,
+			metrics = { size = size, texel = texel, width = width, height = height },
+		})
+		holder.box = box
+	end
+	box:SetGlow(true, "accent", "inner", opacity)
+	if changed then
+		holder.textures = {}
+		for _, list in ipairs({ box.corners, box.edges, box.glows }) do
+			for _, texture in pairs(list) do holder.textures[#holder.textures + 1] = texture end
+		end
+	end
+	local color = holder.color
+	if color then
+		box:SetBorderColorRGBA(color[1], color[2], color[3], color[4])
+		box:SetGlowColor(color[1], color[2], color[3], color[4])
+	end
+	return previous
 end
 
 --[[
@@ -246,6 +311,7 @@ function Glow.SetColor(holder, r, g, b, a)
 	color[1], color[2], color[3], color[4] = r, g, b, a
 	ns.Perf:Count("glowColorWrite")
 	if holder.box then
+		if holder.inside then holder.box:SetBorderColorRGBA(r, g, b, a) end
 		holder.box:SetGlowColor(r, g, b, a)
 		return
 	end
@@ -256,5 +322,5 @@ end
 function Glow.Release(holder)
 	if not holder.box then return end
 	holder.box:Release()
-	holder.box, holder.signature, holder.metrics = nil, nil, nil
+	holder.box, holder.signature, holder.metrics, holder.inside = nil, nil, nil, nil
 end
