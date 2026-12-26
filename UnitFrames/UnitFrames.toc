@@ -39,6 +39,8 @@ Core\UI.lua
 
 Tracking\BuffCatalog.lua
 Tracking\BuffSpells.lua
+Tracking\AuraCatalog.lua
+Tracking\AuraSpells.lua
 Tracking\DotCatalog.lua
 Tracking\DotSpells.lua
 Tracking\DotTracker.lua
@@ -67,6 +69,7 @@ Components\Glow.lua
 Components\AuraIcon.lua
 Components\Auras.lua
 Components\AuraBar.lua
+Components\AuraPointer.lua
 Components\StackIcon.lua
 Components\RaidTarget.lua
 Components\PvPFlag.lua
@@ -93,6 +96,7 @@ Units\Drivers.lua
 Units\Elements.lua
 Units\TextTags.lua
 Units\Style.lua
+Units\HiddenSpells.lua
 Units\Preview.lua
 
 Integration\EditMode.lua

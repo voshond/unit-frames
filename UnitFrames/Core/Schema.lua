@@ -8,7 +8,7 @@ option: defaults, resolution, validation and the generated controls
 
 Descriptor fields:
   key       config key (required)
-  type      toggle | range | select | color | font | statusbar | border | background | text | group
+  type      toggle | range | select | color | font | statusbar | border | background | text | spells | group
   label     display name (defaults to key)
   tooltip   help text
   hint      visible inspector help text (optional)
@@ -37,6 +37,7 @@ local VALUE_TYPES = {
 	border = "string",
 	background = "string",
 	text = "string",
+	spells = "string", -- a spell list (Tracking/AuraSpells.lua)
 }
 
 local function DefaultFor(opt, overrides)
@@ -493,6 +494,8 @@ function Schema.Validate(schema, config, prefix, errors)
 					errors[#errors + 1] = path .. ": out of range"
 				elseif opt.type == "color" and not ValidColor(value) then
 					errors[#errors + 1] = path .. ": expected { r, g, b[, a] }"
+				elseif opt.type == "spells" and not ns.AuraSpells.IsList(value) then
+					errors[#errors + 1] = path .. ": expected spell IDs separated by commas"
 				end
 			end
 		end
