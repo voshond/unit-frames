@@ -91,6 +91,10 @@ local function Values(unit, d, healthPct, time)
 	v.pendingDamage = PendingDamage(v.healthMax * d.dots / 100, time)
 	if d.execute then v.executeHit = v.healthMax * d.execute / 100 end
 	if d.xp then v.xp = v.xpMax * d.xp / 100 end
+	-- Animated: each mood for two seconds, unhappy first.
+	if d.happiness then
+		v.happiness = d.happiness ~= "off" and (time and math.floor(time / 2) % 3 + 1 or d.happiness) or nil
+	end
 	-- Animated: one more point per second, then empty again.
 	if d.comboPoints then
 		v.comboPoints = time and math.floor(time) % (v.comboPointsMax + 1) or d.comboPoints
@@ -209,6 +213,11 @@ local function RegisterUnit(unit)
 	if def.executeIcon then
 		schema[#schema + 1] = { key = "execute", type = "range", label = "Execute hit %", min = 0, max = 100, step = 1, default = 70,
 			tooltip = "Sample hit of your execute ability, as a share of maximum health. At or above the health share the execute icon shows. Enable it in the frame's Execute icon style section first." }
+	end
+	if def.happiness then
+		schema[#schema + 1] = { key = "happiness", type = "select", label = "Pet mood", default = sample.happiness,
+			values = { { 3, "Happy" }, { 2, "Content" }, { 1, "Unhappy" }, { "off", "No mood" } },
+			tooltip = "Static holds this mood; Animated cycles through all three. No mood previews a pet that has none, such as a warlock's demon." }
 	end
 	if def.comboPoints then
 		schema[#schema + 1] = { key = "comboPoints", type = "range", label = "Combo points", min = 0,
