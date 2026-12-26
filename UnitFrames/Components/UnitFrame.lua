@@ -4,7 +4,7 @@ local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, 
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
 local RestingIcon, ExecuteIcon = ns.Components.RestingIcon, ns.Components.ExecuteIcon
-local CategoryAuras = ns.Components.CategoryAuras
+local CategoryAuras, Totems = ns.Components.CategoryAuras, ns.Components.Totems
 
 --[[
 A unit frame made of rows stacked top to bottom inside one bordered frame.
@@ -26,6 +26,7 @@ Optional extras:
   readyCheckIcon  ready check mark, driven with the ready check tints
   categoryAuras  crowd control and defensive auras over the portrait or
             on an edge anchor
+  totems    the player's active totems with their time left, on any side
 
 Edge icons (the raid marker, PvP flag, elite marker, resting zZz and
 companions' status icons) share one
@@ -52,14 +53,15 @@ spec:
               options   extra row options (schema entries), e.g. health colour mode
             }
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
-  executeIcon, restingIcon, readyCheckIcon, categoryAuras
+  executeIcon, restingIcon, readyCheckIcon, categoryAuras, totems
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
             classification also offers the Elite & rare border, except on
             the player frame;
             auras also take cancelBuffs and clickThrough; auraBar takes
             collapsible: the row can lend its space to the health bar;
             comboPoints takes available = false: the player's class has none,
-            so the row takes no space)
+            so the row takes no space; totems with available = false offers
+            the settings only, without a component)
 
 Access: GetRow(key) and GetPart(key) return a row's TextBar or a present
 part's component; Rows() and Parts() iterate them with their resolved config.
@@ -133,6 +135,8 @@ Adding a part here is enough for schema, lifecycle and iteration; its data
                        layout (see IsNativeLayout)
   apply(part, cfg)     optional, after the part's config is applied
   stack                a StackIcon: joins the frame's DecorationStack
+  omit(partSpec)       optional: true leaves the component out and keeps the
+                       settings (a profile can be shared between classes)
 ]]
 UnitFrame.PARTS = {
 	{ key = "portrait", label = "Portrait", beforeRows = true,
@@ -196,6 +200,10 @@ UnitFrame.PARTS = {
 			return ns.Components.AuraBar:New(frame, config,
 				{ clickThrough = true, collapsible = partSpec.collapsible, schemaOwner = schemaOwner })
 		end },
+	{ key = "totems", label = "Totems",
+		schema = function() return Totems.schema end,
+		omit = function(partSpec) return partSpec.available == false end,
+		create = function(frame, _, _, config) return Totems:New(frame, config) end },
 	{ key = "raidTarget", label = "Raid target icon", stack = true,
 		schema = function() return RaidTarget.schema end,
 		create = function(frame, _, native, config) return RaidTarget:New(frame, config, { nativeLayout = native }) end },
@@ -248,8 +256,9 @@ function UnitFrame:OnCreate(parent, spec)
 	self.parts = {}
 	self.partsByKey = {}
 	for _, part in ipairs(UnitFrame.PARTS) do
-		if spec[part.key] then
-			local component = self:NewChild(part.key, part.create, self.frame, spec[part.key], native,
+		local partSpec = spec[part.key]
+		if partSpec and not (part.omit and part.omit(partSpec)) then
+			local component = self:NewChild(part.key, part.create, self.frame, partSpec, native,
 				self:ChildConfig(part.key), UnitFrame.SchemaOwner(spec, part.key))
 			self.parts[#self.parts + 1] = { def = part, component = component }
 			self.partsByKey[part.key] = component
@@ -756,9 +765,14 @@ function UnitFrame:Layout()
 		if pending then pending:Layout(self.layoutContext, row.component.enabled) end
 	end
 
-	local auras = self.partsByKey.auras
+	local auras, totems = self.partsByKey.auras, self.partsByKey.totems
+	local bottomRoom = self:CastbarBelowRoom() or 0
+	if totems then
+		totems:SetBottomClearance(bottomRoom)
+		bottomRoom = bottomRoom + totems:BottomRoom()
+	end
 	if auras then
-		auras:SetBottomClearance(self:CastbarBelowRoom())
+		auras:SetBottomClearance(bottomRoom)
 		auras:Layout(layout.width, layout.height)
 	end
 	for _, part in ipairs(self.parts) do

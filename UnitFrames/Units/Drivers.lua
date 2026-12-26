@@ -69,6 +69,18 @@ function Drivers.ComboPoints(unit)
 	return GetComboPoints("player", unit == "player" and "target" or unit), max
 end
 
+-- Whether a totem stands in the slot, its icon (both may be secret) and its
+-- duration object. The client may return nothing for an empty slot.
+function Drivers.Totem(slot)
+	local active, _, _, _, icon = GetTotemInfo(slot)
+	if type(active) == "nil" then return false end
+	return active, icon, GetTotemDuration(slot)
+end
+
+function Drivers.UpdateTotems(totems)
+	for _, slot in ipairs(totems.ORDER) do totems:SetTotem(slot, Drivers.Totem(slot)) end
+end
+
 -- "offline", "dead" (also a ghost) or nil, as the Offline / dead text shows
 -- it. These states are plain; an opaque one counts as neither.
 function Drivers.UnitState(unit)
@@ -323,6 +335,16 @@ Drivers.parts.auraBar = {
 	live = function(bar, unit)
 		bar:SetEnabled(bar.resolved.enabled)
 		bar:SetUnit(unit)
+	end,
+}
+
+-- Player frame of a shaman only (Units.PlayerHasTotems).
+Drivers.parts.totems = {
+	element = "UF_Totems",
+	bind = function(totems) return totems end,
+	sample = function(totems, v) totems:ShowSample(v.totems) end,
+	live = function(totems, unit)
+		if unit == "player" then Drivers.UpdateTotems(totems) end
 	end,
 }
 

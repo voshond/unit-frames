@@ -83,6 +83,34 @@ end
 
 oUF:AddElement("UF_ComboPoints", UpdateComboPoints, EnableComboPoints, DisableComboPoints)
 
+--[[
+UF_Totems: the player's totems (frame.UF_Totems = Totems). Our own element,
+not oUF's Totems: that one moves and shows its widgets on enable, which a
+secure dismiss button does not allow in combat, and it does not expect a slot
+the client returns nothing for. The event names one slot; all four are read
+again, which also covers a totem that replaces another.
+]]
+local TOTEM_EVENTS = { "PLAYER_TOTEM_UPDATE", "PLAYER_ENTERING_WORLD" }
+
+local function UpdateTotems(self)
+	Drivers.UpdateTotems(self.UF_Totems)
+end
+
+local function EnableTotems(self, unit)
+	if not self.UF_Totems or unit ~= "player" then return end
+	for _, event in ipairs(TOTEM_EVENTS) do self:RegisterEvent(event, UpdateTotems, true) end
+	self.UF_Totems:SetInteractive(true)
+	return true
+end
+
+local function DisableTotems(self)
+	for _, event in ipairs(TOTEM_EVENTS) do self:UnregisterEvent(event, UpdateTotems) end
+	self.UF_Totems:SetInteractive(false)
+	self.UF_Totems:ClearTotems()
+end
+
+oUF:AddElement("UF_Totems", UpdateTotems, EnableTotems, DisableTotems)
+
 local function UpdateResting(self)
 	self.UF_Resting:SetResting(self.__unit == "player" and IsResting())
 end
