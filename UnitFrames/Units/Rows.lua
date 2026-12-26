@@ -104,7 +104,7 @@ function Rows.LiveHealth(row, unit, calculator, colorMode, classColor)
 	row:SetSegmentValue("absorb", (calculator:GetDamageAbsorbs()))
 	row:SetSegmentValue("healAbsorb", (calculator:GetHealAbsorbs()))
 	local overheal = row:GetBar():GetOverheal()
-	if overheal then overheal:Update(unit) end
+	if overheal then overheal:Update(unit, calculator) end
 	local pending = row:GetBar():GetPendingDamage()
 	if pending then pending:SetHealth(calculator:GetCurrentHealth()) end
 	Rows.LiveHealthColor(row, colorMode, unit, classColor)

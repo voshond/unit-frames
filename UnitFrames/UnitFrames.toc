@@ -24,6 +24,7 @@ Core\Class.lua
 Core\Events.lua
 Core\Logs.lua
 Core\AfterCombat.lua
+Core\FrameQueue.lua
 Core\Schema.lua
 Core\Store.lua
 Core\Theme.lua
@@ -89,6 +90,7 @@ Units\Cast.lua
 Timers\PlayerCastbar.lua
 Timers\Swing.lua
 Timers\Feed.lua
+Units\HealthUpdate.lua
 Units\Drivers.lua
 Units\Elements.lua
 Units\TextTags.lua

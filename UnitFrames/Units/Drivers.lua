@@ -130,7 +130,14 @@ Drivers.frame = {
 		end,
 		sample = function(uf, v) uf:SetUnitState(v.status) end,
 		live = function(uf, unit) uf:SetUnitState(Drivers.UnitState(unit)) end },
-	-- The spell check is read when the element is enabled (events or polling).
+	-- A member's class can arrive after its first update, without a health event.
+	{ key = "healthColor", element = "UF_HealthColor",
+		bind = function(uf)
+			local cfg = uf:GetRow("health") and uf:GetRowConfig("health")
+			return cfg and cfg.enabled and cfg.colorMode == "class" and uf or nil
+		end,
+		-- The health row's own sample and live feeds set the colour.
+		sample = false, live = false },
 	-- The health bar's pending DoT damage (ns.DotTracker); health feeds it too.
 	{ key = "pendingDamage", element = "UF_PendingDamage",
 		-- Sharing with the party is acquired on enable.
@@ -146,6 +153,7 @@ Drivers.frame = {
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowLive(unit) end
 		end },
+	-- The spell check is read when the element is enabled (events or polling).
 	{ key = "range", element = "UF_Range",
 		bind = function(uf)
 			local range = uf.resolved.range
@@ -166,14 +174,7 @@ local function Smoothing(bar)
 	return Enum.StatusBarInterpolation.Immediate
 end
 
--- Colour overrides (oUF calls these after every update). Values may be secret.
-local function UpdateHealthColor(self, _, unit)
-	if not unit or self.__unit ~= unit then -- same guard as oUF's own elements
-		return
-	end
-	Rows.LiveHealthColor(self.uf:GetRow("health"), self.uf:GetRowConfig("health").colorMode, unit)
-end
-
+-- Colour override (oUF calls it after every update). Values may be secret.
 local function UpdatePowerColor(self, _, unit)
 	if not unit or self.__unit ~= unit then -- same guard as oUF's own elements
 		return
@@ -182,11 +183,12 @@ local function UpdatePowerColor(self, _, unit)
 	self.uf:GetRow("power"):SetColor(Colors.Power(token))
 end
 
--- oUF calls this after every health update: the overheal edge reads the same
--- unit; pending DoT damage takes the (secret) health scale and current health.
+-- Runs after every health update (Units/HealthUpdate.lua): the overheal edge
+-- reads the same unit, and its prediction when it can share it; pending DoT
+-- damage takes the (secret) health scale and current health.
 local function PostUpdateHealth(element, unit, cur, max)
 	local hooks = element.ufHealthHooks
-	if hooks.overheal then hooks.overheal:Update(unit) end
+	if hooks.overheal then hooks.overheal:Update(unit, element.values) end
 	if hooks.pending then
 		hooks.pending:SetRange(0, max)
 		hooks.pending:SetHealth(cur)
@@ -214,7 +216,8 @@ Drivers.rows.health = {
 		-- Keep reaction/tap colours current even when health hasn't changed.
 		health.colorReaction = true
 		health.colorTapping = true
-		health.UpdateColor = UpdateHealthColor
+		health.Override = ns.HealthUpdate.Override
+		health.UpdateColor = ns.HealthUpdate.UpdateColor
 		-- Enabling the edge changes the signature, so oUF updates it at once.
 		local overheal, pending = bar:GetOverheal(), bar:GetPendingDamage()
 		health.ufHealthHooks = { overheal = overheal, pending = pending }
