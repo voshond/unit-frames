@@ -34,6 +34,42 @@ local function BuffShowcase(index)
 	end
 end
 
+-- One sample member with nothing but these buff markers in its corners.
+local function Markers(markers, class)
+	return function()
+		local _, cg, workbench = Helpers.LoadClickGrid(true)
+		class = class or "PRIEST"
+		UnitClass = function() return class, class, 5 end
+		cg.Config:SetStyle("member", "auras.buffs.enabled", false)
+		cg.Config:Set("indicators.role", false)
+		cg.Config.settings:Edit("slots", function(slots)
+			for index, marker in ipairs(markers or cg.BuffPresets.Markers("heals", "markers", class)) do
+				marker.enabled = true
+				slots["slot" .. index] = marker
+			end
+		end)
+		workbench:Open("clickgrid.panel")
+		return workbench.handle.cells[2].frame
+	end
+end
+
+local function Marker(fields)
+	fields.spell, fields.offsetX = "139", fields.offsetX or 0
+	return Markers({ fields })
+end
+
+-- The settings of a marker that was just added.
+local function MarkerSettings()
+	local _, cg, workbench = Helpers.LoadClickGrid(true)
+	LibStub("FramesUI-1.0").motion = false
+	workbench:Open("clickgrid.panel")
+	workbench:SelectFeaturePage(cg.Markers.Add(cg.Config.settings))
+	workbench.styleTarget.set("slots.slot1.spell", "139")
+	workbench.styleTarget.set("slots.slot1.look", "bar")
+	Helpers.LayoutPass(workbench.window:GetFrame())
+	return workbench.window:GetFrame()
+end
+
 -- The group tools on the left screen edge, as a raid leader or a party
 -- member, open or closed. The root grows over the drawer and its tab so one
 -- snapshot shows both.
@@ -171,6 +207,17 @@ return {
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },
 	{ name = "clickgrid-buffs-inside", build = BuffShowcase(2) },
 	{ name = "clickgrid-buffs-bar", build = BuffShowcase(3) },
+	{ name = "clickgrid-buffs-markers", build = BuffShowcase(4) },
+	{ name = "clickgrid-marker-icon", build = Marker({ look = "icon", size = 18 }) },
+	{ name = "clickgrid-marker-square", build = Marker({ look = "square", size = 10 }) },
+	{ name = "clickgrid-marker-bar", build = Marker({ look = "bar", width = 40, height = 6 }) },
+	{ name = "clickgrid-marker-number", build = Marker({ look = "number", size = 14 }) },
+	{ name = "clickgrid-marker-health", build = Marker({ look = "health", color = { 0.75, 0.45, 1, 1 } }) },
+	{ name = "clickgrid-markers-priest", build = Markers(nil, "PRIEST") },
+	{ name = "clickgrid-markers-druid", build = Markers(nil, "DRUID") },
+	{ name = "clickgrid-markers-paladin", build = Markers(nil, "PALADIN") },
+	{ name = "clickgrid-markers-shaman", build = Markers(nil, "SHAMAN") },
+	{ name = "clickgrid-marker-settings", build = MarkerSettings },
 	{ name = "clickgrid-group-tools-leader", build = GroupTools(true, true) },
 	{ name = "clickgrid-group-tools-member", build = GroupTools(false, true) },
 	{ name = "clickgrid-group-tools-closed", build = GroupTools(false, false) },
