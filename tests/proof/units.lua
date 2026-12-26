@@ -101,6 +101,11 @@ local function AuraTextAnchors(ns)
 	for _, kind in ipairs({ "buffs", "debuffs" }) do ns.Config:SetUnitValue("target", "auras." .. kind .. ".size", 30) end
 end
 
+-- One spell list on the target's buffs; an empty list is the plain target.
+local function BuffList(key, list)
+	return function(ns) ns.Config:SetUnitValue("target", "auras.buffs." .. key, list) end
+end
+
 local function GlobalAuraIcons(ns)
 	ns.Config:SetThemeValue("auras.countSize", 14)
 	ns.Config:SetThemeValue("auras.durationSize", 13)
@@ -189,6 +194,9 @@ return ThreatScenarios({
 	{ name = "target-aura-text-anchors", build = UnitFrame("target", { showCast = false }, AuraTextAnchors) },
 	{ name = "target-global-aura-icons", build = UnitFrame("target", { health = 8400, showCast = false }, GlobalAuraIcons) },
 	{ name = "target-aura-wide", build = UnitFrame("target", { showCast = false }, WideAuras) },
+	{ name = "target-aura-lists-empty", build = UnitFrame("target", { showCast = false }, BuffList("hideSpells", "")) },
+	{ name = "target-aura-hidden-spell", build = UnitFrame("target", { showCast = false }, BuffList("hideSpells", "139")) },
+	{ name = "target-aura-shown-spell", build = UnitFrame("target", { showCast = false }, BuffList("showSpells", "139")) },
 	{ name = "targettarget", build = UnitFrame("targettarget") },
 	{ name = "focus", build = UnitFrame("focus") },
 	{ name = "focus-portrait", build = UnitFrame("focus", { showCast = false }, Enable("focus", { "portrait" })) },

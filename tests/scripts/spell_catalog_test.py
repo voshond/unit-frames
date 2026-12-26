@@ -236,6 +236,15 @@ class BuffCatalogTests(unittest.TestCase):
         self.assertIn("[417068] = 774,", output)
         self.assertIn("[417057] = true,", output)
 
+    def test_aura_names_group_every_rank_of_a_spell(self):
+        groups = catalog.compile_aura_names(self.tables)
+        renew = next(ids for ids in groups if 139 in ids)
+        self.assertIn(425268, renew)
+        self.assertNotIn(774, renew)
+        self.assertEqual(sorted(renew), renew)
+        output = catalog.lua_aura_names(groups, self.pin)
+        self.assertIn("\n" + " ".join(map(str, renew)) + "\n", output)
+
     def test_buff_generation_is_independent_of_input_order(self):
         reversed_tables = {name: list(reversed(rows)) for name, rows in self.tables.items()}
         self.assertEqual(self.buffs, catalog.compile_buffs(reversed_tables, self.pin, self.extras))
