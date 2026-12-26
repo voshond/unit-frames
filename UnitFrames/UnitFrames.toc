@@ -45,6 +45,8 @@ Tracking\DotTracker.lua
 Tracking\DotParty.lua
 Tracking\ExecuteEstimate.lua
 Tracking\ProcSpells.lua
+Tracking\HotCatalog.lua
+Tracking\HotTracker.lua
 
 Components\Component.lua
 Components\Backdrop.lua
@@ -54,6 +56,7 @@ Components\DecorationStack.lua
 Components\IconPlacement.lua
 Components\PendingDamage.lua
 Components\ProcStrip.lua
+Components\PendingHealing.lua
 Components\Text.lua
 Components\Bar.lua
 Components\TextBar.lua
