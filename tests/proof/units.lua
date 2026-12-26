@@ -19,6 +19,83 @@ local function EnableOverheal(ns)
 	ns.Config:SetUnitValue("player", "health.bar.overheal.enabled", true)
 end
 
+-- Plain values: the renderer cannot draw the mock's secret ones.
+local function PlainCalculator(v)
+	local calculator = { maximumMode = Enum.UnitMaximumHealthMode.Default, overflow = 1 }
+	calculator.clampMode = Enum.UnitIncomingHealClampMode.MissingHealth
+	function calculator:SetMaximumHealthMode(mode) self.maximumMode = mode end
+	function calculator:GetMaximumHealthMode() return self.maximumMode end
+	function calculator:SetIncomingHealClampMode(mode) self.clampMode = mode end
+	function calculator:GetIncomingHealClampMode() return self.clampMode end
+	function calculator:SetIncomingHealOverflowPercent(percent) self.overflow = percent end
+	function calculator:GetIncomingHealOverflowPercent() return self.overflow end
+	function calculator:SetDamageAbsorbClampMode() end
+	function calculator:ResetPredictedValues() end
+	function calculator:GetMaximumHealth()
+		return v.healthMax + (self.maximumMode == Enum.UnitMaximumHealthMode.WithAbsorbs and v.absorb or 0)
+	end
+	function calculator:GetCurrentHealth() return v.health end
+	function calculator:GetIncomingHeals()
+		local room = v.healthMax
+		if self.clampMode == Enum.UnitIncomingHealClampMode.MissingHealth then
+			room = math.max(0, v.healthMax * self.overflow - v.health)
+		end
+		local amount = math.min(v.heal, room)
+		return amount, 0, amount, v.heal > room
+	end
+	function calculator:GetDamageAbsorbs() return v.absorb, false end
+	function calculator:GetHealAbsorbs() return v.healAbsorb, false end
+	return calculator
+end
+
+-- The player frame after a live oUF health update (not the sample writers),
+-- so a change of the live path shows here.
+local function LiveHealth(overrides, settings)
+	return function()
+		local ns = Helpers.LoadAddon(true, true)
+		Mock.InstallUI()
+		for path, value in pairs(settings or {}) do ns.Config:SetUnitValue("player", path, value) end
+		local frame = ns.Units.frames.player
+		frame:Show()
+		local values = ns.Units:GetSample("player")
+		values.showCast, values.heal, values.absorb, values.healAbsorb = false, 0, 0, 0
+		for key, value in pairs(overrides) do values[key] = value end
+		ns.Units:ShowSample(frame.uf, values)
+		_G.CreateUnitHealPredictionCalculator = function() return PlainCalculator(values) end
+		_G.UnitGetDetailedHealPrediction = function() end
+		_G.UnitHealthPercent = function(_, _, curve) return curve:Evaluate(values.health / values.healthMax) end
+		_G.UnitIsConnected = function() return values.status ~= "offline" end
+		_G.UnitClassBase = function() return values.class end
+		ns.oUF.Private = { GameVersion = { Forever = true } }
+		assert(loadfile("UnitFrames/Libs/oUF/elements/health.lua"))("UnitFrames", ns)
+		local element = ns.oUF.elements.Health
+		element.enable(frame, "player")
+		element.update(frame, "ForceUpdate", "player")
+		return frame
+	end
+end
+
+local function LiveHealthScenarios(list)
+	local function Add(name, overrides, settings)
+		list[#list + 1] = { name = "health-live-" .. name, build = LiveHealth(overrides, settings) }
+	end
+	for _, mode in ipairs({ "class", "gradient", "theme" }) do
+		Add(mode, { health = 8400 }, { ["health.colorMode"] = mode })
+		Add(mode .. "-dead", { health = 0, status = "dead" }, { ["health.colorMode"] = mode })
+		Add(mode .. "-offline", { health = 0, status = "offline" }, { ["health.colorMode"] = mode })
+	end
+	-- 24000 maximum health: past full, past 25% and past 50%.
+	for level, heal in ipairs({ 4000, 9000, 15000 }) do
+		Add("overheal-" .. level, { health = 22000, healthMax = 24000, heal = heal })
+	end
+	for _, placement in ipairs({ "overlay", "append" }) do
+		Add("absorb-" .. placement, { health = 24000, healthMax = 24000, absorb = 5000 },
+			{ ["health.bar.segments.absorb.placement"] = placement })
+	end
+	Add("heal-absorb", { health = 16000, healthMax = 24000, healAbsorb = 5000 })
+	return list
+end
+
 local function TooltipBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", true)
 	ns.Config:SetUnitValue("player", "border.border", "Blizzard Tooltip")
@@ -168,7 +245,7 @@ local function ThreatPair()
 	return pair
 end
 
-return ThreatScenarios({
+return LiveHealthScenarios(ThreatScenarios({
 	{ name = "debuff-glows", build = DebuffGlows },
 	{ name = "threat-pair", build = ThreatPair },
 	{ name = "player", build = UnitFrame("player") },
@@ -195,4 +272,4 @@ return ThreatScenarios({
 	{ name = "focustarget", build = UnitFrame("focustarget") },
 	{ name = "pet", build = UnitFrame("pet") },
 	{ name = "pet-portrait", build = UnitFrame("pet", nil, Enable("pet", { "health", "power", "portrait" })) },
-})
+}))
