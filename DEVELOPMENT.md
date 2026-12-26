@@ -614,8 +614,9 @@ one slot per marker, outside combat, and unused slots are switched off.
 
 To measure four markers per cell, run `/uf perf raidfight` once without markers.
 Then place the druid set, which works on every class, and run it again. The
-report compares the two runs. Blizzard's code does the work of the native slots,
-so check that the report's native part covers it:
+report compares the two runs. The fight cannot send events to native aura
+containers, so it shows only what markers cost our own code, not Blizzard's work
+per aura change:
 
 ```text
 /run local c=UnitFrames.ClickGrid;c.Config.settings:Edit("slots",function(s,r)c.BuffPresets.EditSlots(s,r,"heals","markers","DRUID")end)
