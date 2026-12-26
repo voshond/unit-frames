@@ -111,7 +111,7 @@ function Slots:SetUnit(unit)
 		for _, button in ipairs(self.samples or {}) do button:Hide() end
 		self:SetEnabled(self.enabled)
 	end
-	if self.container:GetUnit() ~= unit then self.container:SetUnit(unit) end
+	UF.AuraContainers.Follow(self.container, unit)
 end
 
 function Slots:ShowSample(values)

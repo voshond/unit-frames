@@ -141,6 +141,32 @@ describe("Procs and poisons after the DoT marker #dots #procs", function()
 		assert.is_false(Strip().container:IsShown())
 	end)
 
+	-- UNIT-105: the token stays "target", so the container has to be told.
+	it("refreshes the slot for each new target", function()
+		local frame = Live()
+		local container = Strip().container
+		local updates = container.__state.updates
+		Mock.guids.target = "other"
+		Mock.FireEvent("PLAYER_TARGET_CHANGED")
+		element.update(frame, "PLAYER_TARGET_CHANGED")
+		assert.equals("target", container:GetUnit())
+		assert.equals(updates + 1, container.__state.updates)
+	end)
+
+	it("does no full refresh on health, power, aura and DoT changes", function()
+		Live()
+		local strip = Strip()
+		local updates, draws, draw = strip.container.__state.updates, 0, strip.Draw
+		strip.Draw = function(self)
+			draws = draws + 1
+			return draw(self)
+		end
+		for _, event in ipairs({ "UNIT_HEALTH", "UNIT_POWER_UPDATE", "UNIT_AURA" }) do Mock.FireEvent(event, "target") end
+		ns.Events:Fire("DotsChanged", "mob")
+		assert.is_true(draws > 0, "the DoT change redraws the marker and the strip")
+		assert.equals(updates, strip.container.__state.updates)
+	end)
+
 	it("gates the kill icon past the bar's start edge, following reversed and vertical bars", function()
 		Live()
 		local host, bar = Strip().live, Bar("target").bar

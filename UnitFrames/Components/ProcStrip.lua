@@ -234,9 +234,10 @@ function ProcStrip:Draw()
 	PendingDamage.SetValue(self.scale, size, interpolation)
 end
 
+-- For full updates only: the container rebuilds its auras each time.
 function ProcStrip:SetUnit(unit)
 	self.sampling, self.unit = false, unit
-	if self.container and self.container:GetUnit() ~= unit then self.container:SetUnit(unit) end
+	if self.container then ns.AuraContainers.Follow(self.container, unit) end
 	if self.liveOn then self:CreateSlot() end
 	self:UpdateShown()
 end

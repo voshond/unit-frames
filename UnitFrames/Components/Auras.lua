@@ -726,11 +726,7 @@ function Auras:SetUnit(unit)
 	end
 	self.unit = unit
 	for _, container in pairs(self.containers) do
-		if container:GetUnit() ~= unit then
-			container:SetUnit(unit)
-		else
-			container:UpdateAllAuras()
-		end
+		ns.AuraContainers.Follow(container, unit)
 	end
 	self:Grow()
 end

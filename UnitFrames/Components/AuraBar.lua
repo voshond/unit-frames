@@ -274,10 +274,7 @@ end
 
 function AuraBar:SetUnit(unit)
 	Auras.SetUnit(self, unit)
-	local presence = self.presence
-	if presence then
-		if presence:GetUnit() ~= unit then presence:SetUnit(unit) else presence:UpdateAllAuras() end
-	end
+	if self.presence then ns.AuraContainers.Follow(self.presence, unit) end
 end
 
 -- Collapsing, the viewport covers the row plus the gap while any icon is
