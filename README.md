@@ -100,6 +100,7 @@ group members. Choose your spells and mouse buttons, including combinations
 with Shift, Ctrl and Alt.
 
 It includes member targets, buffs and debuffs, role icons and ready checks.
+Before a pull it can show who misses your raid buffs, and one key casts them.
 You assign the healing spells yourself; if you use Clique, Clique handles
 the clicks instead.
 
