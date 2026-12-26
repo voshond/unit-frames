@@ -19,6 +19,10 @@ local function EnableOverheal(ns)
 	ns.Config:SetUnitValue("player", "health.bar.overheal.enabled", true)
 end
 
+local function EnableHots(ns)
+	ns.Config:SetUnitValue("player", "health.bar.pendingHealing.enabled", true)
+end
+
 local function TooltipBorder(ns)
 	ns.Config:SetUnitValue("player", "border.enabled", true)
 	ns.Config:SetUnitValue("player", "border.border", "Blizzard Tooltip")
@@ -183,6 +187,10 @@ return ThreatScenarios({
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },
+	{ name = "player-hots-one", build = UnitFrame("player", { pendingHealing = { 2400 }, absorb = 0, showCast = false }, EnableHots) },
+	{ name = "player-hots-two", build = UnitFrame("player", { pendingHealing = { 1800, 900 }, absorb = 0, showCast = false }, EnableHots) },
+	{ name = "player-hots-full-health", build = UnitFrame("player", { health = 24000, heal = 0, absorb = 0,
+		pendingHealing = { 1800, 900 }, showCast = false }, EnableHots) },
 	{ name = "target", build = UnitFrame("target") },
 	{ name = "target-35pct", build = UnitFrame("target", { health = 8400, showCast = false }) },
 	{ name = "target-aura-border", build = UnitFrame("target", { showCast = false }, ThickAuraBorder) },
