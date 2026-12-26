@@ -40,9 +40,13 @@ PendingHealing.schema = {
 function PendingHealing:Init(bar)
 	self.bar, self.enabled = bar, false
 	self.lanes, self.values = {}, {}
-	self.holder = CreateFrame("Frame", nil, bar.clip)
-	self.holder:SetAllPoints(bar.bar)
-	self.holder:Hide()
+end
+
+-- Made when first enabled: most bars never show heals over time.
+function PendingHealing:EnsureHolder()
+	if self.holder then return end
+	self.holder = CreateFrame("Frame", nil, self.bar.clip)
+	self.holder:SetAllPoints(self.bar.bar)
 end
 
 -- Layout -----------------------------------------------------------------------
@@ -93,8 +97,9 @@ end
 function PendingHealing:Apply(cfg, orientation, reverseFill, layout)
 	self.cfg, self.enabled = cfg, cfg.enabled
 	self.orientation, self.reverseFill, self.layout = orientation, reverseFill, layout
-	self.holder:SetShown(cfg.enabled)
 	if cfg.enabled then
+		self:EnsureHolder()
+		self.holder:Show()
 		for index, lane in ipairs(self.lanes) do
 			self:PlaceLane(index)
 			if lane.sample then self:Style(lane.sample) end
@@ -102,6 +107,7 @@ function PendingHealing:Apply(cfg, orientation, reverseFill, layout)
 		self:RestyleLive()
 		self:CreateSlots()
 	else
+		if self.holder then self.holder:Hide() end
 		ns.AfterCombat:Cancel(self)
 	end
 	self:UpdateShown()
@@ -191,23 +197,40 @@ function PendingHealing:Draw()
 	end
 end
 
--- What the tracker expects on `unit`, one value per lane; nil clears them.
-function PendingHealing:ReadHeals(unit)
+-- The tracker's key for the member behind `unit`, or nil.
+local function KeyFor(unit)
 	local tracker = ns.HotTracker
-	local key = unit and tracker:IsActive() and tracker:KeyFor(unit) or nil
+	return unit and tracker:IsActive() and tracker:KeyFor(unit) or nil
+end
+
+-- What the tracker expects for the member `key`, one value per lane; nil clears them.
+function PendingHealing:ReadHeals(key)
+	local tracker = ns.HotTracker
 	wipe(self.values)
 	for index, family in ipairs(tracker:Families()) do
 		self.values[index] = tracker:Remaining(key, family.root)
 	end
 end
 
--- The live unit, for its heals and the native slots; nil shows nothing.
+-- The live unit, for its heals and the native slots; nil shows nothing. For
+-- full updates only: the container rebuilds its auras each time.
 function PendingHealing:SetUnit(unit)
-	self.sampling, self.unit = false, unit
-	self:ReadHeals(unit)
+	self.sampling, self.unit, self.key = false, unit, KeyFor(unit)
+	self:ReadHeals(self.key)
 	if self.enabled then self:CreateSlots() end
-	if self.container and unit and self.container:GetUnit() ~= unit then self.container:SetUnit(unit) end
+	if self.container and unit then ns.AuraContainers.Follow(self.container, unit) end
 	self:UpdateShown()
+	self:Draw()
+end
+
+-- The tracker's news about the member `key`, nil for all of them. Every tick
+-- reaches every bar, so the member's name is only read again when it may have
+-- changed or was unknown.
+function PendingHealing:HealsChanged(key)
+	if self.sampling or not self.unit then return end
+	if key == nil or self.key == nil then self.key = KeyFor(self.unit) end
+	if key ~= nil and key ~= self.key then return end
+	self:ReadHeals(self.key)
 	self:Draw()
 end
 
@@ -235,7 +258,7 @@ end
 
 -- Polled previews: whatever the tracker knows about `unit` while it runs.
 function PendingHealing:ShowLive(unit)
-	self:ReadHeals(unit)
+	self:ReadHeals(KeyFor(unit))
 	self:ShowPlain()
 end
 
@@ -243,5 +266,5 @@ function PendingHealing:Release()
 	self.enabled = false
 	ns.AfterCombat:Cancel(self)
 	self:UpdateShown()
-	self.holder:Hide()
+	if self.holder then self.holder:Hide() end
 end

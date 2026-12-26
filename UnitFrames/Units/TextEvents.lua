@@ -27,19 +27,9 @@ ns.TextEvents = TextEvents
 local textsByFrame = setmetatable({}, { __mode = "k" }) -- frame -> event -> set of FontStrings
 local eventsByText = setmetatable({}, { __mode = "k" }) -- FontString -> its events, space separated
 
-local queue = {}
-local updater = CreateFrame("Frame")
-updater:Hide()
-updater:SetScript("OnUpdate", function()
-	for fs in pairs(queue) do
-		-- Off the queue first: an error in one text must not repeat every frame.
-		queue[fs] = nil
-		if fs:IsVisible() then
-			ns.Perf:Count("textUpdate")
-			fs:UpdateTag()
-		end
-	end
-	updater:Hide()
+local queue = ns.FrameQueue:New(function(fs)
+	ns.Perf:Count("textUpdate")
+	fs:UpdateTag()
 end)
 
 -- One handler for every text event. Another element can register the same
@@ -48,15 +38,12 @@ local function OnTextEvent(frame, event, unit)
 	if unit ~= frame.__unit and not oUF.Tags.SharedEvents[event] then return end
 	for fs in pairs(textsByFrame[frame][event]) do
 		ns.Perf:Count("textEvent")
-		if not queue[fs] and fs:IsVisible() then
-			queue[fs] = true
-			updater:Show()
-		end
+		if fs:IsVisible() then queue:Add(fs) end
 	end
 end
 
 local function Unregister(frame, fs)
-	queue[fs] = nil
+	queue:Remove(fs)
 	local events = eventsByText[fs]
 	if not events then return end
 	eventsByText[fs] = nil

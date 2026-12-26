@@ -8,8 +8,8 @@ events ask for it. Blizzard's raid cells do the same (CompactUnitFrame_SetHealth
   queue:Add(owner)                       work(owner) in the next OnUpdate
   queue:Remove(owner)                    drops it: the owner has just been updated
 
-Owners are oUF frames. One hidden by then is skipped: oUF updates every
-element of a frame it shows. The client sends events before OnUpdate, so the
+Owners are oUF frames or their font strings. One hidden by then is skipped: oUF
+updates every element and text of a frame it shows. The client sends events before OnUpdate, so the
 work still lands in the frame its events arrived in. Queues run in creation
 order. Work must not add to a queue. After an error the rest runs a frame later.
 ]]

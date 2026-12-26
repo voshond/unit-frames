@@ -1,5 +1,5 @@
 local _, ns = ...
-local oUF, Units = ns.oUF, ns.Units
+local Units = ns.Units
 
 --[[
 Keeps the target of target and focus target frames on their unit. Their
@@ -7,14 +7,16 @@ tokens get no unit events, so oUF polls them. Two things make them current:
 
   UNIT_TARGET of the target or focus, and a new target or focus, update the
   frame at once.
-  Between those events oUF polls every LIVE_SECONDS for health and power.
+  Between those events health, power and texts are read every LIVE_SECONDS,
+  and oUF updates everything else at its own pace (0.5 seconds). A full
+  update also rebuilds the aura icons, so it does not run at the live pace.
 
 The game's unit watch shows and hides these frames, but it ignores
 UNIT_TARGET and looks only every 0.2 seconds. Outside combat the event shows
 or hides the frame itself. In combat it cannot: a frame whose unit is gone
 turns transparent until the watch hides it, and a new unit waits for the watch.
 ]]
-local TargetFollow = { LIVE_SECONDS = 0.1 }
+local TargetFollow = { LIVE_SECONDS = 0.1, pulses = {} }
 ns.TargetFollow = TargetFollow
 
 -- The frame that shows the target of each unit.
@@ -27,6 +29,28 @@ TargetFollow.events = events
 -- oUF runs this ahead of every full update, which needs an existing unit.
 local function PreUpdate(frame)
 	frame.uf:SetUnitAbsent(false)
+end
+
+local LIVE_ELEMENTS = { "Health", "Power" }
+
+local function UpdateLive(frame)
+	for _, name in ipairs(LIVE_ELEMENTS) do
+		if frame:IsElementEnabled(name) then frame[name]:ForceUpdate() end
+	end
+	frame:UpdateTags()
+end
+
+-- A child of the frame, so it only runs while the frame shows.
+local function AttachPulse(frame, unit)
+	local elapsed = 0
+	local pulse = CreateFrame("Frame", nil, frame)
+	pulse:SetScript("OnUpdate", function(_, sinceLast)
+		elapsed = elapsed + sinceLast
+		if elapsed < TargetFollow.LIVE_SECONDS then return end
+		elapsed = 0
+		if UnitExists(unit) then UpdateLive(frame) end
+	end)
+	return pulse
 end
 
 local function Follow(unit, event)
@@ -53,8 +77,7 @@ end)
 function TargetFollow:Attach(frame, unit)
 	if unit ~= FOLLOWERS.target and unit ~= FOLLOWERS.focus then return end
 	frame.PreUpdate = PreUpdate
-	frame.onUpdateFrequency = self.LIVE_SECONDS
-	oUF:HandleEventlessUnit(frame)
+	self.pulses[unit] = AttachPulse(frame, unit)
 	events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
 	for event in pairs(UNIT_CHANGED) do events:RegisterEvent(event) end
 end

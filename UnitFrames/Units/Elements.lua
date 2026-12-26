@@ -539,7 +539,8 @@ oUF:AddElement("UF_PendingDamage", UpdatePendingDamage, EnablePendingDamage, Dis
 UF_PendingHealing: the healing the player's heals over time still have to do
 on the unit (frame.UF_PendingHealing = the health bar's PendingHealing), from
 ns.HotTracker. The tracker runs while any frame shows it; the health update
-gives the bar its scale.
+gives the bar its scale. Only full updates give it the unit: HotsChanged comes
+with every tick, and SetUnit rebuilds the native slots' auras.
 ]]
 local function UpdatePendingHealing(self)
 	self.UF_PendingHealing:SetUnit(self.__unit)
@@ -549,9 +550,7 @@ local function EnablePendingHealing(self)
 	if not self.UF_PendingHealing then return end
 	ns.HotTracker:Acquire(self)
 	ns.Events.RegisterCallback(self, "HotsChanged", function(_, key)
-		if self.UF_PendingHealing and (key == nil or key == ns.HotTracker:KeyFor(self.__unit)) then
-			UpdatePendingHealing(self)
-		end
+		if self.UF_PendingHealing then self.UF_PendingHealing:HealsChanged(key) end
 	end)
 	return true
 end
@@ -626,19 +625,36 @@ oUF:AddElement("UF_Happiness", UpdateHappiness, EnableHappiness, DisableHappines
 --[[
 UF_LowHealth: the low health warning (frame.UF_LowHealth = LowHealth), read by
 Drivers.LowHealth. An element of its own, so the health bar's updates stay
-independent of it. Deaths and releases redraw it as in UF_UnitState.
+independent of it. Deaths and releases redraw it as in UF_UnitState; health
+comes in bursts and redraws it once per rendered frame.
 ]]
-local LOW_HEALTH_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_CONNECTION" }
+local LOW_HEALTH_VALUE_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH" }
+local LOW_HEALTH_UNIT_EVENTS = { "UNIT_FLAGS", "UNIT_CONNECTION" }
 
-local function UpdateLowHealth(self, _, unit)
-	if unit and unit ~= self.__unit then return end
+local function WriteLowHealth(self)
 	local warning = self.UF_LowHealth
+	if not warning then return end
 	ns.Perf:Count("lowHealthWrite")
 	warning:SetWarning(Drivers.LowHealth(self.__unit, warning.resolved.threshold))
 end
 
+local lowHealthQueue = ns.FrameQueue:New(WriteLowHealth)
+
+local function UpdateLowHealth(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	lowHealthQueue:Remove(self)
+	WriteLowHealth(self)
+end
+
+local function QueueLowHealth(self, _, unit)
+	if unit == self.__unit then lowHealthQueue:Add(self) end
+end
+
 local function EnableLowHealth(self)
 	if not self.UF_LowHealth then return end
+	for _, event in ipairs(LOW_HEALTH_VALUE_EVENTS) do
+		self:RegisterEvent(event, QueueLowHealth)
+	end
 	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
 		self:RegisterEvent(event, UpdateLowHealth)
 	end
@@ -650,6 +666,10 @@ local function EnableLowHealth(self)
 end
 
 local function DisableLowHealth(self)
+	lowHealthQueue:Remove(self)
+	for _, event in ipairs(LOW_HEALTH_VALUE_EVENTS) do
+		self:UnregisterEvent(event, QueueLowHealth)
+	end
 	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
 		self:UnregisterEvent(event, UpdateLowHealth)
 	end
