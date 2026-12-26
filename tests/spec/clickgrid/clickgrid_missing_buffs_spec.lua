@@ -371,7 +371,7 @@ describe("ClickGrid missing raid buffs #buffs", function()
 		local action = xml:match('name="([^"]+)"')
 		assert.equals("CLICK " .. CG.BuffButton:GetFrame():GetName() .. ":LeftButton", action)
 		assert.equals("Cast next missing buff", _G["BINDING_NAME_" .. action])
-		assert.is_string(_G[xml:match('category="([^"]+)"')])
+		assert.equals("string", type(_G[xml:match('category="([^"]+)"')]))
 	end)
 
 	it("shows samples in the Workbench preview and lists its settings there", function()

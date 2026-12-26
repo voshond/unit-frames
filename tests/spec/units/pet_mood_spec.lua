@@ -129,7 +129,7 @@ describe("Pet mood on the group panel #clickgrid", function()
 
 	it("finds the player's own pet behind its raid token", function()
 		local pet = CG.headers.party:GetAttribute("child1").Pet
-		Mock.raidIndex = 7
+		_G.UnitInRaid = function(unit) return unit == "player" and 7 or nil end
 		pet.__unit = "raidpet7"
 		assert.is_true(Update(pet))
 		pet.__unit = "raidpet8"

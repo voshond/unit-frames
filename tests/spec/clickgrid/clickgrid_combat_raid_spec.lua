@@ -116,7 +116,7 @@ describe("ClickGrid raid that forms in combat", function()
 			for index = 1, 5 do
 				local member = header:GetAttribute("child" .. index).Member
 				assert.is_nil(CG:GetGridButton(member).inactive)
-				assert.equals(2061, member:GetAttribute("shift-spell-heal2"))
+				assert.equals("Flash Heal", member:GetAttribute("shift-spell-heal2"))
 			end
 		end
 		Mock.inCombat = false

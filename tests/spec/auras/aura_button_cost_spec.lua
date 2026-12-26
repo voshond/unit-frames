@@ -181,7 +181,8 @@ describe("Aura button cost #perf", function()
 		CG:Refresh()
 		for _, unit in ipairs(UF.Units.order) do UF.Units:Refresh(unit) end
 		-- Native slots (category auras, indicators) keep their one button each:
-		-- no part's group button exists, none is styled and nothing is tinted.
+		-- no part's group button exists, none is styled, and only the member
+		-- cells' dispel glow, on by default, holds a tinted one.
 		local groupButtons, styled, tinted = 0, 0, 0
 		for _, object in ipairs(Helpers.Mock.objects) do
 			local state = rawget(object, "__state")
@@ -193,7 +194,7 @@ describe("Aura button cost #perf", function()
 		end
 		assert.equals(0, groupButtons)
 		assert.equals(0, styled)
-		assert.equals(0, tinted)
+		assert.equals(5 * #UF.oUF.headers, tinted)
 	end
 
 	it("creates no aura button at a solo startup without auras #clickgrid", function()

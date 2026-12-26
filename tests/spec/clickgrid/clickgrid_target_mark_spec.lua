@@ -36,9 +36,14 @@ describe("ClickGrid target mark", function()
 		return shown
 	end
 
-	it("is off by default and builds no art until it is switched on", function()
+	it("is on for a new profile", function()
+		assert.is_true(CG.Config:Resolved().indicators.target)
+		assert.is_true(Cell().Member:IsElementEnabled("UFCG_TargetMark"))
+	end)
+
+	it("builds no art while it is off", function()
+		UF, CG = Helpers.LoadClickGrid(false, { settings = { indicators = { target = false } } })
 		local member = Cell().Member
-		assert.is_false(CG.Config:Resolved().indicators.target)
 		assert.is_false(member:IsElementEnabled("UFCG_TargetMark"))
 		assert.equals(0, #Mark(member).lines)
 		CG.Config:Set("indicators.target", true)
@@ -167,9 +172,10 @@ describe("ClickGrid target mark preview", function()
 			end
 			return marked
 		end
+		assert.same({ 4 }, Marked())
+		CG.Config:Set("indicators.target", false)
 		assert.same({}, Marked())
 		CG.Config:Set("indicators.target", true)
-		assert.same({ 4 }, Marked())
 		wb.dataTarget.set("source", "live")
 		assert.same({}, Marked())
 		wb.dataTarget.set("source", "static")

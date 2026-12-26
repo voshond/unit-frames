@@ -131,6 +131,7 @@ describe("Aura row spell lists #spelllists", function()
 		local auras, left, top, shift, friendly
 
 		before_each(function()
+			Helpers.LoadAuraButtons()
 			shift, friendly = true, true
 			IsShiftKeyDown = function() return shift end
 			GetMouseFoci = function() return { WorldFrame } end

@@ -72,6 +72,7 @@ return function(Mock)
 			if self:IsElementEnabled(element) then return end
 			if IsKnown(element) and self[element] then
 				self.enabledElements[element] = true
+				if type(self[element]) == "table" and not self[element].ForceUpdate then self[element].ForceUpdate = function() end end
 				table.insert(self.calls, "enable " .. element)
 			end
 		end

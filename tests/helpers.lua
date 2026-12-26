@@ -52,6 +52,7 @@ local function ApplyLegacyGroups(ns, cg)
 	end
 	local member = cg.definitions.member
 	member.rangeDefaults = ns.Util.Copy(legacy.member.range)
+	member.lowHealth.defaults.enabled = legacy.member.lowHealth.enabled
 	local debuffs = ns.Util.Merge(member.auras.defaults.debuffs, legacy.member.auras.debuffs)
 	for key in pairs(ns.Config.LEGACY_GROUP_DEBUFFS) do debuffs[key] = nil end
 end
@@ -151,6 +152,8 @@ end
 -- containers then give their buttons the unit's auras from Mock.State.
 -- Call it after a load, before any aura group exists.
 function Helpers.LoadAuraButtons()
+	-- The client's checks of aura button options; they return the options.
+	_G.C_AuraContainerUtil = setmetatable({}, { __index = function() return function(options) return options end end })
 	local Blizzard = require("wowmock.blizzard")
 	Blizzard.Load("Blizzard_PrivateAurasUI", { files = { "Shared/PrivateAurasTooltip.lua" } })
 	Blizzard.Load("Blizzard_SharedXMLGame", { files = { "Tooltip/TooltipDataHandler.lua" } })
@@ -338,6 +341,15 @@ function Helpers.InstallRaidBuffs(cg, class, known, members)
 	cg.headers.party:Assign(1, "player")
 	for index = 1, #members do cg.headers.party:Assign(index + 1, "party" .. index) end
 	return api
+end
+
+-- Gives the Workbench stage, sized by its anchors, a size of its own, then
+-- lets a frame step resize what those anchors hold.
+function Helpers.SizeStage(wb, width, height)
+	wb.stage:ClearAllPoints()
+	wb.stage:SetPoint("TOPLEFT")
+	wb.stage:SetSize(width, height)
+	Mock.Advance(0.1)
 end
 
 -- One click of the smart wrapper as the client runs it (OnClick's pre-body).

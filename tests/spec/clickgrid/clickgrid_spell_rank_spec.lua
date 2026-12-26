@@ -133,7 +133,7 @@ describe("ClickGrid spell ranks #bindings", function()
 
 	it("shows each line's rank in the grid and updates it for a learned rank", function()
 		Setup(true)
-		wb:Select("clickgrid.bindings")
+		wb:Open("clickgrid.bindings")
 		local lines = wb.handle.cells["1:1"].lines
 		CG.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "6074", rank = "highest" })
 		CG.Config:SetAction(1, "none", "hostile", { action = "spell", spell = "139", rank = "exact" })
@@ -149,7 +149,7 @@ describe("ClickGrid spell ranks #bindings", function()
 	it("fills in a rank whose text loads late, and redraws for no other spell", function()
 		Setup(true)
 		Mock.unloadedText[RANK2] = true
-		wb:Select("clickgrid.bindings")
+		wb:Open("clickgrid.bindings")
 		CG.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "6074", rank = "highest" })
 		local rank = wb.handle.cells["1:1"].lines.friendly.rank
 		assert.equals("", rank:GetText())
@@ -166,7 +166,7 @@ describe("ClickGrid spell ranks #bindings", function()
 
 	it("edits the rank on the binding's settings page", function()
 		Setup(true)
-		wb:Select("clickgrid.bindings")
+		wb:Open("clickgrid.bindings")
 		CG.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "139", rank = "exact" })
 		assert.equals("exact", wb.styleTarget.resolved().friendly.drop.rank)
 		assert.is_true(wb.styleTarget.set("friendly.rank", "highest"))

@@ -99,9 +99,9 @@ describe("ClickGrid targeted refresh", function()
 		local counters = Observe(function() CG:Refresh() end)
 		-- Loose limits for a raid refresh: a few reflows per frame, and artwork
 		-- built per style, not per cell.
-		assert.is_true(counters.decorationReflow <= 4 * #CG.frames, "decorationReflow " .. counters.decorationReflow)
+		assert.is_true((counters.decorationReflow or 0) <= 4 * #CG.frames, "decorationReflow " .. tostring(counters.decorationReflow))
 		assert.is_nil(counters.textTagClear)
-		assert.is_true(counters.auraArtConfigBuild < #CG.frames / 3, "auraArtConfigBuild " .. counters.auraArtConfigBuild)
+		assert.is_true((counters.auraArtConfigBuild or 0) < #CG.frames / 3, "auraArtConfigBuild " .. tostring(counters.auraArtConfigBuild))
 		assert.is_nil(counters.glowLayoutWrite)
 		assert.equals(role, first.uf:GetDecorations().members.role)
 		assert.equals(status.readyCheckIcon.config, CG:GetGridButton(second).status.readyCheckIcon.config)

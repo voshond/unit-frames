@@ -195,7 +195,8 @@ describe("ClickGrid cell parts on first use", function()
 		for _, unit in ipairs(UF.Units.order) do
 			local uf = UF.Units.frames[unit].uf
 			for _, part in ipairs(UF.Components.UnitFrame.PARTS) do
-				if uf.spec[part.key] then assert.is_not_nil(uf:GetPart(part.key), unit .. " " .. part.key) end
+				local offered = uf.spec[part.key] and not (part.omit and part.omit(uf.spec[part.key]))
+				if offered then assert.is_not_nil(uf:GetPart(part.key), unit .. " " .. part.key) end
 			end
 		end
 	end)

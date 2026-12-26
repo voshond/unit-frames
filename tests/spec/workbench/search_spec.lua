@@ -143,7 +143,8 @@ describe("Workbench search navigation", function()
 			layout[#layout + 1] = (item.sticky and "# " or item.header and "= " or "") .. Plain(item.text)
 		end
 		assert.same({ "# Unit Frames > Player > Buffs & Debuffs > External Icons > Debuff Glow", "Glow size",
-			"# Unit Frames > Player > Buffs & Debuffs > Embedded Row > Debuff Glow", "Glow size" }, layout)
+			"# Unit Frames > Player > Buffs & Debuffs > Embedded Row > Debuff Glow", "Glow size",
+			"# Unit Frames > Player > Indicators & States > Low Health Warning", "Glow size" }, layout)
 		-- Matches take the theme's accent.
 		local r, g, b = wb.resultList.context:ColorRGBA("accent")
 		local code = string.format("|cff%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))

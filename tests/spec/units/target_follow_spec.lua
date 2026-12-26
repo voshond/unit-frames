@@ -45,10 +45,26 @@ describe("Target of target and focus target", function()
 		assert.same({}, Updates(focusTarget))
 	end)
 
-	it("polls both frames at the live interval", function()
+	it("reads health, power and texts at the live interval, without a full update", function()
 		assert.equals(0.1, ns.TargetFollow.LIVE_SECONDS)
 		for _, chain in ipairs(CHAINS) do
-			assert.equals(ns.TargetFollow.LIVE_SECONDS, ns.oUF.eventless[ns.Units.frames[chain.unit]], chain.unit)
+			local frame = ns.Units.frames[chain.unit]
+			local live = {}
+			for _, name in ipairs({ "Health", "Power" }) do
+				frame[name].ForceUpdate = function() live[#live + 1] = name end
+			end
+			frame.UpdateTags = function() live[#live + 1] = "texts" end
+			Updates(frame)
+			local pulse = ns.TargetFollow.pulses[chain.unit]
+			assert.equals(frame, pulse:GetParent(), "it stops with the frame")
+			pulse:RunScript("OnUpdate", 0.06)
+			assert.same({}, live)
+			pulse:RunScript("OnUpdate", 0.06)
+			assert.same({ "Health", "Power", "texts" }, live, chain.unit)
+			assert.same({}, Updates(frame))
+			Mock.State.RemoveUnit(chain.unit)
+			pulse:RunScript("OnUpdate", 0.2)
+			assert.equals(3, #live, "a unit that is gone has nothing to read")
 		end
 	end)
 

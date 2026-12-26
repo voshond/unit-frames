@@ -39,6 +39,7 @@ describe("Slash command help", function()
 			{ "/uf help - show this list of commands" },
 			{ "/uf wb - open settings and previews" },
 			{ "/uf welcome - walk through presets and the first setup again" },
+			{ "/uf unhide - show the spell again that you hid last with Shift + left-click on its icon" },
 			{ "/uf minimap - show or hide the minimap icon" },
 			{ "/uf logs [clear] - show or clear saved diagnostic entries" },
 			{ "/uf dots [reset] - toggle DoT tracking with its trace in chat, or forget learned tick sizes" },
@@ -64,7 +65,7 @@ describe("Slash command help", function()
 		messages = {}
 		ns.Print = function(_, ...) messages[#messages + 1] = { ... } end
 		SlashCmdList.UNITFRAMES("help")
-		assert.equals(7, #messages)
+		assert.equals(8, #messages)
 		for _, message in ipairs(messages) do assert.is_nil(message[1]:find("/uf perf", 1, true) or message[1]:find("/uf check", 1, true)) end
 	end)
 

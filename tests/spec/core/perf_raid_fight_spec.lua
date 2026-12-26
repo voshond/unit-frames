@@ -104,10 +104,10 @@ describe("Fake raid fight", function()
 		assert.is_false(CG:Roster().raid)
 		assert.equals(1, CG.roster.count)
 		assert.is_not_nil(CG.panel.__state.drivers.roster:find("solo", 1, true))
-		assert.equals("custom [group:raid] hide; show", CG.headers.party.visibility)
+		assert.equals("custom [@raid1,exists] hide; show", CG.headers.party.visibility)
 		for group = 1, 8 do
 			local header = CG.headers["group" .. group]
-			assert.equals("custom [group:raid] show; hide", header.visibility)
+			assert.equals("custom [@raid1,exists] show; hide", header.visibility)
 			assert.is_nil(header:GetAttribute("_ignore"))
 			for index = 1, 5 do
 				local cell = header:GetAttribute("child" .. index)
