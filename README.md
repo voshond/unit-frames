@@ -107,11 +107,17 @@ the clicks instead.
 - `/ufcg bindings` — choose your click spells.
 - `/ufcg on` or `/ufcg off` — enable or disable the panel.
 
-The panel normally appears when you are in a group. Turn on **Show when solo**
-in its settings to try it on your own. Move it through **Edit Mode**.
+The panel also shows while you are alone. Turn off **Show when solo** in its
+settings to see it only in a group. Move it through **Edit Mode**.
 
-ClickGrid is experimental. Its **Hide Blizzard party and raid frames** setting
-optionally hides the native group frames while ClickGrid is enabled.
+A new profile is ready for a dungeon or a raid. Members out of range fade, and
+cells show the debuffs you can dispel, a glow for them and threat. Blizzard's
+party and raid frames are hidden while the panel is on, and a tab on the left
+screen edge has the raid tools. To keep Blizzard's frames, turn off **Hide
+Blizzard party and raid frames**. Profiles from v1.9.0 and older keep the
+settings they had.
+
+ClickGrid is experimental.
 See the [ClickGrid guide](UnitFrames_ClickGrid/README.md) for more details.
 
 ## Getting started
@@ -133,7 +139,8 @@ contains seven addon folders:
 
 Restart the game and enable the addons on the character selection screen.
 On your first login, **Getting started** lets you pick one of six preset
-looks and start playing, or customise it and choose extras first. Afterwards,
+looks and start playing, or customise it and choose extras first, such as the
+group panel. Afterwards,
 `/uf wb` opens all settings and `/uf welcome` reopens the guide.
 
 Use the attached **UnitFrames-….zip**, rather than GitHub's **Source code**

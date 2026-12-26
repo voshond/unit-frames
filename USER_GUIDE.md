@@ -46,13 +46,16 @@ started**: turn it off in the AddOns list and nothing of it loads.
    and your choice comes back on a look that has room. **Reset to preset**
    forgets your choices.
 3. **Add the extras**, grouped by **Casting**, **Auras**, **Healing**,
-   **Damage over time**, **Attack timing** and **Levelling**. On the first
+   **Party and raid**, **Damage and attack timing** and **Levelling**. On the first
    visit, the guide switches on what suits your class and level, such as
    the swing timer for melee classes or experience below level 60, and
    says which. They stay ordinary switches: click one to turn it off. The
    preview beside the switches shows each change; point at a switch to
    read what it adds. Extras your class or setup can't use are hidden. With ClickGrid
-   loaded, the Healer look or a druid, priest, paladin or shaman also gets
+   loaded, **Group panel** turns the party and raid panel on or off, and
+   **Hide Blizzard's frames** decides whether Blizzard's group frames go away
+   while it is on. Both start on in a new profile, and pointing at one shows a
+   sample party. The Healer look or a druid, priest, paladin or shaman also gets
    **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
    outside the cell, in its corners or in an aura bar, picked under its
    switch while it is on. **Save as a new
@@ -183,9 +186,13 @@ dead.
 `/ufcg` opens its Workbench settings;
 `/ufcg bindings` opens the click-spell matrix. It requires UnitFrames and uses
 the same bar components, theme, inspector and Edit Mode integration.
+A new profile fades members out of range, shows debuffs you can dispel with a
+glow around the cell, marks threat and hides Blizzard's party and raid frames
+while the panel is on. A tab on the left screen edge replaces Blizzard's raid
+manager. Profiles from v1.9.0 and older, and strings exported with them, keep
+the settings they had.
 See [the companion guide](UnitFrames_ClickGrid/README.md) for features, setup
-and the in-game validation checklist. Blizzard party/raid frames are not
-hidden by this experimental release.
+and the in-game validation checklist.
 
 ## Frames, copying settings and positioning
 
