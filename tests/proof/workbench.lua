@@ -71,12 +71,25 @@ local function ClickSpells(part)
 		cg.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "2061" })
 		cg.Config:SetAction(2, "shift", "friendly", { action = "spell", spell = "139" })
 		workbench:Open("clickgrid.bindings")
-		if part == "grid" then
+		if part == "wheel" or part == "keys" then
+			Helpers.InstallHoverKeys(cg)
+			cg.Config:SetAction(6, "none", "friendly", { action = "spell", spell = "2061" })
+			cg.Config:SetHoverKey(8, "Q")
+			cg.Config:SetAction(8, "none", "friendly", { action = "spell", spell = "2061" })
+			cg.Config:SetAction(9, "shift", "friendly", { action = "target" })
+			workbench.styleTarget.set("button", part == "wheel" and 6 or 8)
+		end
+		if part ~= "slot" and part ~= "announce" and part ~= "key" then
 			workbench.handle.frame:SetSize(700, 460)
 			return workbench.handle.frame
 		end
+		if part == "key" then
+			Helpers.InstallHoverKeys(cg)
+			cg.Config:SetHoverKey(8, "Q")
+			workbench.styleTarget.set("button", 8)
+		end
 		if part == "announce" then cg.Config:SetSmart("resurrect", "announce", true) end
-		workbench:SelectSection(part == "announce" and "resurrect" or "friendly")
+		workbench:SelectSection(part == "announce" and "resurrect" or part == "key" and "hoverkey" or "friendly")
 		local content = workbench.inspector.scroll:GetContent()
 		content:SetParent(UIParent)
 		content:ClearAllPoints()
@@ -166,6 +179,9 @@ return {
 	{ name = "clickgrid-panel", build = ClickGridPreview("clickgrid.panel") },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
+	{ name = "clickgrid-bindings-wheel", build = ClickSpells("wheel") },
+	{ name = "clickgrid-bindings-keys", build = ClickSpells("keys") },
+	{ name = "clickgrid-binding-key", build = ClickSpells("key") },
 	{ name = "clickgrid-binding-slot", build = ClickSpells("slot") },
 	{ name = "clickgrid-announce", build = ClickSpells("announce") },
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },

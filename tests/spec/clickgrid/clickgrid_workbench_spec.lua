@@ -702,6 +702,41 @@ describe("ClickGrid Workbench", function()
 		assert.equals(select(4, Cell("8:5"):GetPoint()), 84 + 3 + 4 * 83)
 	end)
 
+	it("shows the wheel and the keys as groups of the binding grid", function()
+		Helpers.InstallHoverKeys(CG)
+		wb:Select("clickgrid.bindings")
+		local handle = wb.handle
+		local function Labels()
+			local labels = {}
+			for column, label in ipairs(handle.columns) do labels[column] = label:GetText() end
+			return labels
+		end
+		handle.switch:Pick(2)
+		assert.same({ "Wheel up", "Wheel down", "", "", "" }, Labels())
+		assert.is_true(handle.cells["1:2"]:IsShown())
+		assert.is_false(handle.cells["1:3"]:IsShown())
+		assert.equals(6, wb.styleTarget.resolved().button)
+		-- A drop on a shown line binds that group's input.
+		Mock.cursorInfo = { "spell", 12, "spell", 2061 }
+		handle.cells["2:2"].lines.friendly.slot.slot:RunScript("OnReceiveDrag")
+		assert.same({ action = "spell", spell = "2061" }, CG.Config:GetBindings().wheeldown.shift.friendly)
+		assert.equals("Flash Heal", handle.cells["2:2"].lines.friendly.slot.name:GetText())
+		assert.equals("accent", handle.cells["2:2"].box.borderToken)
+		-- A key slot shows its key; the inspector sets it.
+		wb.styleTarget.set("button", 8)
+		assert.equals("Key 1 (no key)", handle.columns[1]:GetText())
+		assert.is_true(handle.cells["1:5"]:IsShown())
+		wb.styleTarget.set("hoverkey", "Q")
+		assert.equals("Q", CG.Config:GetBindings().hoverkeys.key1)
+		assert.equals("Q", wb.styleTarget.resolved().hoverkey)
+		assert.equals("Key 1 (Q)", handle.columns[1]:GetText())
+		handle.switch:Pick(4)
+		assert.equals("Key 6 (no key)", handle.columns[1]:GetText())
+		assert.equals("Unbound", handle.cells["2:2"].lines.friendly.slot.name:GetText())
+		handle.switch:Pick(1)
+		assert.equals("Left", handle.columns[1]:GetText())
+	end)
+
 	it("hides the binding grid's drop targets when switching entries", function()
 		wb:Select("clickgrid.bindings")
 		local line = wb.handle.cells["1:1"].lines.friendly
