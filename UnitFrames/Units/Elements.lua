@@ -8,7 +8,7 @@ for _, format in ipairs(ns.Formats.list) do
 		return format.text(unit)
 	end
 	if format.events then
-		oUF.Tags.Events[name] = format.events
+		ns.TextEvents.Events[name] = format.events
 		for event in format.events:gmatch("%S+") do
 			if format.sharedEvents and format.sharedEvents[event] then
 				oUF.Tags.SharedEvents[event] = true

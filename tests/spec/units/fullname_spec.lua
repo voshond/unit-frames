@@ -53,7 +53,7 @@ describe("Character and full name text", function()
 		local frame = ns.Units.frames.target
 		local text = frame.uf:GetRow("health"):GetText("left")
 		assert.equals("[uf:fullname]", frame.tags[text:GetFrame()])
-		assert.equals("UNIT_NAME_UPDATE", ns.oUF.Tags.Events["uf:fullname"])
+		assert.equals("UNIT_NAME_UPDATE", ns.TextEvents.Events["uf:fullname"])
 		ns.Config:SetUnitValue("target", "health.left.format", "custom")
 		local saved = ns.Config:GetUnitConfig("target").health.left
 		assert.same({ source = "lastname", before = " ", after = "" }, saved.piece2)

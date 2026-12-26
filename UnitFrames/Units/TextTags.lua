@@ -8,7 +8,7 @@ slots, presets partly unavailable on their host).
 Each bound FontString holds a reusable handle tag [uf:t<n>]. Its method is a
 fixed dispatcher to the slot's current template, so oUF's cached tag
 functions never go stale and no RefreshMethods is needed. Its events are set
-before every (re)tag, which is when oUF reads them. A content change retags
+before every (re)tag, which is when TextEvents reads them. A content change retags
 the FontString; an unchanged template is left alone. Unbinding untags it,
 clears its text and returns the handle: idle handles show nothing, have no
 events and hold no template, frame or unit. oUF's retained tag names and
@@ -50,9 +50,9 @@ function TextTags.Bind(frame, fs, template)
 	binding.template = template
 	local name = Name(binding.handle)
 	templates[binding.handle] = template
-	oUF.Tags.Events[name] = template.events
+	ns.TextEvents.Events[name] = template.events
 	for event in pairs(template.sharedEvents or {}) do oUF.Tags.SharedEvents[event] = true end
-	frame:Tag(fs, "[" .. name .. "]")
+	ns.TextEvents.Tag(frame, fs, name)
 	return true
 end
 
@@ -62,7 +62,7 @@ function TextTags.Unbind(fs)
 	if not binding then return end
 	bindings[fs] = nil
 	templates[binding.handle] = nil
-	oUF.Tags.Events[Name(binding.handle)] = nil
+	ns.TextEvents.Events[Name(binding.handle)] = nil
 	free[#free + 1] = binding.handle
 end
 

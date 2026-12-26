@@ -28,7 +28,7 @@ local function ClearTag(frame, fs)
 	if clearedTags[fs] then return end
 	presetTags[fs] = nil
 	ns.TextTags.Unbind(fs)
-	frame:Untag(fs)
+	ns.TextEvents.Untag(frame, fs)
 	fs:SetText("")
 	clearedTags[fs] = true
 	ns.Perf:Count("textTagClear")
@@ -92,7 +92,7 @@ local function TagRow(frame, row, rowEnabled)
 			if preset then
 				TextTags.Unbind(fs)
 				if presetTags[fs] ~= preset then
-					frame:Tag(fs, Formats.Tag(preset))
+					ns.TextEvents.Tag(frame, fs, Formats.TagName(preset))
 					presetTags[fs] = preset
 					ns.Perf:Count("presetTagBind")
 				end
