@@ -380,7 +380,7 @@ describe("ClickGrid targeted preview refresh", function()
 		wb.dataTarget.set("source", "live")
 		CG.Config:Set("indicators.privatePosition", "TOP")
 		assert.is_false(preview.cells[1].status.GroupRoleIndicator:IsShown())
-		assert.is_false(preview.cells[2].slots.container:IsEnabled())
+		assert.is_false(preview.cells[2].slots:IsEnabled())
 		assert.is_false(preview.cells[2].member:GetFrame():IsShown())
 	end)
 

@@ -22,6 +22,8 @@ Descriptor fields:
   hidden(resolvedGroup)   hide the control when this returns true
   inline    for group: shown inside its parent's section instead of as a
             section of its own
+  summary(resolvedGroup)  for group: a short state shown after its label in the
+            Workbench's section list
   onSet, invoke           settings-store hooks (Core/Store.lua)
 ]]
 local Schema = {}

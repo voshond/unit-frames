@@ -496,9 +496,10 @@ describe("ClickGrid companion", function()
 		local slots = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member).slots
 		local native = slots.container.__state.slots.slot1
 		assert.equals("HELPFUL|PLAYER", native.filter)
-		assert.same({ [2050] = true, [2061] = true }, native.candidateFilters.includeSpellIDs)
+		assert.same({ [2050] = true, [2061] = true }, native.options.candidateFilters.includeSpellIDs)
 		CG.Config:Set("slots.slot1.enabled", false)
 		assert.same({}, native.candidateFilters.includeSpellIDs)
+		assert.is_false(native.enabled)
 		assert.is_nil(UF.Schema.Find(CG.SlotSchema, "slot1.debuff"))
 	end)
 end)

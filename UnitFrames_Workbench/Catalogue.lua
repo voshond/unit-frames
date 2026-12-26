@@ -35,7 +35,7 @@ function Catalogue.Build(entries)
 			index.models[entry.id] = model
 			for _, record in ipairs(model.records) do
 				record.group = "settings"
-				index.records[#index.records + 1] = record
+				if not record.unlisted then index.records[#index.records + 1] = record end
 			end
 		end
 		if not entry.settingsTargets then

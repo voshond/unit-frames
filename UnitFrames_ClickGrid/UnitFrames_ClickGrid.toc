@@ -11,10 +11,12 @@
 Core\Init.lua
 Groups\Definitions.lua
 Groups\Ordering.lua
+Auras\Markers.lua
 Core\Config.lua
 Bindings\Compiler.lua
 Bindings\Hover.lua
 Bindings\Announce.lua
+Auras\Looks.lua
 Auras\Slots.lua
 Auras\Presets.lua
 Auras\Showcase.lua

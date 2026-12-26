@@ -43,6 +43,9 @@ function Presentation.Prerequisite(path, entryId)
 	if path == "castbar.portraitLayout" then
 		return { path = "castbar.placement", message = "Place the cast bar over the portrait to choose its portrait layout." }
 	end
+	if path:match("^slots%.slot%d") then
+		return { path = "slots.add", message = "Add a buff marker to see its settings. Some settings also depend on its look." }
+	end
 	if path:match("^indicators%.private") then
 		return { path = "indicators.private", message = "Enable Private encounter auras. This display also requires client support for private auras." }
 	end
@@ -59,7 +62,7 @@ function Presentation.Hint(pageId, section)
 	if pageId == "@totems" then return "Totems are available for shamans. Right-click an icon on the live frame to dismiss its totem." end
 	if pageId == "@states" then return "Resting text uses a text-slot preset. For Offline / dead text, choose Custom and select that piece source." end
 	if pageId == "@auras" then
-		if section.id:find(":slots", 1, true) then return "Pin friendly buff spell IDs to fixed positions. Slots share member external aura artwork, including its on/off state." end
+		if section.id:find(":slots", 1, true) then return "Up to 8 markers per member, each for one spell or buff set, anywhere on the cell. The first covers the others. They need Show external aura icons switched on." end
 		if section.id:match(":auraBar$") then return "Cropped icons inside a frame row. Can be used alongside external and priority icons." end
 		if section.id:match(":categoryAuras$") then return "Crowd control, defensive abilities and important buffs. The highest enabled priority covers overlapping icons." end
 		return "External icons, an embedded row and priority icons are independent displays and can be used together."

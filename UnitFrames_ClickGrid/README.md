@@ -155,16 +155,25 @@ client after adding it. For local builds and incremental updates, see the
   off by default. A saved filter choice is kept.
 - **Healing buffs** (Workbench): pick a named buff set (**My heals & shields**,
   **Externals & defensives**, **Raid buffs**) and where it shows: outside the
-  cell (top or bottom), inside (one spell per corner, in the fixed slots) or in
-  the aura bar under health. Live sample cards show all three placements; the
-  set leaves the other two places when you pick one.
+  cell (top or bottom), inside (one spell per corner), in
+  the aura bar under health, or as **Markers**, a ready set of colours, bars
+  and icons for druids, priests, paladins and shamans. Live sample cards show
+  every placement; the set leaves the other places when you pick one. Inside
+  and Markers replace the buff markers you have.
 - A centre icon for crowd control, big and external defensives (crowd control
   on top), mouse-transparent so hover and mouseover casts reach the member.
-- Three configurable fixed friendly-buff slots, each accepting comma-separated
-  numeric aura spell IDs, own/any caster, position and size. Any rank of a
-  catalogued spell matches all its ranks; **Track a spell** picks one by name.
-  Multiple IDs share a slot; Blizzard chooses the earliest-expiring matching effect. These are
-  buff slots, not arbitrary friendly-debuff encounter rules.
+- **Buff markers** (**Buffs & debuffs > Buff markers**): up to eight per member.
+  **Add marker** makes one; each has **Move up**, **Move down** and **Remove
+  marker**. A marker shows one spell (picked by name with **Track a spell**, or
+  as comma-separated aura spell IDs) or a whole buff set, always with every
+  rank, cast by you or by anyone. It sits at a corner, an edge or the centre
+  with an offset. The looks are an icon, a coloured square, a bar with the time
+  left, a number with the time left, and a colour over the health bar. Where
+  markers overlap, the first in the list is on top. When several buffs match,
+  the one that ends first shows. Bars and numbers need a buff with a time
+  limit. The three fixed slots of older profiles are now icon markers in the
+  same places. Markers are for friendly buffs only, share the on/off state of
+  the member's external aura icons, and take setup changes after combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
   summon, phase, optional threat and native private-aura anchors, subject to
   client support. Threat outlines the cell with Blizzard's raid aggro highlight by default; **Threat style >

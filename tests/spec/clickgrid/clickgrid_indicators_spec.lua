@@ -172,6 +172,7 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("lets a header assign a different member and its target in combat without building widgets", function()
+		CG.Config.settings:Edit("slots", function(slots) slots.slot1 = { enabled = true, spell = "139" } end)
 		Helpers.JoinRaid({ 1 })
 		local header = CG.headers.group1
 		local count = #CG.frames
@@ -895,9 +896,9 @@ describe("ClickGrid status indicators", function()
 	end)
 
 	it("defers slot restyling while native aura buttons deny access, then retries at combat end", function()
+		CG.Config.settings:Edit("slots", function(all) all.slot1 = { enabled = true, spell = "139" } end)
 		local slots = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member).slots
 		local config = UF.Util.Copy(slots.config)
-		config.slot1 = config.slot1 or {}
 		config.slot1.offsetX = 7
 		Mock.aurasSecret = true
 		assert.has_no_error(function() slots:Apply(config) end)

@@ -19,7 +19,8 @@ a presentation page referring to existing groups or individual option paths.
     get      = function(path) end        -- raw value at path, nil = inherited/default
     set      = function(path, value) end  -- value nil = reset to inherited/default
     resolved = function() end              -- effective values (same shape as schema)
-    invoke   = function(path) end          -- optional UI action on the current target
+    invoke   = function(path) end          -- optional UI action on the current target; may
+                                           -- return the settings path to show next
     revision = value                       -- optional; change when schema structure changes
     resets   = false                       -- optional; a form whose values are never overridden
   }

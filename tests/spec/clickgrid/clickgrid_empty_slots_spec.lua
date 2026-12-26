@@ -3,7 +3,9 @@ local Mock = Helpers.Mock
 
 local RENEW = 139
 
-describe("ClickGrid buff slots without a spell #buffs #perf", function()
+-- The container and each slot are made with the first marker that needs them,
+-- so a marker without a spell has no native slot, or a switched-off one.
+describe("ClickGrid buff markers without a spell #buffs #perf", function()
 	local UF, CG, slots
 
 	before_each(function()
@@ -22,11 +24,17 @@ describe("ClickGrid buff slots without a spell #buffs #perf", function()
 		return slots
 	end
 
-	local function Native(container, key) return container.__state.slots[key] end
+	local function Native(container, key)
+		local native = container and container.__state.slots
+		return native and native[key]
+	end
 
 	local function EnabledSlots(container)
 		local enabled = {}
-		for i = 1, 3 do enabled[i] = Native(container, "slot" .. i).enabled end
+		for i = 1, 3 do
+			local slot = Native(container, "slot" .. i)
+			enabled[i] = slot ~= nil and slot.enabled
+		end
 		return enabled
 	end
 
@@ -35,10 +43,10 @@ describe("ClickGrid buff slots without a spell #buffs #perf", function()
 	-- the slots' state but registers no events. Blizzard's own function adds
 	-- the ones an ID filter needs.
 	local function UnitEvents(container)
-		local events, unit = {}, container:GetUnit()
+		local events, unit = {}, container and container:GetUnit()
 		for i = 1, 3 do
 			local slot = Native(container, "slot" .. i)
-			if slot.enabled then
+			if slot and slot.enabled then
 				AuraContainerUtil.AddUnitEventRegistration(events, "UNIT_AURA", unit)
 				AuraContainerUtil.AppendCandidateFilterUnitEvents(events,
 					slot.candidateFilters or slot.options.candidateFilters, unit)
@@ -47,9 +55,9 @@ describe("ClickGrid buff slots without a spell #buffs #perf", function()
 		return events
 	end
 
-	it("disables every slot of a member by default", function()
+	it("makes no container for a member without markers", function()
 		local member = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member).slots
-		assert.same({ false, false, false }, EnabledSlots(member.container))
+		assert.is_nil(member.container)
 	end)
 
 	it("enables only slots that are on and have a valid spell", function()
@@ -74,10 +82,10 @@ describe("ClickGrid buff slots without a spell #buffs #perf", function()
 	it("shows a spell set outside combat at once", function()
 		Mock.State.AddAura("party1", { name = "Renew", spellId = RENEW, sourceUnit = "player" })
 		New()
-		assert.is_false(slots.buttons[1]:HasAuraInstance())
+		assert.is_nil(slots.container)
 		slots:Apply({ slot1 = { enabled = true, spell = "139" } })
 		assert.is_true(slots.buttons[1]:HasAuraInstance())
-		assert.is_true(Native(slots.container, "slot1").candidateFilters.includeSpellIDs[RENEW])
+		assert.is_true(slots.candidates.slot1[RENEW])
 	end)
 
 	it("switches a live member's slot on and off with its setting", function()

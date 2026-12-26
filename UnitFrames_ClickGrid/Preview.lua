@@ -220,7 +220,10 @@ function Preview:Values(index, value)
 	value.categoryAuras = {}
 	if category then value.categoryAuras[category.key] = UF.Util.Copy(UF.Units.CATEGORY_SAMPLES[category.key]) end
 	-- A few plain examples for the artwork already in UnitFrames; unrelated
-	-- sample icons must not match a fixed slot by a made-up default ID.
+	-- sample icons must not match a buff marker by a made-up default ID.
+	-- Markers for other spells make up their own sample.
+	value.markerSamples = #value.buffs > 0
+	value.markerTime = self.data.source == "animated" and self.time + index or nil
 	local mine = UF.BuffSpells.PlayerHealIDs()
 	for i, aura in ipairs(value.buffs) do
 		aura.spellId = sampleBuffIDs[i]
