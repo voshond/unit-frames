@@ -422,6 +422,25 @@ the top-left border corner after the PvP flag. It is placed like the raid
 marker and leaves no gap while you are not resting. Preview it with
 **Preview only > Resting**.
 
+## Totems
+
+A shaman's player frame shows each active totem with its cooldown swipe and
+time left. It is on by default and sits below the frame. Right-click an icon to
+dismiss its totem. This also works in combat.
+
+Each totem keeps its place: earth, fire, water, air. An empty place stays empty.
+It still takes right-clicks, because the game does not allow click areas to
+change in combat.
+
+The player frame's **Totems** page sets the side, alignment, size, spacing and
+offsets, the swipe, and the time text. The time text and icon border follow
+**Global Settings > Aura icons** until you change them here. Buffs and debuffs
+below the frame start under the totems. Changes you make in combat move the
+click areas when combat ends. Preview it with **Preview only > Totems**.
+
+Other classes keep the settings, so that a shared profile works, but their
+frame draws nothing.
+
 ## Mouseover highlight
 
 Every frame's **Mouseover highlight** section (Indicators & states) lightens
