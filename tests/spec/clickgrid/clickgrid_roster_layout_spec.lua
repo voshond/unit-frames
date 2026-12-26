@@ -49,7 +49,7 @@ describe("ClickGrid raid roster layout", function()
 		assert.has_no_error(function() Raid({ 1, 1, 6 }) end)
 		assert.equals(before, CG.layout)
 		assert.is_true(CG.headers.group6:GetAttribute("showRaid"))
-		assert.equals("custom [group:raid] show; hide", CG.headers.group6.visibility)
+		assert.equals("custom [@raid1,exists] show; hide", CG.headers.group6.visibility)
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.same({ 1, 6 }, CG.layout.groups)

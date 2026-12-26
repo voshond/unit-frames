@@ -62,9 +62,11 @@ client after adding it. For local builds and incremental updates, see the
   empty subgroup or overflowing the flat grid during combat still appears,
   untitled and outside the backdrop, until combat ends and the panel re-packs.
   Previews follow the same occupancy from their sample or live roster.
-  The raid cells are created when a raid first forms, two per frame, so
-  joining a raid does not freeze the game. The panel keeps its party shape
-  for that moment. If combat starts first, it keeps it until combat ends.
+  The raid cells are created when you first join a party or raid, two per
+  frame, so joining does not freeze the game. A party that becomes a raid in
+  combat then shows every member at once. The panel keeps its party shape
+  while the cells are created. If combat starts first, it keeps it until
+  combat ends.
 - **Group / column titles** under **Panel layout, auras & states**: editable party,
   tank and individual raid-subgroup/flat-column labels (Group 1, Group 2,
   etc., not one Raid title). Shared font, size,
@@ -231,8 +233,8 @@ Before relying on the panel for healing, verify on the actual Forever client:
    directions, player inclusion and optional tank duplicates. Join/leave,
    subgroup/role changes, unit disappearance and vehicle replacement in combat
    must not create new addon widgets or produce taint/protected-action errors.
-  Convert a party to a raid out of combat, and pull a mob while the raid
-  cells are still being created. Raise **Maximum tank slots** inside a raid.
+  Convert a party to a raid and back, in and out of combat, and pull a mob
+  while the raid cells are still being created. Raise **Maximum tank slots** inside a raid.
 2. Every modifier/button/reaction binding, mouse-release casting, override
    spells, spec/talent updates, unknown spells and Clique ownership. Spell and
    macro drops onto grid lines and settings slots (drag and click-carry),

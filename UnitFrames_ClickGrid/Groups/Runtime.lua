@@ -68,7 +68,7 @@ function Refresh(self, changes)
 			local activated = self:RefreshFrame(frame, changes, self.layout)
 			bindings = bindings or activated
 		elseif self.building and self.building[header] then
-			-- Already styled for the raid still being built. Other changes
+			-- Already styled for the raid cells still being built. Other changes
 			-- than the roster restyle it when it shows.
 			if not OnlyRoster(changes) then self:GetGridButton(frame).refreshed = nil end
 		else

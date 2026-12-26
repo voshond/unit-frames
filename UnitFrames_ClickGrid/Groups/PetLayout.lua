@@ -25,7 +25,8 @@ function CG.PetLayout(layout, cfg, pet, count, raid, partyCount, titles, border)
 	for members = 2, 5 do layout.petOffsets["party" .. members] = Offset(layout.partySizes[members]) end
 	layout.sections.pets = section
 	local parked = 0
-	local parkedY = section.y + capacity.height + cfg.sectionGap + titleHeight
+	-- Parked subgroups show in a raid only, also one a party becomes in combat.
+	local parkedY = layout.petOffsets.raid + capacity.height + cfg.sectionGap + titleHeight
 	for group = 1, 8 do
 		local block = layout.sections["group" .. group]
 		if block and block.parked then
