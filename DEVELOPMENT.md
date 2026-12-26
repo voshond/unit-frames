@@ -752,6 +752,91 @@ report timestamps to distinguish the latest in-memory measurements from the
 last disk flush. This reader works with the existing P0 saved-report format;
 no addon update is needed to read reports already written to disk.
 
+### Fake raid fight (`/uf perf raidfight`)
+
+`/uf perf raidfight [seconds]` gives the CPU and memory cost of 40 ClickGrid
+cells in a fight. It runs solo and out of combat, for 30 seconds by default
+(10 to 300). `/uf perf cancel` stops it. A run needs ClickGrid on and the
+native profiler. Combat, a roster change, a loading screen or a changed
+setting also ends it, without a result.
+
+The command builds the raid headers as a raid does and shows their 40 real
+cells on the player. It then calls the cells' event handlers at these fixed
+rates. The rates are for all 40 members together:
+
+| Event | Per second | Source |
+| --- | --- | --- |
+| `UNIT_AURA` | 215 | Danders Frames 4.2.8: 36,360 events in 338 s with 20 players, 5.38 per member |
+| `UNIT_HEALTH` | 120 | assumed, 3 per member |
+| `UNIT_POWER_UPDATE` | 60 | assumed, 1.5 per member |
+| `UNIT_POWER_FREQUENT` | 60 | assumed, 1.5 per member |
+| `UNIT_HEAL_PREDICTION` | 40 | assumed, 1 per member |
+| `UNIT_ABSORB_AMOUNT_CHANGED` | 20 | assumed |
+| `UNIT_IN_RANGE_UPDATE` | 10 | assumed |
+| `UNIT_THREAT_SITUATION_UPDATE` | 8 | assumed |
+| `UNIT_FLAGS` | 4 | assumed |
+
+They live in `UnitFrames_Perf/RaidFightReport.lua`. A changed rate makes older
+results incomparable. The total number of events does not depend on the frame
+rate. Each cell has its own spelling of the `player` token (`Player`,
+`pLayer`), because unit tokens ignore case. Code that compares or indexes the
+unit then sees 40 members.
+
+To repeat a number:
+
+1. Use a new profile for the default settings. The profile's settings change the cost.
+2. Disable other addons. Close the Workbench.
+3. `/reload`, leave the group, and stand still in a quiet place with full health and mana.
+4. Type `/uf perf raidfight`. Do not touch anything until the report box opens.
+5. Click Copy, or click Reload to write the report to SavedVariables.
+   `luajit scripts/read-perf.lua <file> raidfight` prints the last five runs.
+
+The report has the milliseconds per second, the average and the longest frame,
+the memory per second, and the calls, time and memory of each event type. It
+also compares the run with the run before it. How to read it:
+
+- **CPU** is the profiler's time of `UnitFrames`, `UnitFrames_ClickGrid` and
+  `FramesUI` for every frame. It includes the delayed text updates, polling
+  and timers. The other unit frames count too.
+- The profiler may book a handler on the addon that called it. A burst of
+  known size before the fight finds out which, and the fight adds the time of
+  its calls only when it is missing. Memory works the same way.
+- **Shared listeners** are frames that get an event of every member, such as
+  oUF's text frame. Zero for `UNIT_HEALTH` means that the tool did not find
+  that frame, and the result is too low.
+- Garbage collection is off during the fight, so the memory number is all that
+  was allocated. The time of the collections is not in the CPU number.
+- Blizzard's own work in the native aura containers is not in the number.
+  Addon code cannot send them events. An addon that reads auras in Lua has
+  that work in its own number, so compare with care.
+- The values do not change during the fight. Code that skips an unchanged
+  value looks cheaper than in a raid.
+
+Afterwards the panel follows your own roster again. The hidden raid cells stay
+until `/reload`, as after leaving a raid.
+
+For a before and after comparison, install the older build and put this
+`UnitFrames_Perf` beside it. The oldest build that works is v1.9.0, because
+older ones have no loader for the addon:
+
+```sh
+git worktree add /tmp/uf-v1.9.0 v1.9.0
+(cd /tmp/uf-v1.9.0 && scripts/setup-test-libs.sh && scripts/install.sh)
+scripts/install.sh UnitFrames_Perf
+```
+
+Restart the client after the first installation: it has new TOC files.
+
+Results:
+
+| Build | CPU per second | Average frame | Longest frame | Memory per second |
+| --- | --- | --- | --- | --- |
+| v1.9.0 | not measured yet (UNIT-112) | | | |
+
+For comparison: Danders Frames measured 43 ms per second in its own 20-player
+fight on retail. HealKit claims about half a percent of one core with 40
+players, about 5 ms per second, and gives no method.
+
 ### FramesUI migration baseline
 
 `perf/baseline/` holds the numbers from before unit-frames draws its chrome
