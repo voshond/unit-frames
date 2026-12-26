@@ -11,7 +11,7 @@ local FEATURES = {
 local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Tracked friendly buffs", privateAuras = "Private auras",
 	blizzardAuras = "Blizzard buffs & debuffs" }
 local STATES = { range = true, hover = true, dead = true, offline = true, resting = true, restingIcon = true, readyCheck = true, readyCheckIcon = true,
-	raidTarget = true, pvp = true, classification = true, eliteBorder = true, executeIcon = true, happiness = true, indicators = true }
+	raidTarget = true, pvp = true, classification = true, eliteBorder = true, executeIcon = true, happiness = true, lowHealth = true, indicators = true }
 local LABELS = { spark = "Fill-edge highlight", range = "Fade out-of-range frames", hover = "Mouseover highlight", segments = "Shields and healing overlays",
 	castbar = "Integrated cast bar", copyPlayerSettings = "Copy player style" }
 
@@ -79,7 +79,7 @@ local function Location(entry, path)
 	if STATES[root] then
 		local section = root == "readyCheckIcon" and "readyCheck" or root == "restingIcon" and "resting"
 			or root == "eliteBorder" and "classification" or root
-		local names = { dead = "Dead & ghost", offline = "Offline", readyCheck = "Ready check tints & icon", resting = "Resting border & icon", raidTarget = "Raid marker", pvp = "PvP flag", classification = "Elite & rare border & icon", executeIcon = "Execute icon", happiness = "Pet mood icon" }
+		local names = { dead = "Dead & ghost", offline = "Offline", readyCheck = "Ready check tints & icon", resting = "Resting border & icon", raidTarget = "Raid marker", pvp = "PvP flag", classification = "Elite & rare border & icon", executeIcon = "Execute icon", happiness = "Pet mood icon", lowHealth = "Low health warning" }
 		return "states", "Indicators & states", section, names[section] or LABELS[section] or section
 	end
 	for _, feature in ipairs(FEATURES) do

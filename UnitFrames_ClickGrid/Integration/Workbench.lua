@@ -15,6 +15,7 @@ local function SharedMemberPath(path)
 	local root = path:match("^[^%.]+")
 	return root == "auras" or root == "auraBar" or root == "categoryAuras" or root == "range"
 		or root == "readyCheck" or root == "readyCheckIcon" or root == "raidTarget" or root == "pvp" or root == "classification"
+		or root == "lowHealth"
 end
 
 function CG:RegisterWorkbench()
@@ -34,6 +35,9 @@ function CG:RegisterWorkbench()
 			{ key = "categoryAuras", type = "toggle", label = "Crowd control & defensives", default = true,
 				hidden = function(d) return d.source == "live" end,
 				tooltip = "Some sample members show crowd control or a defensive in the centre. Animated rotates them, with gaps." },
+			{ key = "lowHealth", type = "toggle", label = "Low health", default = false,
+				hidden = function(d) return d.source ~= "static" end,
+				tooltip = "Drops every sample member but the first to 20% health, to preview the low health warning. Dead members show none. Animated moves everyone's health by itself." },
 		},
 		update = function(handle, values) handle:ShowData(values) end,
 		tick = function(handle, values, _, elapsed) handle.data = values; handle:Tick(elapsed) end,

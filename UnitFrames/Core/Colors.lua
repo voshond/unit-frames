@@ -117,6 +117,25 @@ function Colors.PercentCurve()
 end
 
 --[[
+The low health warning's opacity: 1 below `threshold` percent health, 0 from
+it on. Use with UnitHealthPercent(unit, true, curve): the result is secret,
+for SetAlpha. No health at all is 0 too, so a unit whose death the client has
+not announced yet shows nothing.
+]]
+local lowHealthCurves = {}
+function Colors.LowHealthCurve(threshold)
+	local curve = lowHealthCurves[threshold]
+	if curve then return curve end
+	curve = C_CurveUtil.CreateCurve()
+	curve:SetType(Enum.LuaCurveType.Step)
+	curve:AddPoint(0, 0)
+	curve:AddPoint(0.000001, 1)
+	curve:AddPoint(threshold / 100, 0)
+	lowHealthCurves[threshold] = curve
+	return curve
+end
+
+--[[
 Threat stages: low, medium, high and aggro, in the theme's threat colours.
 `by` is what decides the stage, natively for secret values:
   "percent"  the scaled threat % (UnitDetailedThreatSituation): from 0, 50,

@@ -48,6 +48,15 @@ local function PetTargetMark(style)
 	end
 end
 
+-- Member 1 is above the limit, 2 and 4 are below it, 3 and 5 are dead.
+local function LowHealthCells()
+	local _, cg = Helpers.LoadClickGrid()
+	local preview = cg.Preview:New(UIParent)
+	preview.frame:SetPoint("CENTER")
+	preview:ShowData({ source = "static", count = 5, lowHealth = true, categoryAuras = false })
+	return preview.frame
+end
+
 local function DruidMemberHeals()
 	local _, _, workbench = Helpers.LoadClickGrid(true)
 	UnitClass = function() return "Druid", "DRUID", 11 end
@@ -220,6 +229,7 @@ return {
 	{ name = "clickgrid-target-mark-outline", build = TargetMark("outline", "glow") },
 	{ name = "clickgrid-target-mark-pet-corners", build = PetTargetMark("corners") },
 	{ name = "clickgrid-target-mark-pet-outline", build = PetTargetMark("outline") },
+	{ name = "clickgrid-low-health", build = LowHealthCells },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-bindings-wheel", build = ClickSpells("wheel") },

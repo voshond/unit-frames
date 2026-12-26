@@ -52,6 +52,8 @@ Units.definitions.player = {
 	restingIcon = { defaults = {} },
 	-- Shamans (Units.PlayerHasTotems). Blizzard's TotemFrame hides with its PlayerFrame.
 	totems = { defaults = {} },
+	-- The only frame that offers the red screen edge: it shows the player's own health.
+	lowHealth = { screen = true, defaults = {} },
 }
 
 -- Each definition owns its defaults; changing a compact row must not change

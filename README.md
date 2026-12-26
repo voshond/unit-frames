@@ -38,6 +38,9 @@ each change.
   crowd control on top.
 - Add raid markers, PvP flags, elite and rare icons, the resting zZz, and ready
   check indicators.
+- Notice low health at once (**Low health warning**): your player frame and the
+  group cells glow and turn red below a health percentage you choose, with an
+  optional pulse and red screen edge. It works in combat.
 - Fade frames when someone is out of range.
 - See your threat on your target or focus (**Threat glow**): a soft, optionally
   rounded halo in green, yellow, orange and red as your threat % climbs (or by

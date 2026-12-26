@@ -975,7 +975,8 @@ milliseconds: `threat` (unit frames), `threatGrid` (ClickGrid cells) and
 `scale` (the one UI scale and screen size watcher, `ns.UI:OnPixelChange`).
 Counters: `threatGlowWrite` and `threatGlowSkip` per threat colour written or
 skipped, `glowColorWrite` per `Glow.SetColor`, `gridDispelRegister` per
-ClickGrid dispel piece registered. `decorationReflow <- File.lua:line < ...`
+ClickGrid dispel piece registered, `lowHealthWrite` per low health warning
+update. `decorationReflow <- File.lua:line < ...`
 names the two lines that asked for each reflow. These lines exist only in the
 two observation windows, because `debugstack` allocates.
 

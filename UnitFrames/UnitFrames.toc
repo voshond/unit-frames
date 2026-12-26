@@ -75,6 +75,7 @@ Components\RaidTarget.lua
 Components\PvPFlag.lua
 Components\Classification.lua
 Components\ExecuteIcon.lua
+Components\LowHealth.lua
 Components\RestingIcon.lua
 Components\HappinessIcon.lua
 Components\ReadyCheckIcon.lua

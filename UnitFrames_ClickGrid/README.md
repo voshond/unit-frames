@@ -176,6 +176,9 @@ client after adding it. For local builds and incremental updates, see the
   targeted, in combat too, with corner brackets or a full outline inside the
   cell edge (**Target mark style**) in a colour of your choice. The preview
   shows it on member 4.
+  **Low health warning** (on by default, below 35%) glows around and tints the
+  cell of a member with low health, in combat too, and never for dead or
+  offline members.
   **Mouseover highlight** (on by default, colour configurable) is the unit
   frames' own frame-wide highlight, set per bar style (member, target, pet):
   it lightens the cell under the mouse, so you can see which member you are
