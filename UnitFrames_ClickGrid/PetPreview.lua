@@ -46,6 +46,8 @@ function Preview:FeedPet(pet, index, live, unit, present)
 	end
 	values.name, values.lastname, values.class, values.isPlayer = "Pet " .. index, "", nil, false
 	values.showCast, values.raidTarget = false, nil
+	-- Only the player's own pet, the first one, has a mood; animated previews cycle it.
+	values.happiness = index == 1 and (self.source == "animated" and math.floor(self.time / 2) % 3 + 1 or 3) or nil
 	values.health = values.healthMax * (self.source == "animated" and (0.3 + 0.7 * (math.sin(self.time + index) + 1) / 2) or 0.65)
 	UF.Units:ShowSample(pet.uf, values)
 end
