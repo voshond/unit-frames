@@ -405,15 +405,21 @@ UF_PendingDamage: the player's DoT damage still to come on the unit
 (frame.UF_PendingDamage = the health bar's PendingDamage), from ns.DotTracker,
 with party members' DoTs (ns.DotParty) while the frame shares them.
 The tracker runs while any frame shows it and announces changes per mob;
-unit changes come through oUF's own full updates.
+unit changes come through oUF's own full updates. Only those give the
+procs' aura slot its unit: DoT changes come with every tick, and each SetUnit
+rebuilds the slot's auras.
 ]]
-local function UpdatePendingDamage(self)
+local function UpdateDots(self)
 	local pending, tracker = self.UF_PendingDamage, ns.DotTracker
 	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries,
 		pending:CountsCrits(), pending:SharesWithParty())
 	pending.liveEntries = entries
-	pending:SetUnit(self.__unit)
 	pending:SetDots(entries, count, total)
+end
+
+local function UpdatePendingDamage(self)
+	self.UF_PendingDamage:SetUnit(self.__unit)
+	UpdateDots(self)
 end
 
 local function EnablePendingDamage(self)
@@ -422,7 +428,7 @@ local function EnablePendingDamage(self)
 	ns.DotTracker:Acquire(self)
 	if pending:SharesWithParty() then ns.DotParty:Acquire(self) end
 	ns.Events.RegisterCallback(self, "DotsChanged", function(_, key)
-		if self.UF_PendingDamage and key == ns.DotTracker:KeyFor(self.__unit) then UpdatePendingDamage(self) end
+		if self.UF_PendingDamage and key == ns.DotTracker:KeyFor(self.__unit) then UpdateDots(self) end
 	end)
 	return true
 end
