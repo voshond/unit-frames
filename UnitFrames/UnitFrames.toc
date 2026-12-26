@@ -72,6 +72,7 @@ Components\RaidTarget.lua
 Components\PvPFlag.lua
 Components\Classification.lua
 Components\ExecuteIcon.lua
+Components\LowHealth.lua
 Components\RestingIcon.lua
 Components\ReadyCheckIcon.lua
 Components\CategoryAuras.lua

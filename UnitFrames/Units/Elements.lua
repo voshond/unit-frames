@@ -471,3 +471,44 @@ local function DisableExecuteIcon(self)
 end
 
 oUF:AddElement("UF_ExecuteIcon", UpdateExecuteIcon, EnableExecuteIcon, DisableExecuteIcon)
+
+--[[
+UF_LowHealth: the low health warning (frame.UF_LowHealth = LowHealth), read by
+Drivers.LowHealth. An element of its own, so the health bar's updates stay
+independent of it. Deaths and releases redraw it as in UF_UnitState.
+]]
+local LOW_HEALTH_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_CONNECTION" }
+
+local function UpdateLowHealth(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	local warning = self.UF_LowHealth
+	ns.Perf:Count("lowHealthWrite")
+	warning:SetWarning(Drivers.LowHealth(self.__unit, warning.resolved.threshold))
+end
+
+local function EnableLowHealth(self)
+	if not self.UF_LowHealth then return end
+	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
+		self:RegisterEvent(event, UpdateLowHealth)
+	end
+	for _, event in ipairs(UNIT_STATE_PLAYER_EVENTS) do
+		self:RegisterEvent(event, UpdateLowHealth, true)
+	end
+	self.UF_LowHealth:SetOnScreen(true)
+	return true
+end
+
+local function DisableLowHealth(self)
+	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
+		self:UnregisterEvent(event, UpdateLowHealth)
+	end
+	for _, event in ipairs(UNIT_STATE_PLAYER_EVENTS) do
+		self:UnregisterEvent(event, UpdateLowHealth)
+	end
+	if self.UF_LowHealth then
+		self.UF_LowHealth:SetOnScreen(false)
+		self.UF_LowHealth:SetWarning(nil)
+	end
+end
+
+oUF:AddElement("UF_LowHealth", UpdateLowHealth, EnableLowHealth, DisableLowHealth)

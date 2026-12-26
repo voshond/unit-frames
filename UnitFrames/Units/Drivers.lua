@@ -84,6 +84,13 @@ function Drivers.Threat(unit)
 	return status, percent
 end
 
+-- The low health warning's opacity for the unit (Colors.LowHealthCurve),
+-- secret and only passed on; nil for dead, offline and absent units.
+function Drivers.LowHealth(unit, threshold)
+	if not ns.Caps.curves or not unit or not UnitExists(unit) or Drivers.UnitState(unit) then return nil end
+	return UnitHealthPercent(unit, true, Colors.LowHealthCurve(threshold))
+end
+
 -- The enabled health row's pending DoT damage, else nil.
 function Drivers.PendingDamage(uf)
 	local row = uf:GetRow("health")
@@ -373,6 +380,16 @@ Drivers.parts.categoryAuras = {
 		icons:SetEnabled(icons.resolved.enabled)
 		icons:SetUnit(unit)
 	end,
+}
+
+Drivers.parts.lowHealth = {
+	element = "UF_LowHealth",
+	bind = function(warning) return warning end,
+	sample = function(warning, v, cfg)
+		if v.status or not ns.Caps.curves then return warning:SetWarning(nil) end
+		warning:SetWarning(Colors.LowHealthCurve(cfg.threshold):Evaluate(v.health / v.healthMax))
+	end,
+	live = function(warning, unit, _, cfg) warning:SetWarning(Drivers.LowHealth(unit, cfg.threshold)) end,
 }
 
 -- The UnitFrame's ReadyCheck presenter drives whichever icon is attached

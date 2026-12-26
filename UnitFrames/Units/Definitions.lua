@@ -50,6 +50,8 @@ Units.definitions.player = {
 	comboPoints = { defaults = { enabled = false } },
 	auras = { cancelBuffs = true, defaults = {} },
 	restingIcon = { defaults = {} },
+	-- The only frame that offers the red screen edge: it shows the player's own health.
+	lowHealth = { screen = true, defaults = {} },
 }
 
 -- Each definition owns its defaults; changing a compact row must not change

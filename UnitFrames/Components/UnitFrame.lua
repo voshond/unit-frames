@@ -4,7 +4,7 @@ local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, 
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
 local RestingIcon, ExecuteIcon = ns.Components.RestingIcon, ns.Components.ExecuteIcon
-local CategoryAuras = ns.Components.CategoryAuras
+local CategoryAuras, LowHealth = ns.Components.CategoryAuras, ns.Components.LowHealth
 
 --[[
 A unit frame made of rows stacked top to bottom inside one bordered frame.
@@ -26,6 +26,8 @@ Optional extras:
   readyCheckIcon  ready check mark, driven with the ready check tints
   categoryAuras  crowd control and defensive auras over the portrait or
             on an edge anchor
+  lowHealth  a glow, a tint and optionally a screen edge while the unit's
+            health is below a limit
 
 Edge icons (the raid marker, PvP flag, elite marker, resting zZz and
 companions' status icons) share one
@@ -52,14 +54,15 @@ spec:
               options   extra row options (schema entries), e.g. health colour mode
             }
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
-  executeIcon, restingIcon, readyCheckIcon, categoryAuras
+  executeIcon, restingIcon, readyCheckIcon, categoryAuras, lowHealth
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
             classification also offers the Elite & rare border, except on
             the player frame;
             auras also take cancelBuffs and clickThrough; auraBar takes
             collapsible: the row can lend its space to the health bar;
             comboPoints takes available = false: the player's class has none,
-            so the row takes no space)
+            so the row takes no space;
+            lowHealth takes screen: offer the red screen edge)
 
 Access: GetRow(key) and GetPart(key) return a row's TextBar or a present
 part's component; Rows() and Parts() iterate them with their resolved config.
@@ -218,6 +221,11 @@ UnitFrame.PARTS = {
 		schema = function() return CategoryAuras.schema end,
 		create = function(frame, partSpec, _, config)
 			return CategoryAuras:New(frame, config, { noMouse = partSpec.noMouse })
+		end },
+	{ key = "lowHealth", label = "Low health warning",
+		schema = function(partSpec) return LowHealth.BuildSchema(partSpec) end,
+		create = function(frame, partSpec, _, config, schemaOwner)
+			return LowHealth:New(frame, config, { screen = partSpec.screen, schemaOwner = schemaOwner })
 		end },
 }
 
@@ -772,6 +780,8 @@ function UnitFrame:Layout()
 	self.hoverHost:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, -top)
 	self.hoverHost:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -right, bottom)
 	self.hoverHost:SetFrameLevel(self.frame:GetFrameLevel() + Backdrop.LEVELS.hover)
+	local lowHealth = self.partsByKey.lowHealth
+	if lowHealth then lowHealth:Layout(layout.width, layout.height, self.resolved.border, self.hoverHost) end
 	Border.SetLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
 	ns.Perf:End("unit layout")
 end
