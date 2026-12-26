@@ -917,6 +917,35 @@ In-game numbers: run `/uf perf combat` with the 40-member preview open or in a
 group, before and after this change, and add the `handler` lines and the
 `decorationReflow` total here.
 
+#### Units without events (UNIT-117)
+
+`targettarget`, `focustarget` and ClickGrid's member targets get no unit
+events, so oUF updates them on a timer, by default every 0.5 seconds.
+
+- `Units/TargetFollow.lua` updates the target of target and focus target frames
+  at once on `UNIT_TARGET`, `PLAYER_TARGET_CHANGED` and `PLAYER_FOCUS_CHANGED`.
+  Between those events oUF polls them every 0.1 seconds.
+- `Units/PollTurns.lua` updates member targets in turns. Each visible target
+  still gets one update per 0.5 seconds. At 60 frames per second, 40 targets
+  are one or two updates per rendered frame.
+
+Outside combat the event also shows or hides the frame. In combat an absent
+unit makes the frame transparent at once. A new unit on a hidden frame waits
+for the game's unit watch, which looks every 0.2 seconds
+(`SecureStateDriver.lua`).
+
+Estimated cost, not yet measured in game: one full update takes about 0.05 ms.
+That is 90 updates with 3.19 ms in `oUF elements` and 1.21 ms in `oUF tags` in
+`perf/baseline/UnitFrames.lua`, with the profiler on.
+
+| Frames | Before | After |
+| --- | --- | --- |
+| Target of target and focus target | 4 updates per second, 0.2 ms | 20 updates per second, 1 ms |
+| 40 member targets, per second | 80 updates, 4 ms | the same |
+| 40 member targets, longest rendered frame at 60 per second | 40 updates, 2 ms | 2 updates, 0.1 ms |
+
+`/uf perf combat` times the event updates as `handler targetFollow`.
+
 #### Aura icon census (FUM-43)
 
 Frames and textures that one aura button makes for its icon frame, border
