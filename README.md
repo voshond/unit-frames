@@ -26,6 +26,8 @@ each change.
 - Show rogue and druid combo points on the target frame, or on the player frame.
 - Show a shaman's active totems with their time left at the player frame, and
   dismiss one with a right-click, also in combat.
+- See when your mana starts to come back after a spell (**Five-second rule**): a
+  spark that crosses the player's mana bar.
 - Add a cropped buff/debuff icon row, alongside or instead of external icons.
 - Make dispellable debuffs stand out with an optional glow in their debuff
   type colour (**Debuff glow**): a soft halo, or the animated proc flash from

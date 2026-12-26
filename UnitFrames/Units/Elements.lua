@@ -111,6 +111,36 @@ end
 
 oUF:AddElement("UF_Totems", UpdateTotems, EnableTotems, DisableTotems)
 
+--[[
+UF_FiveSecondRule: the spark that crosses the player's mana bar in the five
+seconds after a spell that cost mana (frame.UF_FiveSecondRule = the power
+bar's FiveSecondRule). The client runs the spark; this only starts it and
+hides it while the bar shows another resource.
+]]
+local function UpdateFiveSecondRule(self)
+	self.UF_FiveSecondRule:SetManaShown(Drivers.ShowsMana(self.__unit))
+end
+
+local function StartFiveSecondRule(self, _, unit, _, spellID)
+	if unit == "player" and Drivers.CostsMana(spellID) then self.UF_FiveSecondRule:Start() end
+end
+
+local function EnableFiveSecondRule(self, unit)
+	if not self.UF_FiveSecondRule or unit ~= "player" then return end
+	self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", StartFiveSecondRule)
+	self:RegisterEvent("UNIT_DISPLAYPOWER", UpdateFiveSecondRule)
+	UpdateFiveSecondRule(self)
+	return true
+end
+
+local function DisableFiveSecondRule(self)
+	self:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED", StartFiveSecondRule)
+	self:UnregisterEvent("UNIT_DISPLAYPOWER", UpdateFiveSecondRule)
+	if self.UF_FiveSecondRule then self.UF_FiveSecondRule:Stop() end
+end
+
+oUF:AddElement("UF_FiveSecondRule", UpdateFiveSecondRule, EnableFiveSecondRule, DisableFiveSecondRule)
+
 local function UpdateResting(self)
 	self.UF_Resting:SetResting(self.__unit == "player" and IsResting())
 end

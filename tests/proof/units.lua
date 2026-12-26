@@ -109,6 +109,23 @@ local function LiveHealth(overrides, settings)
 	end
 end
 
+-- The player's five-second rule spark, run on the mock clock: a mana spell
+-- at each start, `waits[i]` seconds after the spell before it.
+local function FiveSecondRule(waits, configure)
+	return function()
+		local frame = UnitFrame("player", { showCast = false }, function(ns)
+			ns.Config:SetUnitValue("player", "power.bar.fiveSecondRule.enabled", true)
+			if configure then configure(ns) end
+		end)()
+		local rule = frame.uf:GetRow("power"):GetBar():GetFiveSecondRule()
+		for _, seconds in ipairs(waits) do
+			rule:Start()
+			Mock.Advance(seconds)
+		end
+		return frame
+	end
+end
+
 local function LiveHealthScenarios(list)
 	local function Add(name, overrides, settings)
 		list[#list + 1] = { name = "health-live-" .. name, build = LiveHealth(overrides, settings) }
@@ -128,6 +145,10 @@ local function LiveHealthScenarios(list)
 	end
 	Add("heal-absorb", { health = 16000, healthMax = 24000, healAbsorb = 5000 })
 	return list
+end
+
+local function RuleColor(ns)
+	ns.Config:SetUnitValue("player", "power.bar.fiveSecondRule.color", { 1, 0.8, 0.2, 1 })
 end
 
 local function TooltipBorder(ns)
@@ -349,6 +370,11 @@ return LiveHealthScenarios(MoodScenarios(ThreatScenarios({
 	{ name = "player-low-health-dead", build = UnitFrame("player", { health = 4800, status = "dead", showCast = false }, LowHealth) },
 	{ name = "player-low-health-offline", build = UnitFrame("player", { health = 4800, status = "offline", showCast = false }, LowHealth) },
 	{ name = "player-low-health-screen", build = LowHealthScreen },
+	{ name = "player-five-second-start", build = FiveSecondRule({ 0.5 }) },
+	{ name = "player-five-second-middle", build = FiveSecondRule({ 3 }) },
+	{ name = "player-five-second-restart", build = FiveSecondRule({ 4, 1 }) },
+	{ name = "player-five-second-end", build = FiveSecondRule({ 5.1 }) },
+	{ name = "player-five-second-colour", build = FiveSecondRule({ 3 }, RuleColor) },
 	{ name = "target", build = UnitFrame("target") },
 	{ name = "target-35pct", build = UnitFrame("target", { health = 8400, showCast = false }) },
 	{ name = "target-aura-border", build = UnitFrame("target", { showCast = false }, ThickAuraBorder) },

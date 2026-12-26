@@ -51,6 +51,7 @@ Components\Component.lua
 Components\Backdrop.lua
 Components\Border.lua
 Components\Overheal.lua
+Components\FiveSecondRule.lua
 Components\DecorationStack.lua
 Components\IconPlacement.lua
 Components\AuraContainers.lua

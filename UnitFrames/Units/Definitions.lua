@@ -25,6 +25,10 @@ local POWER_ROW = {
 	defaults = { height = 12, right = { size = 9 } },
 }
 
+-- Only the player's own casts tell when mana starts to come back.
+local PLAYER_POWER_ROW = ns.Util.Copy(POWER_ROW)
+PLAYER_POWER_ROW.spec.fiveSecondRule = true
+
 local EXPERIENCE_ROW = {
 	key = "experience", label = "Experience",
 	spec = ns.UnitRows.Spec("experience"),
@@ -39,7 +43,7 @@ Units.definitions.player = {
 	blizzardAuras = true,
 	width = 230,
 	defaultPosition = { point = "CENTER", x = -280, y = -160 },
-	rows = { HEALTH_ROW, POWER_ROW, EXPERIENCE_ROW },
+	rows = { HEALTH_ROW, PLAYER_POWER_ROW, EXPERIENCE_ROW },
 	portrait = { defaults = { enabled = true } },
 	-- Inside the unit frame the castbar uses the frame's border, not its own.
 	-- playerCast: latency zone and global cooldown (Components/CastExtras.lua).
@@ -365,6 +369,7 @@ Units.SAMPLE = {
 	name = "Uther", lastname = "Lightbringer", level = 42, className = "Paladin",
 	health = 15600, healthMax = 24000, heal = 2400, absorb = 3600, healAbsorb = 1200,
 	power = 8400, powerMax = 12000, cost = 1500, powerType = "MANA",
+	fiveSecondRule = 0.6, -- share of the five seconds; nil: no spark
 	xp = 41000, xpMax = 98000, rested = 30000,
 	comboPoints = 3, comboPointsMax = 5,
 	-- In the order shown: earth, fire, water, air.
