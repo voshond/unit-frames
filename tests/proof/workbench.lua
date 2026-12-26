@@ -38,7 +38,7 @@ local function PetTargetMark(style)
 		local ns, cg = Helpers.LoadClickGrid()
 		cg.Config:Set("indicators.target", true)
 		cg.Config:Set("indicators.targetStyle", style)
-		local cell = cg.headers.party:GetAttribute("child1")
+		local cell = Helpers.ProofCell(cg)
 		for _, frame in ipairs({ cell.Member, cell.Pet }) do
 			frame:Show()
 			ns.Units:ShowSample(frame.uf, ns.Util.Copy(ns.Units.SAMPLE))

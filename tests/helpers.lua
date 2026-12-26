@@ -352,6 +352,18 @@ function Helpers.SizeStage(wb, width, height)
 	Mock.Advance(0.1)
 end
 
+-- A party cell to render: the stub headers place none, so it gets the middle
+-- of the screen.
+function Helpers.ProofCell(cg)
+	local header = cg.headers.party
+	header:Show()
+	local cell = header:GetAttribute("child1")
+	cell:ClearAllPoints()
+	cell:SetPoint("CENTER", UIParent)
+	cell:Show()
+	return cell
+end
+
 -- One click of the smart wrapper as the client runs it (OnClick's pre-body).
 function Helpers.SmartClick(cg, frame, button, down)
 	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)

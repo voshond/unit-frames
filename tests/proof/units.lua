@@ -333,14 +333,14 @@ end
 local function GroupPetMood(mood)
 	return function()
 		local UF, CG = Helpers.LoadClickGrid()
-		local cell = CG.headers.party:GetAttribute("child1")
+		local cell = Helpers.ProofCell(CG)
 		cell.Member:Show()
 		cell.Pet:Show()
 		UF.Units:ShowSample(cell.Member.uf, UF.Units:GetSample("player"))
 		local values = UF.Units:GetSample("pet")
 		values.happiness, values.showCast = mood, false
 		UF.Units:ShowSample(cell.Pet.uf, values)
-		return cell.Member
+		return cell
 	end
 end
 
