@@ -1,6 +1,10 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
+-- Refresh counts are held against the v1.9.0 defaults.
+before_each(function() Helpers.UseLegacyGroups(true) end)
+after_each(function() Helpers.UseLegacyGroups(false) end)
+
 describe("ClickGrid targeted refresh", function()
 	local UF, CG
 	-- In a raid every subgroup header is live.

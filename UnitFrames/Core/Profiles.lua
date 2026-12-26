@@ -23,7 +23,9 @@ encoded (C_EncodingUtil, ns.Caps.encoding). They carry one kind of data:
 prepare validates everything before anything is written and returns an
 apply function plus the paths it skipped; apply then cannot fail. The core
 "style" kind holds the theme and every unit's overrides; companions add
-their own style data to it with RegisterStyleSection(key, { export, prepare }).
+their own style data to it with RegisterStyleSection(key, { export, prepare,
+upgrade }); the optional upgrade(data, theme) does for a section what a
+kind's upgrade does, with the string's theme overrides.
 The "all" kind bundles every other kind in one string.
 
 Any string can also carry frame positions (Export with { positions = true }):
@@ -269,6 +271,12 @@ local function UpgradeStyle(data)
 	if data.petFrame == nil then
 		if data.units == nil then data.units = {} end
 		if type(data.units) == "table" then ns.Config.StampLegacyPetFrame(data.units) end
+	end
+	for _, key in ipairs(Profiles.sectionOrder) do
+		local section = Profiles.sections[key]
+		if section.upgrade and type(data[key]) == "table" then
+			section.upgrade(data[key], type(data.theme) == "table" and data.theme or nil)
+		end
 	end
 end
 

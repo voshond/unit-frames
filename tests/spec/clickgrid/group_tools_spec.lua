@@ -42,6 +42,14 @@ describe("ClickGrid group tools", function()
 		return CG:GetGroupTools()
 	end
 
+	it("replaces Blizzard's raid manager by default once the player joins a group", function()
+		UF, CG = Helpers.LoadClickGrid()
+		assert.is_nil(CG:GetGroupTools())
+		Mock.inParty = true
+		Mock.FireEvent("GROUP_ROSTER_UPDATE")
+		assert.is_true(CG:GetGroupTools().root:IsShown())
+	end)
+
 	it("is only built while Blizzard's group frames are hidden", function()
 		Load()
 		assert.is_nil(CG:GetGroupTools())

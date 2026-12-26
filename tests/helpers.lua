@@ -36,6 +36,26 @@ function Helpers.UseEagerAuras(enabled)
 	eagerAuras = enabled == true
 end
 
+-- Helpers.UseLegacyGroups(true) makes every later ClickGrid load default to
+-- the group panel of v1.9.0, as a stamped profile looks (Config.LEGACY_GROUPS):
+-- for specs that switch single indicators, debuffs or range on themselves or
+-- count the work of a refresh.
+local legacyGroups = false
+function Helpers.UseLegacyGroups(enabled)
+	legacyGroups = enabled == true
+end
+
+local function ApplyLegacyGroups(ns, cg)
+	local legacy = ns.Config.LEGACY_GROUPS
+	for group, values in pairs(legacy.settings) do
+		for key, value in pairs(values) do ns.Schema.Find(cg.Config.schema, group .. "." .. key).default = value end
+	end
+	local member = cg.definitions.member
+	member.rangeDefaults = ns.Util.Copy(legacy.member.range)
+	local debuffs = ns.Util.Merge(member.auras.defaults.debuffs, legacy.member.auras.debuffs)
+	for key in pairs(ns.Config.LEGACY_GROUP_DEBUFFS) do debuffs[key] = nil end
+end
+
 -- The FramesUI addons from .framesui (bash scripts/fetch-framesui.sh).
 Helpers.FRAMESUI_TOC = ".framesui/FramesUI/FramesUI.toc"
 Helpers.WIDGETS_TOC = ".framesui/FramesUI_Widgets/FramesUI_Widgets.toc"
@@ -245,14 +265,16 @@ function Helpers.InstallGroupAPI()
 	return api
 end
 
--- saved: the ClickGrid profile found at load ({ settings, member, target, pet }).
+-- saved: the ClickGrid profile found at load ({ settings, member, target, pet }),
+-- or a whole UnitFramesDB (a table with `profiles`).
 -- beforeLogin() may set up the group the player logs in with.
 function Helpers.LoadClickGrid(workbench, saved, beforeLogin)
-	local db = saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
+	local db = saved and saved.profiles and saved or saved and { namespaces = { ClickGrid = { profiles = { Default = saved } } } }
 	local ns = Helpers.LoadAddon(true, true, db)
 	Mock.InstallUI()
 	Helpers.InstallGroupAPI()
 	local cg = Helpers.LoadToc("UnitFrames_ClickGrid/UnitFrames_ClickGrid.toc", "UnitFrames_ClickGrid")
+	if legacyGroups then ApplyLegacyGroups(ns, cg) end
 	Mock.FireEvent("ADDON_LOADED", "UnitFrames_ClickGrid")
 	if beforeLogin then beforeLogin() end
 	Mock.FireEvent("PLAYER_LOGIN")

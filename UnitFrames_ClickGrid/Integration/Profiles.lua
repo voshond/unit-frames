@@ -7,6 +7,10 @@ member/target bar styles travel with the UnitFrames style string; a style
 string without them leaves ClickGrid as it is. Click bindings are saved per
 character and specialization, and their spells per class, so they have a
 string of their own that replaces the current specialization's bindings.
+
+The section carries groupDefaults (Config.GROUP_DEFAULTS_VERSION). Without it
+the string is from v1.9.0 or older: importing it fills in the group defaults
+of that time where the string sets none.
 ]]
 local STYLE_PARTS = { "settings", "member", "target", "pet" }
 
@@ -37,11 +41,14 @@ end
 
 UF.Profiles:RegisterStyleSection("clickgrid", {
 	export = function()
-		local data = {}
+		local data = { groupDefaults = UF.Config.GROUP_DEFAULTS_VERSION }
 		for part, store in pairs(Stores()) do data[part] = UF.Util.Copy(store:Read()) end
 		return data
 	end,
 	prepare = function(data) return Prepare(Stores(), data, STYLE_PARTS) end,
+	upgrade = function(data, theme)
+		if data.groupDefaults == nil then UF.Config.StampLegacyGroups(data, theme) end
+	end,
 })
 
 -- The player's class token, or nil while it is secret.

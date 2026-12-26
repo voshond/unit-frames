@@ -57,6 +57,21 @@ local function LowHealthCells()
 	return preview.frame
 end
 
+-- The group panel of a new profile, nothing changed: a priest's heals above
+-- the cells, dispellable debuffs inside them, the dispel glow, threat on the
+-- first member, and the fourth member faded as out of range.
+local function NewProfileGroup(count)
+	return function()
+		local _, cg = Helpers.LoadClickGrid()
+		UnitClass = function() return "Priest", "PRIEST", 5 end
+		local preview = cg.Preview:New(UIParent)
+		preview.frame:SetPoint("CENTER")
+		preview:ShowData({ source = "static", count = count })
+		preview.cells[4].member:SetRangeState(false, true)
+		return preview.frame
+	end
+end
+
 local function DruidMemberHeals()
 	local _, _, workbench = Helpers.LoadClickGrid(true)
 	UnitClass = function() return "Druid", "DRUID", 11 end
@@ -321,6 +336,9 @@ return {
 	{ name = "clickgrid-target-mark-pet-corners", build = PetTargetMark("corners") },
 	{ name = "clickgrid-target-mark-pet-outline", build = PetTargetMark("outline") },
 	{ name = "clickgrid-low-health", build = LowHealthCells },
+	{ name = "clickgrid-new-profile-5", build = NewProfileGroup(5) },
+	{ name = "clickgrid-new-profile-20", build = NewProfileGroup(20) },
+	{ name = "clickgrid-new-profile-40", build = NewProfileGroup(40) },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-bindings-wheel", build = ClickSpells("wheel") },

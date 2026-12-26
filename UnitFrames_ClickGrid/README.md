@@ -12,12 +12,23 @@ Member **Buffs & debuffs** and **Indicators & states** links open their canonica
 panel pages. Section scope labels distinguish member style from panel settings;
 member targets keep their own independent aura and indicator controls.
 `/ufcg bindings` opens click spells directly; `/ufcg on` and `/ufcg off` toggle
-the panel. It appears in groups by default; enable **Show when solo** to test
-without a group. Move its enclosing panel in Blizzard Edit Mode.
+the panel. It also appears without a group by default; turn off **Show when
+solo** to see it in groups only. Move its enclosing panel in Blizzard Edit Mode.
 
 Install ClickGrid from the same release bundle as UnitFrames and restart the
 client after adding it. For local builds and incremental updates, see the
 [developer guide](../DEVELOPMENT.md).
+
+## Defaults
+
+A new profile starts with these on: **Out-of-range opacity** for members, the
+debuff row with **Dispellable by me**, **Dispellable debuff glow**, **Threat**
+and **Hide Blizzard party and raid frames**. **Getting started > Extras** has
+switches for the panel and for Blizzard's frames.
+
+Profiles saved with v1.9.0 or older keep the earlier defaults, where these were
+off, and so do strings exported with those versions. **Reset active profile**
+and new profiles use the new ones.
 
 ## Implemented
 
@@ -151,8 +162,10 @@ client after adding it. For local builds and incremental updates, see the
   stacks, borders, duration limits and native sorting. The buff row is on by
   default with **My heals & shields**: your own heals over time, shields and
   heal procs (Earth Shield, Prayer of Mending), every rank, from the generated
-  buff catalogue. Classes without heals see no buffs there. The debuff row is
-  off by default. A saved filter choice is kept.
+  buff catalogue. Classes without heals see no buffs there. The debuff row
+  shows up to three debuffs you can dispel, inside the bottom edge of the cell.
+  To move it to another side, also set its **Offset Y** to 0. A saved filter
+  choice is kept.
 - **Healing buffs** (Workbench): pick a named buff set (**My heals & shields**,
   **Externals & defensives**, **Raid buffs**) and where it shows: outside the
   cell (top or bottom), inside (one spell per corner), in
@@ -193,7 +206,7 @@ client after adding it. For local builds and incremental updates, see the
   - The game hides buffs from addons in combat, boss fights and PvP. Icons and
     button hide there, and the key does nothing in combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
-  summon, phase, optional threat and native private-aura anchors, subject to
+  summon, phase, threat and native private-aura anchors, subject to
   client support. Threat outlines the cell with Blizzard's raid aggro highlight by default; **Threat style >
   Soft glow** draws a soft halo around the cell instead.
   **Dispellable debuff glow** lights the whole cell in the debuff type's
@@ -264,10 +277,9 @@ layouts retain hidden reusable frames for the session.
 
 ## Limits and release gate
 
-Blizzard party/raid frames remain visible by default. In **Panel Layout**, enable
-**Hide Blizzard party and raid frames** to hide the native party frames, raid
-frames and raid manager while ClickGrid is enabled. Changes wait until combat
-ends. Turning the option off or disabling the panel restores Blizzard's
+In a new profile, **Hide Blizzard party and raid frames** (**Panel Layout**)
+hides the native party frames, raid frames and raid manager while ClickGrid is
+enabled. Changes wait until combat ends. Turning the option off or disabling the panel restores Blizzard's
 visibility rules. While they are hidden, **Show group tools** (on by default)
 puts a tab on the left screen edge in a group. It opens a drawer with target
 markers, world markers (when the client supports them), pings, ready and role checks, a 10
