@@ -218,6 +218,8 @@ function Units:CopyPlayerSettings(unit)
 	copy.eliteBorder = ns.Util.Copy(ns.Config:GetUnitConfig(unit).eliteBorder)
 	-- The player frame has no execute icon: the target keeps its own.
 	copy.executeIcon = ns.Util.Copy(ns.Config:GetUnitConfig(unit).executeIcon)
+	-- The player frame has no pet mood icon: the pet keeps its own.
+	copy.happiness = ns.Util.Copy(ns.Config:GetUnitConfig(unit).happiness)
 	-- Hiding a frame is per frame, not part of its style.
 	copy.shown = ns.Config:GetUnitConfig(unit).shown
 	return ns.Config:UnitStore(unit):Replace(copy)

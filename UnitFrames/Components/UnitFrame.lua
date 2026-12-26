@@ -4,6 +4,7 @@ local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, 
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
 local RestingIcon, ExecuteIcon = ns.Components.RestingIcon, ns.Components.ExecuteIcon
+local HappinessIcon = ns.Components.HappinessIcon
 local CategoryAuras = ns.Components.CategoryAuras
 
 --[[
@@ -23,6 +24,7 @@ Optional extras:
   executeIcon  the player's execute ability while its hit would kill the
             unit (target), placed like the raid marker
   restingIcon  the player's resting zZz, placed like the raid marker
+  happiness  the player's hunter pet's mood, placed like the raid marker
   readyCheckIcon  ready check mark, driven with the ready check tints
   categoryAuras  crowd control and defensive auras over the portrait or
             on an edge anchor
@@ -52,7 +54,7 @@ spec:
               options   extra row options (schema entries), e.g. health colour mode
             }
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
-  executeIcon, restingIcon, readyCheckIcon, categoryAuras
+  executeIcon, restingIcon, happiness, readyCheckIcon, categoryAuras
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
             classification also offers the Elite & rare border, except on
             the player frame;
@@ -211,6 +213,9 @@ UnitFrame.PARTS = {
 	{ key = "restingIcon", label = "Resting icon", stack = true,
 		schema = function() return RestingIcon.schema end,
 		create = function(frame, _, native, config) return RestingIcon:New(frame, config, { nativeLayout = native }) end },
+	{ key = "happiness", label = "Pet mood icon", stack = true,
+		schema = function() return HappinessIcon.schema end,
+		create = function(frame, _, native, config) return HappinessIcon:New(frame, config, { nativeLayout = native }) end },
 	{ key = "readyCheckIcon", label = "Ready check icon", stack = true,
 		schema = function() return ReadyCheckIcon.schema end,
 		create = function(frame, _, native, config) return ReadyCheckIcon:New(frame, config, { nativeLayout = native }) end },
