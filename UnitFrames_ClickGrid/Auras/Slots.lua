@@ -28,6 +28,7 @@ function Slots:OnCreate(parent)
 	self.container = CreateFrame("AuraContainer", nil, self.frame, "CustomAuraContainerTemplate")
 	self.buttons = {}
 	self.candidates = {}
+	self.slotEnabled = {}
 	for i = 1, 3 do
 		local key = "slot" .. i
 		self.buttons[i] = self.container:AddAuraSlot(key, "HELPFUL|PLAYER", {
@@ -67,6 +68,14 @@ function Slots:OnApply(cfg)
 			self.container:SetAuraSlotCandidateFilters(key, { includeSpellIDs = candidates })
 			self.candidates[key] = candidates
 			UF.Perf:Count("auraSlotCandidates")
+		end
+		-- Even an empty ID filter registers unit events and reads every aura:
+		-- a slot that can match nothing is switched off, after its new filter.
+		local enabled = next(candidates) ~= nil
+		if self.slotEnabled[key] ~= enabled then
+			self.container:SetAuraSlotEnabled(key, enabled)
+			self.slotEnabled[key] = enabled
+			UF.Perf:Count("auraSlotEnabled")
 		end
 	end
 	self:RestyleButtons()
