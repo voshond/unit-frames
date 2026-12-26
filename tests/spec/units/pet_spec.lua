@@ -1,20 +1,17 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
--- The pet frame starts bare; these specs turn its bars and border on.
-local function PetBars() return { profiles = { Default = { units = { pet = {
-	health = { enabled = true }, power = { enabled = true }, auras = { enabled = true },
-	raidTarget = { enabled = true }, border = { enabled = true },
-} } } } } end
-
 describe("Player pet defaults", function()
-	it("start without bars, border, auras or raid marker", function()
+	it("start with bars, border, auras, raid marker and mood, without portrait or castbar", function()
 		local ns = Helpers.LoadAddon(true, true)
 		local frame = ns.Units.frames.pet
-		for _, element in ipairs({ "Health", "Power", "UF_Auras", "RaidTargetIndicator", "Portrait", "UF_Castbar" }) do
+		for _, element in ipairs({ "Health", "Power", "UF_Auras", "RaidTargetIndicator", "UF_Happiness" }) do
+			assert.is_true(frame:IsElementEnabled(element), element)
+		end
+		for _, element in ipairs({ "Portrait", "UF_Castbar" }) do
 			assert.is_false(frame:IsElementEnabled(element), element)
 		end
-		assert.is_false(frame.uf.resolved.border.enabled)
+		assert.is_true(frame.uf.resolved.border.enabled)
 		assert.same({}, ns.Config:GetUnitConfig("pet"))
 	end)
 end)
@@ -22,7 +19,7 @@ end)
 describe("Player pet", function()
 	local ns, frame
 	before_each(function()
-		ns = Helpers.LoadAddon(true, true, PetBars())
+		ns = Helpers.LoadAddon(true, true)
 		Mock.InstallUI()
 		frame = ns.Units.frames.pet
 	end)

@@ -168,7 +168,32 @@ local function ThreatPair()
 	return pair
 end
 
-return ThreatScenarios({
+-- The player's hunter pet inside its owner's group panel cell, in one mood.
+local function GroupPetMood(mood)
+	return function()
+		local UF, CG = Helpers.LoadClickGrid()
+		local cell = CG.headers.party:GetAttribute("child1")
+		cell.Member:Show()
+		cell.Pet:Show()
+		UF.Units:ShowSample(cell.Member.uf, UF.Units:GetSample("player"))
+		local values = UF.Units:GetSample("pet")
+		values.happiness, values.showCast = mood, false
+		UF.Units:ShowSample(cell.Pet.uf, values)
+		return cell.Member
+	end
+end
+
+-- The pet frame and the group panel's pet in every mood; "none" is a pet
+-- without one (false: a nil override would keep the sample's mood).
+local function MoodScenarios(list)
+	for _, mood in ipairs({ { "unhappy", 1 }, { "content", 2 }, { "happy", 3 }, { "none", false } }) do
+		list[#list + 1] = { name = "pet-mood-" .. mood[1], build = UnitFrame("pet", { happiness = mood[2] }) }
+		list[#list + 1] = { name = "clickgrid-pet-mood-" .. mood[1], build = GroupPetMood(mood[2]) }
+	end
+	return list
+end
+
+return MoodScenarios(ThreatScenarios({
 	{ name = "debuff-glows", build = DebuffGlows },
 	{ name = "threat-pair", build = ThreatPair },
 	{ name = "player", build = UnitFrame("player") },
@@ -194,5 +219,5 @@ return ThreatScenarios({
 	{ name = "focus-portrait", build = UnitFrame("focus", { showCast = false }, Enable("focus", { "portrait" })) },
 	{ name = "focustarget", build = UnitFrame("focustarget") },
 	{ name = "pet", build = UnitFrame("pet") },
-	{ name = "pet-portrait", build = UnitFrame("pet", nil, Enable("pet", { "health", "power", "portrait" })) },
-})
+	{ name = "pet-portrait", build = UnitFrame("pet", nil, Enable("pet", { "portrait" })) },
+}))

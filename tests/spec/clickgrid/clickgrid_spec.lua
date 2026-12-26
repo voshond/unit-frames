@@ -35,7 +35,7 @@ describe("ClickGrid companion", function()
 		assert.is_false(button.Member.uf.resolved.border.enabled)
 		assert.is_false(button.Target.uf.resolved.border.enabled)
 		for _, key in ipairs(UF.Units.order) do
-			assert.equals(key ~= "pet", UF.Units.frames[key].uf.resolved.border.enabled, key)
+			assert.is_true(UF.Units.frames[key].uf.resolved.border.enabled, key)
 		end
 		CG.Config:SetStyle("member", "border.enabled", true)
 		assert.is_true(button.Member.uf.resolved.border.enabled)
