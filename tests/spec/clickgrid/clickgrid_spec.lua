@@ -352,7 +352,7 @@ describe("ClickGrid companion", function()
 		assert.equals(1, #CG.bindingErrors)
 		Mock.spellOverrides[2061], Mock.unknownSpells[2061] = 2062, nil
 		Mock.FireEvent("SPELLS_CHANGED")
-		assert.equals(2062, frame:GetAttribute("spell-heal1"))
+		assert.equals("Spell 2062", frame:GetAttribute("spell-heal1"))
 		assert.equals(0, #CG.bindingErrors)
 	end)
 
@@ -370,7 +370,7 @@ describe("ClickGrid companion", function()
 		table.sort(writes)
 		assert.same({ "shift-spell-heal2", "shift-type-heal2" }, writes)
 		assert.equals("spell", frame:GetAttribute("shift-type-heal2"))
-		assert.equals(2061, frame:GetAttribute("shift-spell-heal2"))
+		assert.equals("Flash Heal", frame:GetAttribute("shift-spell-heal2"))
 		-- Spell and macro updates take the same path; unchanged plans write nothing.
 		writes = {}
 		Mock.FireEvent("SPELLS_CHANGED")
@@ -403,7 +403,7 @@ describe("ClickGrid companion", function()
 		assert.is_nil(CG.pending)
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
-		assert.equals(139, frame:GetAttribute("spell-harm3"))
+		assert.equals("Spell 139", frame:GetAttribute("spell-harm3"))
 		assert.is_nil(CG.pendingBindings)
 		assert.equals(0, refreshes)
 		-- A style change in the same combat still restyles once, bindings included.
@@ -413,7 +413,7 @@ describe("ClickGrid companion", function()
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.equals(1, refreshes)
-		assert.equals(2061, frame:GetAttribute("spell-harm3"))
+		assert.equals("Flash Heal", frame:GetAttribute("spell-harm3"))
 		assert.is_nil(CG.pending)
 		assert.is_nil(CG.pendingBindings)
 		CG.Refresh = refresh
