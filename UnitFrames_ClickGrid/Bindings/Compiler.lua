@@ -11,10 +11,24 @@ B.actions = {
 	{ "none", "Unbound" }, { "spell", "Cast spell" }, { "macro", "Run macro" }, { "target", "Target" },
 	{ "assist", "Assist" }, { "focus", "Focus" }, { "togglemenu", "Unit menu" },
 }
+B.ranks = { { "highest", "Highest rank" }, { "exact", "This rank" } }
+-- A binding without a rank is undecided: B:SettleRanks gives it one as soon as
+-- its spell is known. Until then it acts as "exact", as bindings saved before
+-- the choice existed did.
 B.actionSchema = {
 	{ key = "action", type = "select", label = "Action", values = B.actions, default = "none" },
 	{ key = "spell", type = "text", label = "Spell ID or localized name", default = "",
-		hidden = function(c) return c.action ~= "spell" end },
+		hidden = function(c) return c.action ~= "spell" end,
+		onSet = function(group, value) group.rank = value and B:DefaultRank(value) or nil end },
+	{ key = "rank", type = "select", label = "Spell rank", values = B.ranks, default = "exact",
+		tooltip = "Highest rank follows the spell as you learn new ranks. This rank keeps casting the rank the click"
+			.. " casts now, for example a lower one to save mana.",
+		hidden = function(c) return c.action ~= "spell" end,
+		-- "This rank" is the one the click casts now, not the one once dropped.
+		onSet = function(group, value, before)
+			local info = value == "exact" and B:SpellInfo(before.spell, before.rank)
+			if info then group.spell = tostring(info.spellID) end
+		end },
 	{ key = "macro", type = "text", label = "Macro name", default = "",
 		hidden = function(c) return c.action ~= "macro" end },
 }
@@ -83,17 +97,65 @@ for _, feature in ipairs(B.SMART) do
 	B.schema[#B.schema + 1] = { key = feature.key, type = "group", label = feature.label, schema = schema }
 end
 
-function B:ResolveSpell(text)
-	text = strtrim(text)
-	if text == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then return nil, "Unknown or unavailable spell" end
+-- The client's record of the spell a binding names, before overrides. A name
+-- finds the highest known rank, an ID exactly its own.
+function B:SpellInfo(text, rank)
+	text = strtrim(text or "")
+	if text == "" or not CG.Caps.spellInfo then return nil end
 	local info = C_Spell.GetSpellInfo(tonumber(text) or text)
-	if not info or issecretvalue(info.name) or issecretvalue(info.spellID) then return nil, "Spell information unavailable" end
+	if info and rank == "highest" and not issecretvalue(info.name) then
+		info = C_Spell.GetSpellInfo(info.name) or info
+	end
+	if info and not issecretvalue(info.name) and not issecretvalue(info.spellID) then return info end
+end
+
+function B:ResolveSpell(text, rank)
+	if strtrim(text or "") == "" or not CG.Caps.spellInfo or not CG.Caps.spellKnown then
+		return nil, "Unknown or unavailable spell"
+	end
+	local info = self:SpellInfo(text, rank)
+	if not info then return nil, "Spell information unavailable" end
 	local id = info.spellID
 	if CG.Caps.spellOverride then id = C_Spell.GetOverrideSpell(id) end
 	if issecretvalue(id) then return nil, "Spell override unavailable" end
 	local known = C_SpellBook.IsSpellKnown(id)
 	if issecretvalue(known) or not known then return nil, "Not learned in this specialization" end
 	return id
+end
+
+-- The rank choice a spell starts with: "highest" for the highest known rank,
+-- "exact" for a lower one, nil while the spell is not known.
+function B:DefaultRank(text)
+	if not CG.Caps.spellRank or not self:ResolveSpell(text) then return nil end
+	local highest = C_ActionBar.IsHighestSpellRank(self:SpellInfo(text).spellID)
+	if issecretvalue(highest) then return nil end
+	return highest and "highest" or "exact"
+end
+
+-- Decides every undecided spell binding in a saved loadout, once: bindings of
+-- older versions, imported ones and ones whose spell was not known before.
+function B:SettleRanks(group)
+	if group.action == "spell" then
+		if group.rank == nil then group.rank = self:DefaultRank(group.spell) end
+		return
+	end
+	for _, child in pairs(group) do
+		if type(child) == "table" then self:SettleRanks(child) end
+	end
+end
+
+local function SpellName(id)
+	local info = C_Spell.GetSpellInfo(id)
+	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
+	return info.name
+end
+
+-- The value of a binding's secure spell attribute. Blizzard casts a name as
+-- the highest known rank and a number as that rank.
+function B:BoundSpell(choice)
+	local id, reason = self:ResolveSpell(choice.spell, choice.rank)
+	if not id or choice.rank ~= "highest" then return id, reason end
+	return SpellName(id)
 end
 
 local function PlayerClass()
@@ -114,9 +176,7 @@ function B:SmartSpell(cfg, slot)
 	end
 	local id, reason = self:ResolveSpell(text)
 	if not id then return nil, reason end
-	local info = C_Spell.GetSpellInfo(id)
-	if not info or issecretvalue(info.name) then return nil, "Spell information unavailable" end
-	return info.name
+	return SpellName(id)
 end
 
 -- One line per feature for the binding grid: what its trigger click casts.
@@ -203,8 +263,8 @@ end
 -- Spells and macros dropped from the spellbook, action bars or macro window,
 -- following Blizzard's click-binding UI (AddFromCursorInfo): the spell ID is
 -- the fourth return, the macro index the second. The spell ID is saved as
--- text, the same intent typed IDs have; overrides still resolve at compile
--- time. Returns nil, nil when the cursor is empty.
+-- text, the same intent typed IDs have, with the rank choice it starts with;
+-- overrides still resolve at compile time. Returns nil, nil when the cursor is empty.
 function B:DecodeCursor()
 	if not CG.Caps.cursor then return nil, "Dropping actions is unavailable in this client" end
 	local kind, info, _, spellID = GetCursorInfo()
@@ -216,13 +276,38 @@ function B:DecodeCursor()
 	end
 	if kind ~= "spell" then return nil, "Only spells and macros can be dropped here" end
 	if issecretvalue(spellID) or type(spellID) ~= "number" then return nil, "Spell information unavailable" end
-	return { action = "spell", spell = tostring(spellID) }
+	local spell = tostring(spellID)
+	return { action = "spell", spell = spell, rank = self:DefaultRank(spell) }
+end
+
+-- Spell IDs whose rank text the client had not loaded when asked; false once
+-- it has answered, so a spell without a rank is asked for once.
+local awaitedText = {}
+
+-- The client's rank text ("Rank 3") and its number, or nil for spells
+-- without ranks, whose subtext is empty or a word such as "Racial".
+local function RankText(id)
+	if not CG.Caps.spellSubtext then return nil end
+	local text = C_Spell.GetSpellSubtext(id)
+	if text == nil or issecretvalue(text) then return nil end
+	if text == "" and awaitedText[id] == nil then awaitedText[id] = true end
+	local number = text:match("%d+")
+	if number then return text, number end
+end
+
+-- SPELL_TEXT_UPDATE: whether a shown binding was waiting for this spell's rank.
+function B:SpellTextLoaded(id)
+	if issecretvalue(id) or not awaitedText[id] then return false end
+	awaitedText[id] = false
+	return true
 end
 
 local ACTION_NAMES = {}
 for _, action in ipairs(B.actions) do ACTION_NAMES[action[1]] = action[2] end
 
--- Shown metadata for one action group; never stored in the config.
+-- Shown metadata for one action group; never stored in the config. `rank` is
+-- the short form for the grid: "R3" for this rank only, "R3+" for the highest
+-- rank, now 3.
 function B:Describe(choice)
 	if choice.action == "macro" then
 		local name = strtrim(choice.macro or "")
@@ -237,16 +322,23 @@ function B:Describe(choice)
 	end
 	local text = strtrim(choice.spell or "")
 	local described = { name = text ~= "" and text or "No spell" }
-	local info = text ~= "" and CG.Caps.spellInfo and C_Spell.GetSpellInfo(tonumber(text) or text)
-	if info and not issecretvalue(info.name) and not issecretvalue(info.iconID) then
+	local info = self:SpellInfo(text, choice.rank)
+	if info and not issecretvalue(info.iconID) then
 		described.name, described.icon = info.name, info.iconID
 	end
-	local id, reason = self:ResolveSpell(text)
+	local id, reason = self:ResolveSpell(text, choice.rank)
 	described.inactive = id == nil
 	described.status = reason or "Active"
-	if id and info and not issecretvalue(info.spellID) and id ~= info.spellID then
+	if id and id ~= info.spellID then
 		local override = C_Spell.GetSpellInfo(id)
 		if override and not issecretvalue(override.name) then described.status = "Active as " .. override.name end
+	end
+	local rank, number
+	if id then rank, number = RankText(id) end
+	if rank then
+		local highest = choice.rank == "highest"
+		described.rank = "R" .. number .. (highest and "+" or "")
+		described.status = described.status .. (highest and ", highest rank (" .. rank .. ")" or ", always " .. rank)
 	end
 	return described
 end
@@ -274,7 +366,7 @@ function B:Compile(config)
 				Set(prefix .. remap .. button, suffix)
 				local action, spell, macro, reason = cfg[reaction].action, nil, nil, nil
 				if action == "spell" then
-					spell, reason = self:ResolveSpell(cfg[reaction].spell)
+					spell, reason = self:BoundSpell(cfg[reaction])
 				elseif action == "macro" then
 					macro, reason = self:ResolveMacro(cfg[reaction].macro)
 				end
