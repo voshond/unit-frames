@@ -67,6 +67,10 @@ function CG:ApplyExtras(uf, extras, changes, force)
 		extras.status:Apply(self.Config:GetIndicators())
 		changed = true
 	end
+	if extras.targetMark and (full or force or changes.indicators) then
+		extras.targetMark:Apply(self.Config:GetIndicators())
+		changed = true
+	end
 	if extras.slots and (full or force or changes.slots) then
 		extras.slots:Apply(self:SlotConfig(uf))
 		changed = true

@@ -70,7 +70,7 @@ local function Location(entry, path)
 		local events = { { "ready", "readyCheck", "Ready check icon" }, { "role", "role", "Group role" },
 			{ "leader", "leader", "Leader & assistant" }, { "death", "death", "Dead & ghost" },
 			{ "resurrection", "resurrection", "Incoming resurrection" }, { "summon", "summon", "Summon" },
-			{ "threat", "threat", "Threat" }, { "dispel", "dispel", "Dispellable debuffs" } }
+			{ "target", "target", "Current target" }, { "threat", "threat", "Threat" }, { "dispel", "dispel", "Dispellable debuffs" } }
 		for _, event in ipairs(events) do
 			if key:sub(1, #event[1]) == event[1] then return "states", "Indicators & states", event[2], event[3] end
 		end
