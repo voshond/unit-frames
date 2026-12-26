@@ -121,6 +121,7 @@ end
 -- `list` with what a player typed: one spell, or several separated by commas.
 -- Or nil and a reason, when any of them is unknown.
 function AuraSpells.AddText(list, text)
+	if strtrim(text) == "" then return list end
 	local id = AuraSpells.Resolve(text)
 	if id then return AuraSpells.Add(list, id) end
 	for part in text:gmatch("[^,]+") do
