@@ -59,6 +59,31 @@ describe("Decoration stacks", function()
 		assert.has_no_error(function() stack:Reflow() end)
 	end)
 
+	it("reflows after a native update only when a member came or went", function()
+		local icon, host = Join("extra")
+		local counters = {}
+		ns.Perf.counters = counters
+		for _ = 1, 100 do stack:Update() end
+		assert.is_nil(counters.decorationReflow)
+		assert.equals(100, counters.decorationReflowSkip)
+		icon:Show()
+		stack:Update()
+		assert.equals(1, counters.decorationReflow)
+		stack:Update()
+		assert.equals(1, counters.decorationReflow)
+		-- An unknown shown state keeps the slot the icon already has.
+		Mock.RunUntainted(icon.SetShown, icon, Mock.Secret(false))
+		stack:Update()
+		assert.equals(1, counters.decorationReflow)
+		-- New settings always count; an icon that has no place never does.
+		stack:Set("extra", { host = host, widgets = { icon }, enabled = false, anchor = "TOP", size = 10 })
+		stack:Update()
+		assert.equals(2, counters.decorationReflow)
+		stack:Update()
+		assert.equals(2, counters.decorationReflow)
+		ns.Perf.counters = nil
+	end)
+
 	it("groups companion icons with the raid marker through frame layouts and order changes", function()
 		local icon, host = Join("extra")
 		icon:Show()
