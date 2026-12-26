@@ -11,7 +11,7 @@ local IN_GROUP = IN_RAID .. "[@party1,exists]"
 -- subgroups in order. Outside a raid, a converted party starts in group 1.
 function CG:Roster()
 	local count = math.max(1, GetNumGroupMembers())
-	if not IsInRaid() then return { count = count, groups = { 1 }, raid = false } end
+	if not IsInRaid() then return { count = count, groups = { 1 }, raid = false, party = IsInGroup() } end
 	local populated, groups = {}, {}
 	for index = 1, GetNumGroupMembers() do
 		local _, _, subgroup = GetRaidRosterInfo(index)
@@ -24,11 +24,11 @@ function CG:Roster()
 	return { count = count, groups = groups, raid = true }
 end
 
--- A party converted to a raid keeps its count and group 1, but may need the
--- raid headers built: the raid flag is part of the key.
+-- Joining a party or converting it to a raid can keep the count and group 1,
+-- but may need the raid headers built: the kind of group is part of the key.
 function CG:RosterKey(roster, mode)
 	local key = mode == "flat" and tostring(roster.count) or table.concat(roster.groups, ",")
-	return key .. ":" .. tostring(roster.pets or 0) .. (roster.raid and ":raid" or "")
+	return key .. ":" .. tostring(roster.pets or 0) .. (roster.raid and ":raid" or roster.party and ":party" or "")
 end
 
 function CG:RequestRoster()

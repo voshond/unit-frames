@@ -4,9 +4,10 @@ local UF, oUF = CG.UF, CG.UF.oUF
 --[[
 The secure headers and their cells. The party header is made at start. Raid
 headers hold most of the panel's cells, so they are made the first time a
-layout runs inside a raid: a few cells per frame, since one cell is several
-styled unit frames. Until all of them exist (raidReady), the panel keeps its
-party shape.
+layout runs inside a party or raid: a few cells per frame, since one cell is
+several styled unit frames. A party gets them ahead of time, because it can
+become a raid in combat, when no cell can be created. Until all of them exist
+(raidReady), the panel keeps its party shape.
 
 Everything here runs out of combat. Cells must be created and styled before
 the secure header assigns units to them in combat, also those of empty
@@ -125,7 +126,7 @@ local function BuildCells(self, wanted, count)
 	self:BindFrames(first)
 end
 
--- Shown while a raid's cells are being built.
+-- Shown while the raid cells are being built.
 local builder = CreateFrame("Frame")
 CG.raidBuilder = builder
 builder:Hide()
@@ -157,8 +158,11 @@ local finished = {}
 
 function CG:EnsureHeaders(panel)
 	-- Behind the loading screen everything is built at once: a player who
-	-- reloads in a fight needs the cells before combat locks them.
+	-- reloads in a fight needs the cells before combat locks them. A party
+	-- only may need them, so its login stays short.
 	local atOnce = IsInRaid() and not self.layout
+	-- A hidden panel does not prepare for a raid that may never form.
+	local wantsRaid = IsInRaid() or IsInGroup() and panel.enabled
 	local headers = {}
 	self.raidReady = true
 	for _, wanted in ipairs(RaidHeaders(panel)) do
@@ -169,8 +173,8 @@ function CG:EnsureHeaders(panel)
 		if missing > 0 then self.raidReady = false else finished[header] = true end
 		if header then headers[header] = true end
 	end
-	-- Headers waiting for the rest of the raid: a refresh leaves them alone.
-	self.building = IsInRaid() and not self.raidReady and headers or nil
+	-- Headers waiting for the rest of the cells: a refresh leaves them alone.
+	self.building = wantsRaid and not self.raidReady and headers or nil
 	builder:SetShown(self.building ~= nil)
 	if self.metrics.pet.mode == "group" and not self.headers.pets then
 		local header = self:CreateHeader("pets", RAID_SIZE, nil, nil, true)
