@@ -47,7 +47,7 @@
 
 - Never do Lua arithmetic, comparisons, truth tests on secret booleans, table indexing/keying, or string parsing on live opaque unit values. Use native secret-aware StatusBars, duration objects, formatters, colour curves and prediction calculators. Arithmetic on deliberately plain sample values is fine.
 - Prefer existing capability checks in `ns.Caps` for optional APIs. Do not add blanket `pcall` fallbacks that conceal incorrect API usage; the aura restyling path has a specific exception for denied access to existing buttons.
-- oUF owns secure unit buttons, targeting/menu clicks, visibility watches and unit updates. Use its current unit token (`frame.__unit`) and lifecycle instead of recreating these systems. Target-of-target uses oUF polling; pet visibility/replacement updates come from oUF's pet handling.
+- oUF owns secure unit buttons, targeting/menu clicks, visibility watches and unit updates. Use its current unit token (`frame.__unit`) and lifecycle instead of recreating these systems. oUF polls units without events: the target of target and focus target frames also follow `UNIT_TARGET` (`Units/TargetFollow.lua`), and ClickGrid's member targets update in turns (`Units/PollTurns.lua`), never all in one rendered frame. Pet visibility/replacement updates come from oUF's pet handling.
 - Respect combat lockdown. Defer protected position changes and restricted aura restyling through `ns.AfterCombat` (runs on `PLAYER_REGEN_ENABLED`); do not manipulate protected Blizzard scripts/anchors as a workaround.
 
 ## Regression-sensitive behaviour

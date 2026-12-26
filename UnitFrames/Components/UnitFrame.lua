@@ -721,6 +721,12 @@ end
 function UnitFrame:ApplyRangeOpacity()
 	local cfg = self.resolved.range
 	local fade = cfg.enabled and ns.Caps.booleanAlpha
+	local portrait = self.partsByKey.portrait
+	if self.unitAbsent then
+		self.frame:SetAlpha(0)
+		if portrait then portrait:SetRangeFade(false, true, 0) end
+		return
+	end
 	if fade then
 		self.frame:SetAlphaFromBoolean(self.rangeInRange, 1, cfg.outsideAlpha)
 		self.frame:SetAlphaFromBoolean(self.rangeChecked, self.frame:GetAlpha(), 1)
@@ -728,7 +734,6 @@ function UnitFrame:ApplyRangeOpacity()
 		self.frame:SetAlpha(1)
 	end
 	-- A 3D model ignores this inherited fade and repeats it on its own frame.
-	local portrait = self.partsByKey.portrait
 	if portrait then
 		if fade then portrait:SetRangeFade(self.rangeInRange, self.rangeChecked, cfg.outsideAlpha)
 		else portrait:SetRangeFade(nil) end
@@ -737,6 +742,13 @@ end
 
 function UnitFrame:SetRangeState(inRange, checkedRange)
 	self.rangeInRange, self.rangeChecked = inRange, checkedRange
+	self:ApplyRangeOpacity()
+end
+
+-- A frame whose unit is gone turns transparent where combat forbids hiding it.
+function UnitFrame:SetUnitAbsent(absent)
+	if absent == (self.unitAbsent == true) then return end
+	self.unitAbsent = absent
 	self:ApplyRangeOpacity()
 end
 

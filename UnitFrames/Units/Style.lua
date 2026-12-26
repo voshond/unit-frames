@@ -286,6 +286,7 @@ local function Spawn(factory, unit)
 	local name = "UnitFrames" .. unit:gsub("^%l", string.upper)
 	local frame = factory:Spawn(unit, name)
 	Units.frames[unit] = frame
+	ns.TargetFollow:Attach(frame, unit)
 	Units:ApplyShown(unit)
 	ns.Perf:End("unit spawn")
 	ns.Perf:Begin("edit mode registration")

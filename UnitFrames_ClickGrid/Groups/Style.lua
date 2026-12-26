@@ -87,7 +87,9 @@ function CG:StyleFrame(frame, kind)
 	frame:RegisterForClicks("AnyUp")
 	UF.Units.HookMouse(frame)
 	UF.Units:Bind(frame)
-	if target then button.empty = CG.EmptyTarget:New(frame:GetParent(), frame)
+	if target then
+		button.empty = CG.EmptyTarget:New(frame:GetParent(), frame)
+		UF.PollTurns:Add(frame)
 	elseif kind == "member" then
 		button.status, button.slots = CG:AddMemberExtras(frame.uf, frame, true)
 		UF.Units.SetElement(frame, "UFCG_Slots", button.slots)
