@@ -51,6 +51,8 @@ CG.definitions = {
 for _, def in pairs(CG.definitions) do
 	def.borderDefaults = { enabled = false }
 	def.portrait.lazyBackends = true
+	-- A raid is up to 40 cells of three frames: build only what they show.
+	def.lazyParts = true
 	def.pvp, def.classification, def.readyCheckIcon = nil, nil, nil
 end
 CG.definitions.target.readyCheck, CG.definitions.target.threat = nil, nil
