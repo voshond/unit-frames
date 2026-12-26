@@ -50,6 +50,26 @@ function Drivers.RangeState(uf, unit)
 	return true, false
 end
 
+-- Whether `unit` is the player's own pet: "pet", or the raid pet token of the
+-- player's raid index on group panels.
+local function IsPlayerPet(unit)
+	if unit == "pet" then return true end
+	local index = unit and unit:match("^raidpet(%d+)$")
+	if not index then return false end
+	local own = UnitInRaid("player")
+	return not issecretvalue(own) and own == tonumber(index)
+end
+
+-- The mood of the player's pet (HappinessIcon.ATLASES), nil for every other
+-- unit and for pets without one. GetPetHappiness is not secret and, like
+-- Blizzard's pet frame, only counts for hunter pets.
+function Drivers.PetMood(unit)
+	if not IsPlayerPet(unit) or not UnitExists("pet") then return nil end
+	local _, isHunterPet = HasPetUI()
+	if not isHunterPet then return nil end
+	return (C_PetInfo.GetPetHappiness())
+end
+
 -- UnitClassification is not secret; an opaque result shows nothing rather
 -- than be inspected.
 function Drivers.Classification(unit)
@@ -373,6 +393,13 @@ Drivers.parts.restingIcon = {
 	bind = function(icon) return icon:GetWidget() end,
 	sample = function(icon, v) icon:SetResting(v.resting) end,
 	live = function(icon, unit) icon:SetResting(unit == "player" and IsResting()) end,
+}
+
+Drivers.parts.happiness = {
+	element = "UF_Happiness",
+	bind = function(icon) return icon end,
+	sample = function(icon, v) icon:SetMood(v.happiness) end,
+	live = function(icon, unit) icon:SetMood(Drivers.PetMood(unit)) end,
 }
 
 Drivers.parts.categoryAuras = {

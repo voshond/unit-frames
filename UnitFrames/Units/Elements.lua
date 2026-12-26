@@ -512,3 +512,26 @@ local function DisableExecuteIcon(self)
 end
 
 oUF:AddElement("UF_ExecuteIcon", UpdateExecuteIcon, EnableExecuteIcon, DisableExecuteIcon)
+
+--[[
+UF_Happiness: the mood of the player's pet (frame.UF_Happiness =
+HappinessIcon). oUF's own Happiness element only accepts the "pet" unit, but
+a group panel's pet can have a raid pet token. The event names the pet by a
+token of its own choice, so it is registered unit-less and the mood read again.
+]]
+local function UpdateHappiness(self)
+	self.UF_Happiness:SetMood(Drivers.PetMood(self.__unit))
+end
+
+local function EnableHappiness(self)
+	if not self.UF_Happiness then return end
+	self:RegisterEvent("UNIT_HAPPINESS", UpdateHappiness, true)
+	return true
+end
+
+local function DisableHappiness(self)
+	self:UnregisterEvent("UNIT_HAPPINESS", UpdateHappiness)
+	if self.UF_Happiness then self.UF_Happiness:SetMood(nil) end
+end
+
+oUF:AddElement("UF_Happiness", UpdateHappiness, EnableHappiness, DisableHappiness)

@@ -71,6 +71,15 @@ Mock.Extend("UnitFrames", {
 			local source = info and info.source:gsub("^@", "") or "?"
 			return string.format('[string "@Interface/AddOns/%s"]:%d: in main chunk', source, info and info.currentline or 0)
 		end
+		-- The player's pet: Mock.hunterPet, its mood 1 to 3 (nil: none) and
+		-- the player's raid index.
+		Mock.hunterPet, Mock.petHappiness, Mock.raidIndex = false, nil, nil
+		_G.HasPetUI = function() return true, Mock.hunterPet end
+		C_PetInfo = C_PetInfo or {}
+		C_PetInfo.GetPetHappiness = function()
+			if Mock.petHappiness then return Mock.petHappiness, 100, 0 end
+		end
+		_G.UnitInRaid = function(unit) return unit == "player" and Mock.raidIndex or nil end
 		Mock.plates = {}
 		local frames = {}
 		local function Frame(token)

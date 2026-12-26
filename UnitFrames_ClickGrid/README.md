@@ -37,6 +37,8 @@ client after adding it. For local builds and incremental updates, see the
   this split during combat without resizing protected frames or moving targets. **Allow pet interaction** enables ClickGrid/Clique clicks and
   mouseover casts on the visible pet frame, with a distinct configurable pet hover
   colour and the pet's tooltip. Off keeps pet artwork mouse-transparent.
+  Your own hunter pet shows its mood in the centre (**Pet mood icon**); the game
+  gives no mood for other players' pets.
 - Shared **Arrange bars > Columns** places health/power bars side by side, using
   **Column width** per bar and the containing frame's available height. There is
   no independent column-height setting. Standalone frame height follows its row

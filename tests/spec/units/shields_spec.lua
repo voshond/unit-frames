@@ -119,7 +119,6 @@ describe("Health shields #shields", function()
 		wb:Open()
 		for _, id in ipairs({ "bar.health", "unit.player", "unit.pet", "unit.target", "unit.targettarget", "unit.focus", "unit.focustarget" }) do
 			wb:Select(id)
-			if id == "unit.pet" then wb.styleTarget.set("health.enabled", true) end
 			wb.dataTarget.set("health", 100)
 			wb.dataTarget.set("absorb", 20)
 			local row = wb.handle.parts.row or wb.handle.parts.uf:GetRow("health")
@@ -138,7 +137,6 @@ describe("Health shields #shields", function()
 		wb:Open()
 		for _, id in ipairs({ "bar.health", "unit.player", "unit.pet", "unit.target", "unit.targettarget", "unit.focus", "unit.focustarget" }) do
 			wb:Select(id)
-			if id == "unit.pet" then wb.styleTarget.set("health.enabled", true) end
 			wb.dataTarget.set("health", 100)
 			wb.dataTarget.set("absorb", 20)
 			local row = wb.handle.parts.row or wb.handle.parts.uf:GetRow("health")

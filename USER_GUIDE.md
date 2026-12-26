@@ -31,7 +31,8 @@ started**: turn it off in the AddOns list and nothing of it loads.
      and information level. Its gallery card shows it at true size, never
      grown to fill the card.
    - **Micro**: one slim health row (150 × 14) with the name and
-     percentage. Power is optional, under **Detailed**.
+     percentage. Power is optional, under **Detailed**; only the pet
+     keeps a thin power strip.
 
    The pet, focus and target-of-target frames get sizes of their own.
    **Use this preset** saves the look as it is: the line beside it says
@@ -199,10 +200,17 @@ player frame.
 Target and focus offer castbars and auras; both target chains start compact,
 with portrait, castbar, and auras off but available in its settings.
 Player pet starts compact below/right of the player, with health, power,
-shields and small aura icons. Portrait and castbar are available but off by
-default. It hides when no pet exists and updates when you summon, dismiss or replace
+shields, small aura icons, a raid marker and a border. Portrait and castbar
+are available but off by default. A profile from before these bars were on by
+default keeps its bare pet frame: turn them on under **Health & shields** and
+**Power**, or apply a look from Getting started. The frame hides when no pet exists and updates when you summon, dismiss or replace
 your pet. Its preview shows
 a friendly wolf with focus power; the same frame supports mana-based pets.
+A hunter's pet also shows its mood in the top right corner: a happy, content or
+unhappy face. Set it under **Indicators & states > Pet mood icon**: switch it
+off, move or resize it, or tick **Only when the pet is not happy** to see it
+only when the pet needs food. Other pets, such as a warlock's demon, have no
+mood and show nothing.
 Their previews include distinct samples and NPC reaction/classification controls.
 Each other frame's **Layout & border** page has **Copy player style** to replace
 its style with the player's current settings (including sizes and enabled

@@ -5961,7 +5961,7 @@ definition width = 230
 option barLayout type="select" label="Arrange bars" default="rows" values=#3f6311d9 tooltip=#99609fd4
 option width type="range" label="Width" default=170 min=30 max=600 step=1 hidden
 option spacing type="range" label="Bar spacing" default=1 min=0 max=20 step=1
-option border type="group" label="Frame border" defaults={enabled=false}
+option border type="group" label="Frame border" defaults={enabled=true}
 option border.enabled type="toggle" label="Enabled" default=true
 option border.separatePadding type="toggle" label="Content padding per side" default=false tooltip=#51bafd13
 option border.padding type="range" label="Content padding" default=3 min=0 max=40 step=1 tooltip=#152e5e50 hidden
@@ -6043,7 +6043,7 @@ option portrait.border.size type="range" label="Border size" inherit="borderSize
 option portrait.border.color type="color" label="Border colour" inherit="borderColor"
 option portrait.border.background type="background" label="Background" inherit="backgroundTexture"
 option portrait.border.backgroundColor type="color" label="Background colour" inherit="backgroundColor"
-option health type="group" label="Health" defaults={enabled=false,height=22,left={size=10},right={format="health:percent",size=9}}
+option health type="group" label="Health" defaults={height=22,left={size=10},right={format="health:percent",size=9}}
 option health.enabled type="toggle" label="Enabled" default=true
 option health.height type="range" label="Height" default=20 min=2 max=100 step=1
 option health.columnWidth type="range" label="Column width" default=20 min=2 max=200 step=1
@@ -6351,7 +6351,7 @@ option health.belowRight.vertical type="select" label="Vertical position" defaul
 option health.belowRight.inset type="range" label="Edge inset" default=4 min=0 max=30 step=1 tooltip=#756216c4
 option health.belowRight.offsetX type="range" label="Offset X" default=0 min=-100 max=100 step=1
 option health.belowRight.offsetY type="range" label="Offset Y" default=0 min=-50 max=50 step=1
-option power type="group" label="Power" defaults={enabled=false,height=10,right={format="power:percent",size=8}}
+option power type="group" label="Power" defaults={height=10,right={format="power:percent",size=8}}
 option power.enabled type="toggle" label="Enabled" default=true
 option power.height type="range" label="Height" default=20 min=2 max=100 step=1
 option power.columnWidth type="range" label="Column width" default=20 min=2 max=200 step=1
@@ -6701,7 +6701,7 @@ option castbar.colors.success type="color" label="Succeeded" inherit="colors.cas
 option castbar.background type="color" label="Background" default={0,0,0,0} tooltip=#0297179c
 option castbar.holdTime type="range" label="Hold after finish (s)" default=0.4 min=0 max=2 step=0.1
 option castbar.fadeTime type="range" label="Fade out (s)" default=0.3 min=0 max=2 step=0.1
-option auras type="group" label="Buffs & debuffs" defaults={buffs={max=6,size=18},countSize=8,debuffs={max=6,size=18},durationSize=9,enabled=false}
+option auras type="group" label="Buffs & debuffs" defaults={buffs={max=6,size=18},countSize=8,debuffs={max=6,size=18},durationSize=9}
 option auras.enabled type="toggle" label="Enabled" default=true
 option auras.tooltips type="toggle" label="Show tooltips" default=true tooltip=#e46d20b3
 option auras.spacing type="range" label="Icon spacing" default=2 inherit="auras.spacing" min=0 max=10 step=1
@@ -6840,7 +6840,7 @@ option auraBar.debuffs.swipe type="select" label="Cooldown swipe" default="norma
 option auraBar.debuffs.showSwipeEdge type="toggle" label="Show swipe edge" default=true tooltip=#f5996ae7
 option auraBar.debuffs.size type="range" label="Icon width" default=32 min=10 max=64 step=1 tooltip=#65c8996b
 option auraBar.debuffs.entrySide type="select" label="Fill from" default="opposite" values=#0f1b5267 tooltip=#190606f9
-option raidTarget type="group" label="Raid target icon" defaults={enabled=false}
+option raidTarget type="group" label="Raid target icon" defaults={}
 option raidTarget.enabled type="toggle" label="Enabled" default=true
 option raidTarget.anchor type="select" label="Anchor" default="TOP" values=#264ec2f3 tooltip=#62138585
 option raidTarget.order type="range" label="Order" default=1 min=1 max=10 step=1 tooltip=#07604784
@@ -6865,6 +6865,15 @@ option classification.gap type="range" label="Gap to next icon" default=2 min=0 
 option classification.size type="range" label="Size" default=18 min=8 max=64 step=1 tooltip=#d4c36bb1
 option classification.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
 option classification.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
+option happiness type="group" label="Pet mood icon" defaults={}
+option happiness.enabled type="toggle" label="Enabled" default=true tooltip=#2c615bd2
+option happiness.onlyUnhappy type="toggle" label="Only when the pet is not happy" default=false tooltip=#6e0692eb
+option happiness.anchor type="select" label="Anchor" default="TOPRIGHT" values=#264ec2f3 tooltip=#62138585
+option happiness.order type="range" label="Order" default=2 min=1 max=10 step=1 tooltip=#07604784
+option happiness.gap type="range" label="Gap to next icon" default=2 min=0 max=20 step=1
+option happiness.size type="range" label="Size" default=18 min=8 max=64 step=1 tooltip=#d4c36bb1
+option happiness.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
+option happiness.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
 option readyCheckIcon type="group" label="Ready check icon" defaults={}
 option readyCheckIcon.enabled type="toggle" label="Enabled" default=true
 option readyCheckIcon.anchor type="select" label="Anchor" default="CENTER" values=#264ec2f3 tooltip=#62138585
@@ -7015,7 +7024,7 @@ default auras.dispelGlow.size = 8
 default auras.dispelGlow.style = "halo"
 default auras.durationPosition = "CENTER"
 default auras.durationSize = 9
-default auras.enabled = false
+default auras.enabled = true
 default auras.fontOutline = "OUTLINE"
 default auras.sharedSide = "combined"
 default auras.showCount = true
@@ -7024,7 +7033,7 @@ default auras.spacing = 2
 default auras.stackFirst = "buffs"
 default auras.tooltips = true
 default barLayout = "rows"
-default border.enabled = false
+default border.enabled = true
 default border.inset = 3
 default border.insetBottom = 3
 default border.insetLeft = 3
@@ -7142,6 +7151,14 @@ default dead.texts = true
 default eliteBorder.elite = {1,0.82,0,1}
 default eliteBorder.enabled = true
 default eliteBorder.rare = {0.78,0.8,0.84,1}
+default happiness.anchor = "TOPRIGHT"
+default happiness.enabled = true
+default happiness.gap = 2
+default happiness.offsetX = 0
+default happiness.offsetY = 0
+default happiness.onlyUnhappy = false
+default happiness.order = 2
+default happiness.size = 18
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -7312,7 +7329,7 @@ default health.center.whileCasting = "keep"
 default health.center.whileStatus = "status"
 default health.colorMode = "class"
 default health.columnWidth = 20
-default health.enabled = false
+default health.enabled = true
 default health.height = 22
 default health.left.color = {1,1,1,1}
 default health.left.customInitialized = false
@@ -7550,7 +7567,7 @@ default power.center.vertical = "auto"
 default power.center.whileCasting = "keep"
 default power.center.whileStatus = "status"
 default power.columnWidth = 20
-default power.enabled = false
+default power.enabled = true
 default power.height = 10
 default power.left.color = {1,1,1,1}
 default power.left.customInitialized = false
@@ -7634,7 +7651,7 @@ default pvp.offsetY = 0
 default pvp.order = 2
 default pvp.size = 18
 default raidTarget.anchor = "TOP"
-default raidTarget.enabled = false
+default raidTarget.enabled = true
 default raidTarget.gap = 2
 default raidTarget.offsetX = 0
 default raidTarget.offsetY = 0
@@ -7776,7 +7793,7 @@ resolved auras.dispelGlow.size = 8
 resolved auras.dispelGlow.style = "halo"
 resolved auras.durationPosition = "CENTER"
 resolved auras.durationSize = 9
-resolved auras.enabled = false
+resolved auras.enabled = true
 resolved auras.font = "Roboto Condensed Medium"
 resolved auras.fontOutline = "OUTLINE"
 resolved auras.sharedSide = "combined"
@@ -7790,7 +7807,7 @@ resolved border.background = "Solid"
 resolved border.backgroundColor = {0,0,0,0.75}
 resolved border.border = "FramesUI"
 resolved border.color = {0.5,0.5,0.5,1}
-resolved border.enabled = false
+resolved border.enabled = true
 resolved border.inset = 3
 resolved border.insetBottom = 3
 resolved border.insetLeft = 3
@@ -7933,6 +7950,14 @@ resolved dead.texts = true
 resolved eliteBorder.elite = {1,0.82,0,1}
 resolved eliteBorder.enabled = true
 resolved eliteBorder.rare = {0.78,0.8,0.84,1}
+resolved happiness.anchor = "TOPRIGHT"
+resolved happiness.enabled = true
+resolved happiness.gap = 2
+resolved happiness.offsetX = 0
+resolved happiness.offsetY = 0
+resolved happiness.onlyUnhappy = false
+resolved happiness.order = 2
+resolved happiness.size = 18
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -8121,7 +8146,7 @@ resolved health.center.whileCasting = "keep"
 resolved health.center.whileStatus = "status"
 resolved health.colorMode = "class"
 resolved health.columnWidth = 20
-resolved health.enabled = false
+resolved health.enabled = true
 resolved health.height = 22
 resolved health.left.color = {1,1,1,1}
 resolved health.left.customInitialized = false
@@ -8383,7 +8408,7 @@ resolved power.center.vertical = "auto"
 resolved power.center.whileCasting = "keep"
 resolved power.center.whileStatus = "status"
 resolved power.columnWidth = 20
-resolved power.enabled = false
+resolved power.enabled = true
 resolved power.height = 10
 resolved power.left.color = {1,1,1,1}
 resolved power.left.customInitialized = false
@@ -8472,7 +8497,7 @@ resolved pvp.offsetY = 0
 resolved pvp.order = 2
 resolved pvp.size = 18
 resolved raidTarget.anchor = "TOP"
-resolved raidTarget.enabled = false
+resolved raidTarget.enabled = true
 resolved raidTarget.gap = 2
 resolved raidTarget.offsetX = 0
 resolved raidTarget.offsetY = 0
@@ -8505,8 +8530,6 @@ definition auras.defaults.countSize = 8
 definition auras.defaults.debuffs.max = 6
 definition auras.defaults.debuffs.size = 18
 definition auras.defaults.durationSize = 9
-definition auras.defaults.enabled = false
-definition borderDefaults.enabled = false
 definition castbar.defaults.border.enabled = false
 definition castbar.defaults.enabled = false
 definition castbar.defaults.height = 14
@@ -8518,18 +8541,20 @@ definition classification.defaults = {}
 definition defaultPosition.point = "CENTER"
 definition defaultPosition.x = -90
 definition defaultPosition.y = -235
+definition happiness.defaults = {}
 definition label = "Player pet"
 definition portrait.defaults.enabled = false
 definition pvp.defaults = {}
-definition raidTarget.defaults.enabled = false
+definition raidTarget.defaults = {}
 definition readyCheck = true
 definition readyCheckIcon.defaults = {}
-definition rows = {{defaults={enabled=false,height=22,left={size=10},right={format="health:percent",size=9}},key="health",label="Health",options={{default="class",key="colorMode",label="Bar colour",type="select",values={{"class","Class / reaction colour"},{"gradient","Health gradient"},{"theme","Theme colour"}}}},spec={formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","health:current","health:value","health:percent","health:current:percent","health:value:percent","health:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","cast:name","level:class:cast","level:info:cast","threat"},overheal=true,pendingDamage=true,segments={{colorInherit="colors.heal",key="heal",label="Incoming heals",mode="append"},{appendToFill=true,colorInherit="colors.absorb",configurablePlacement=true,key="absorb",label="Absorb shields",mode="overlay"},{colorInherit="colors.healAbsorb",key="healAbsorb",label="Heal absorbs",mode="inset"}},textDefaults={belowLeft={enabled=false,format="level:info"},left="name",right="health:value"},valueKind="health"}},{defaults={enabled=false,height=10,right={format="power:percent",size=8}},key="power",label="Power",spec={colorInherit="colors.mana",formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","power:current","power:value","power:percent","power:current:percent","power:value:percent","power:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","threat"},segments={{colorInherit="colors.powerCost",key="cost",label="Spell cost",mode="inset"}},textDefaults={right="power:value"},valueKind="power"}}}
+definition rows = {{defaults={height=22,left={size=10},right={format="health:percent",size=9}},key="health",label="Health",options={{default="class",key="colorMode",label="Bar colour",type="select",values={{"class","Class / reaction colour"},{"gradient","Health gradient"},{"theme","Theme colour"}}}},spec={formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","health:current","health:value","health:percent","health:current:percent","health:value:percent","health:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","cast:name","level:class:cast","level:info:cast","threat"},overheal=true,pendingDamage=true,segments={{colorInherit="colors.heal",key="heal",label="Incoming heals",mode="append"},{appendToFill=true,colorInherit="colors.absorb",configurablePlacement=true,key="absorb",label="Absorb shields",mode="overlay"},{colorInherit="colors.healAbsorb",key="healAbsorb",label="Heal absorbs",mode="inset"}},textDefaults={belowLeft={enabled=false,format="level:info"},left="name",right="health:value"},valueKind="health"}},{defaults={height=10,right={format="power:percent",size=8}},key="power",label="Power",spec={colorInherit="colors.mana",formats={"none","name","fullname","level","smartlevel","level:name","class","level:class","level:info","resting","power:current","power:value","power:percent","power:current:percent","power:value:percent","power:missing","bar:current","bar:value","bar:percent","bar:current:percent","bar:value:percent","bar:missing","threat"},segments={{colorInherit="colors.powerCost",key="cost",label="Spell cost",mode="inset"}},textDefaults={right="power:value"},valueKind="power"}}}
 definition sample.absorb = 900
 definition sample.castTime = 1.5
 definition sample.classification = "normal"
 definition sample.cost = 20
 definition sample.creatureType = "Beast"
+definition sample.happiness = 3
 definition sample.heal = 600
 definition sample.healAbsorb = 0
 definition sample.health = 3900
@@ -23745,6 +23770,7 @@ definition sample.castTime = 1.5
 definition sample.classification = "normal"
 definition sample.cost = 20
 definition sample.creatureType = "Beast"
+definition sample.happiness = 3
 definition sample.heal = 600
 definition sample.healAbsorb = 0
 definition sample.health = 3900
@@ -27171,6 +27197,15 @@ option raidTarget.gap type="range" label="Gap to next icon" default=2 min=0 max=
 option raidTarget.size type="range" label="Size" default=20 min=8 max=64 step=1 tooltip=#d4c36bb1
 option raidTarget.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
 option raidTarget.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
+option happiness type="group" label="Pet mood icon" defaults={anchor="CENTER",size=12}
+option happiness.enabled type="toggle" label="Enabled" default=true tooltip=#2c615bd2
+option happiness.onlyUnhappy type="toggle" label="Only when the pet is not happy" default=false tooltip=#6e0692eb
+option happiness.anchor type="select" label="Anchor" default="TOPRIGHT" values=#264ec2f3 tooltip=#62138585
+option happiness.order type="range" label="Order" default=2 min=1 max=10 step=1 tooltip=#07604784
+option happiness.gap type="range" label="Gap to next icon" default=2 min=0 max=20 step=1
+option happiness.size type="range" label="Size" default=18 min=8 max=64 step=1 tooltip=#d4c36bb1
+option happiness.offsetX type="range" label="Horizontal offset" default=0 min=-100 max=100 step=1 tooltip=#da0475ba
+option happiness.offsetY type="range" label="Vertical offset" default=0 min=-100 max=100 step=1 tooltip=#9988884e
 option categoryAuras type="group" label="Crowd control & defensives" defaults={enabled=false}
 option categoryAuras.enabled type="toggle" label="Enabled" default=true
 option categoryAuras.anchor type="select" label="Position" default="PORTRAIT" values=#3f0c6695 tooltip=#a4540463
@@ -27432,6 +27467,14 @@ default dead.strength = 0.85
 default dead.texts = true
 default display = "inline"
 default gap = 1
+default happiness.anchor = "CENTER"
+default happiness.enabled = true
+default happiness.gap = 2
+default happiness.offsetX = 0
+default happiness.offsetY = 0
+default happiness.onlyUnhappy = false
+default happiness.order = 2
+default happiness.size = 12
 default health.bar.background.alpha = 0.25
 default health.bar.background.color = {0,0,0,0.5}
 default health.bar.background.enabled = true
@@ -28197,6 +28240,14 @@ resolved dead.strength = 0.85
 resolved dead.texts = true
 resolved display = "inline"
 resolved gap = 1
+resolved happiness.anchor = "CENTER"
+resolved happiness.enabled = true
+resolved happiness.gap = 2
+resolved happiness.offsetX = 0
+resolved happiness.offsetY = 0
+resolved happiness.onlyUnhappy = false
+resolved happiness.order = 2
+resolved happiness.size = 12
 resolved health.bar.background.alpha = 0.25
 resolved health.bar.background.color = {0,0,0,0.5}
 resolved health.bar.background.enabled = true
@@ -28768,6 +28819,8 @@ definition categoryAuras.noMouse = true
 definition defaultPosition.point = "CENTER"
 definition defaultPosition.x = -90
 definition defaultPosition.y = -235
+definition happiness.defaults.anchor = "CENTER"
+definition happiness.defaults.size = 12
 definition hoverDefaults.color = {0.2,0.8,1,0.35}
 definition label = "Group pet"
 definition portrait.defaults.enabled = false
@@ -28779,6 +28832,7 @@ definition sample.castTime = 1.5
 definition sample.classification = "normal"
 definition sample.cost = 20
 definition sample.creatureType = "Beast"
+definition sample.happiness = 3
 definition sample.heal = 600
 definition sample.healAbsorb = 0
 definition sample.health = 3900

@@ -92,12 +92,48 @@ local function StampProfiles(saved)
 	return changed
 end
 
+--[[
+The bare pet frame every profile drew before its parts were on by default,
+and the stamp that keeps it. Before AceDB loads, the first load with the new
+defaults writes the old switches into every profile that never set them, and
+sets global.petFrameVersion. A fresh install only sets it.
+]]
+Config.LEGACY_PET_PARTS = { "health", "power", "auras", "raidTarget", "border", "happiness" }
+Config.PET_FRAME_VERSION = 1
+
+-- Switches off the pet parts a units table doesn't mention.
+function Config.StampLegacyPetFrame(units)
+	if type(units.pet) ~= "table" then units.pet = {} end
+	for _, key in ipairs(Config.LEGACY_PET_PARTS) do
+		local part = units.pet[key]
+		if type(part) ~= "table" then part = {}; units.pet[key] = part end
+		if part.enabled == nil then part.enabled = false end
+	end
+end
+
+local function StampPetFrames(saved)
+	if saved == nil or type(saved.global) == "table" and saved.global.petFrameVersion == Config.PET_FRAME_VERSION then return end
+	if type(saved.profiles) ~= "table" then saved.profiles = {} end
+	-- AceDB drops a profile without any change at logout; its characters still name it.
+	for _, name in pairs(type(saved.profileKeys) == "table" and saved.profileKeys or {}) do
+		if saved.profiles[name] == nil then saved.profiles[name] = {} end
+	end
+	for _, profile in pairs(saved.profiles) do
+		if type(profile) == "table" then
+			if type(profile.units) ~= "table" then profile.units = {} end
+			Config.StampLegacyPetFrame(profile.units)
+		end
+	end
+end
+
 function Config:Initialize()
 	-- No saved variables yet: a first install, offered the Getting started guide.
 	self.freshInstall = UnitFramesDB == nil
 	local stamped = StampProfiles(UnitFramesDB)
+	StampPetFrames(UnitFramesDB)
 	self.db = LibStub("AceDB-3.0"):New("UnitFramesDB", BuildDefaults(), true)
 	if stamped then self.db.global.borderStyleVersion = Config.BORDER_STYLE_VERSION end
+	self.db.global.petFrameVersion = Config.PET_FRAME_VERSION
 	OwnProfile(self.db)
 	local function OnProfile()
 		self:ProfileChanged()

@@ -82,10 +82,13 @@ Units.definitions.pet = {
 		name = { size = 9 }, time = { size = 9 } } },
 	auras = { defaults = { durationSize = 9, countSize = 8,
 		buffs = { max = 6, size = 18 }, debuffs = { max = 6, size = 18 } } },
+	-- Only a hunter's pet has a mood.
+	happiness = { defaults = {} },
 	sample = { name = "Wolf", lastname = "", level = 42, isPlayer = false, creatureType = "Beast", classification = "normal",
 		reaction = "friendly", healthMax = 6000, health = 3900, heal = 600, absorb = 900, healAbsorb = 0,
 		powerType = "FOCUS", powerMax = 100, power = 70, cost = 20,
-		spell = "Bite", spellIcon = [[Interface\Icons\Ability_Druid_FerociousBite]], castTime = 1.5 },
+		spell = "Bite", spellIcon = [[Interface\Icons\Ability_Druid_FerociousBite]], castTime = 1.5,
+		happiness = 3 },
 }
 
 Units.definitions.target = {
@@ -299,15 +302,6 @@ for unit, style in pairs(UNIT_STYLES) do
 	ApplyStyle(Units.definitions[unit], style)
 end
 ApplyStyle(Units.definitions.targettarget, { width = 108 })
-
--- The pet frame shows only what is turned on by hand.
-ApplyStyle(Units.definitions.pet, {
-	health = { enabled = false },
-	power = { enabled = false },
-	auras = { enabled = false },
-	raidTarget = { enabled = false },
-})
-Units.definitions.pet.borderDefaults = { enabled = false }
 
 -- Classes whose Forever UI shows combo points.
 Units.COMBO_POINT_CLASSES = { ROGUE = true, DRUID = true }

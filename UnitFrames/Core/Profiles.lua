@@ -254,19 +254,27 @@ Style data carries borderStyle (Config.BORDER_STYLE_VERSION) and the theme's
 border keys even where they equal the default, so a string keeps its border
 when the default changes. A string without the marker was exported while
 the old border was the default: importing it fills that border in where the
-string sets none. Built-in presets (Profiles:Prepare) are not strings and
+string sets none. petFrame (Config.PET_FRAME_VERSION) does the same for the
+pet frame, which was bare. Built-in presets (Profiles:Prepare) are not strings and
 follow the current default.
 ]]
 local BORDER_KEYS = { "borderTexture", "borderSize" }
 
 local function UpgradeStyle(data)
-	if type(data) ~= "table" or data.borderStyle ~= nil then return end
-	if data.theme == nil then data.theme = {} end
-	if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
+	if type(data) ~= "table" then return end
+	if data.borderStyle == nil then
+		if data.theme == nil then data.theme = {} end
+		if type(data.theme) == "table" then ns.Config.StampLegacyBorder(data.theme) end
+	end
+	if data.petFrame == nil then
+		if data.units == nil then data.units = {} end
+		if type(data.units) == "table" then ns.Config.StampLegacyPetFrame(data.units) end
+	end
 end
 
 local function ExportStyle()
-	local data = { theme = ns.Config:GetThemeOverrides(), units = {}, borderStyle = ns.Config.BORDER_STYLE_VERSION }
+	local data = { theme = ns.Config:GetThemeOverrides(), units = {}, borderStyle = ns.Config.BORDER_STYLE_VERSION,
+		petFrame = ns.Config.PET_FRAME_VERSION }
 	local theme = ns.Config:GetTheme()
 	for _, key in ipairs(BORDER_KEYS) do data.theme[key] = theme[key] end
 	for _, unit in ipairs(ns.Units.order) do
@@ -282,6 +290,9 @@ end
 local function Prefixed(dropped, prefix, list)
 	for _, path in ipairs(list or {}) do dropped[#dropped + 1] = prefix .. path end
 end
+
+-- Style data keys of the core; the others belong to style sections.
+local CORE_KEYS = { theme = true, units = true, borderStyle = true, petFrame = true }
 
 local function PrepareStyle(data)
 	if type(data) ~= "table" then return nil, DAMAGED end
@@ -307,7 +318,7 @@ local function PrepareStyle(data)
 	end
 	-- Data of companions that aren't loaded here (or unknown keys).
 	for key in pairs(data) do
-		if key ~= "theme" and key ~= "units" and key ~= "borderStyle" and not Profiles.sections[key] then
+		if not CORE_KEYS[key] and not Profiles.sections[key] then
 			dropped[#dropped + 1] = tostring(key)
 		end
 	end

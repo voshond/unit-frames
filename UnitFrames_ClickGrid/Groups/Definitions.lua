@@ -2,7 +2,6 @@ local _, CG = ...
 local UF, Copy = CG.UF, CG.UF.Util.Copy
 
 -- Independent copies; never change the shared pet/target-of-target definitions.
--- The player pet's frame turns its bars off by default; group bars keep them.
 local member = UF.Units:Derive("pet", {
 	label = "Group member", width = 120,
 	rows = {
@@ -36,6 +35,8 @@ CG.definitions = {
 		castbar = { defaults = { enabled = false } },
 		auras = { clickThrough = true, defaults = { enabled = true, buffs = { enabled = false }, debuffs = { enabled = false } } },
 		raidTarget = { defaults = { enabled = true } },
+		-- Centred: the columns are narrower than a corner icon.
+		happiness = { defaults = { anchor = "CENTER", size = 12 } },
 		categoryAuras = { noMouse = true, defaults = { enabled = false } },
 	}),
 	target = UF.Units:Derive("targettarget", {
@@ -56,6 +57,8 @@ for _, def in pairs(CG.definitions) do
 	def.lazyParts = true
 	def.pvp, def.classification, def.readyCheckIcon = nil, nil, nil
 end
+-- Members derive from the pet frame; only pets have a mood.
+CG.definitions.member.happiness = nil
 CG.definitions.target.readyCheck, CG.definitions.target.threat = nil, nil
 CG.definitions.pet.readyCheck, CG.definitions.pet.threat = nil, nil
 CG.definitions.pet.barLayout = "columns"
