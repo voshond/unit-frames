@@ -84,7 +84,7 @@ describe("Castbar below the frame", function()
 				local below = placement == "below"
 				assert.equals(below, height == frame:GetHeight(), placement)
 				assert.equals(width, frame:GetWidth(), placement)
-				assert.equals(below and 15 + ns.Components.UnitFrame.CASTBAR_GAP or nil, auras.bottomClearance, placement)
+				assert.equals(below and 15 + ns.Components.UnitFrame.CASTBAR_GAP or 0, auras.bottomClearance, placement)
 				assert.equals(below and resting - 15 - ns.Components.UnitFrame.CASTBAR_GAP or resting, AuraOffset(), placement)
 				if below then
 					local point, relative, relativePoint, x, y = castbar:GetFrame():GetPoint(1)
@@ -95,7 +95,7 @@ describe("Castbar below the frame", function()
 				end
 				ns.Config:SetUnitValue("target", "castbar.enabled", false)
 				assert.equals(height, frame:GetHeight(), placement .. " off")
-				assert.is_nil(auras.bottomClearance, placement .. " off")
+				assert.equals(0, auras.bottomClearance, placement .. " off")
 				assert.equals(resting, AuraOffset(), placement .. " off")
 			end
 		end

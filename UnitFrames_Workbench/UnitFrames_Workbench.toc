@@ -13,6 +13,7 @@ Window.lua
 Workbench.lua
 Inspector\Inspector.lua
 Inspector\Rows.lua
+Inspector\SpellList.lua
 Inspector\Controls.lua
 Inspector\Layout.lua
 Presentation.lua

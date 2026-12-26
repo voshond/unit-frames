@@ -68,7 +68,7 @@ function Refresh(self, changes)
 			local activated = self:RefreshFrame(frame, changes, self.layout)
 			bindings = bindings or activated
 		elseif self.building and self.building[header] then
-			-- Already styled for the raid still being built. Other changes
+			-- Already styled for the raid cells still being built. Other changes
 			-- than the roster restyle it when it shows.
 			if not OnlyRoster(changes) then self:GetGridButton(frame).refreshed = nil end
 		else
@@ -81,6 +81,7 @@ function Refresh(self, changes)
 		UF.Perf:End("bindings")
 	end
 	if layoutChanged then self:CommitLayout() end
+	if layoutChanged or changes.missingBuffs then self.MissingBuffs:Refresh() end
 	for preview in pairs(self.previews) do preview:Apply(changes) end
 end
 
@@ -98,10 +99,13 @@ end
 -- grid when no config change does (spell, macro and spec updates).
 function CG:ApplyBindings(notify)
 	UF.Perf:Count("clickgridBindingsCompile")
-	local plan, errors = self.Bindings:Compile(self.Config:GetBindings())
+	local bindings = self.Config:GetBindings()
+	self.Bindings:SettleRanks(bindings)
+	local plan, errors = self.Bindings:Compile(bindings)
 	self.bindingErrors = errors
 	-- An equal plan stays the same object, which frames that have it skip.
 	if not self.Bindings.SamePlan(self.bindingPlan, plan) then self.bindingPlan = plan end
+	if not self.Bindings:IsExternal() then self.Bindings.Hover:Arm(self.panel, plan.hover.bind) end
 	self:BindFrames(1)
 	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
 end

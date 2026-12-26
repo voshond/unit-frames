@@ -1,4 +1,4 @@
-local usage = "luajit scripts/read-perf.lua [SavedVariables/UnitFrames.lua] [all|suite|saved|edits|check|measurement title]"
+local usage = "luajit scripts/read-perf.lua [SavedVariables/UnitFrames.lua] [all|suite|saved|edits|check|raidfight|measurement title]"
 local path, selection = arg[1], arg[2] or "all"
 if path == "--help" then print(usage); return end
 if not path or (not path:find("/", 1, true) and not path:match("%.lua$")) then
@@ -40,7 +40,7 @@ local ns = { Perf = {}, Print = function(_, ...)
 	for index = 1, select("#", ...) do values[index] = tostring(select(index, ...)) end
 	print((table.concat(values, " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
 end }
-for _, name in ipairs({ "Perf", "Phases", "SuiteReport" }) do
+for _, name in ipairs({ "Perf", "Phases", "SuiteReport", "RaidFightReport" }) do
 	local chunk = assert(loadfile("UnitFrames_Perf/" .. name .. ".lua"))
 	setfenv(chunk, setmetatable({ UnitFrames = ns }, { __index = _G }))()
 end
@@ -78,6 +78,10 @@ elseif selection == "all" or selection == "edits" then
 	end
 	table.sort(titles)
 	for _, title in ipairs(titles) do Measurement(title, global.perfMeasurements[title]) end
+elseif selection == "raidfight" then
+	-- /uf perf raidfight: the kept runs, newest first.
+	local runs = assert(global.raidFights, "No raid fight in " .. path)
+	for _, report in ipairs(runs) do ns.Perf:ReportRaidFight(report) end
 elseif selection == "check" then
 	-- /uf check: its answers, then each measured run's suite and reports.
 	local state = assert(global.inGameCheck, "No in-game check in " .. path)

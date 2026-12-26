@@ -58,6 +58,7 @@ local function PlainNumbers(text)
 	end
 	return text
 end
+ExecuteEstimate.PlainNumbers = PlainNumbers
 
 -- A tooltip's low end, high end and damage per extra rage or energy point.
 -- Finishers ("1 point : 122-162 damage" ... "5 points: 490-530 damage") take

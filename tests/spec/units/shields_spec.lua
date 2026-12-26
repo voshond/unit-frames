@@ -119,7 +119,6 @@ describe("Health shields #shields", function()
 		wb:Open()
 		for _, id in ipairs({ "bar.health", "unit.player", "unit.pet", "unit.target", "unit.targettarget", "unit.focus", "unit.focustarget" }) do
 			wb:Select(id)
-			if id == "unit.pet" then wb.styleTarget.set("health.enabled", true) end
 			wb.dataTarget.set("health", 100)
 			wb.dataTarget.set("absorb", 20)
 			local row = wb.handle.parts.row or wb.handle.parts.uf:GetRow("health")
@@ -138,7 +137,6 @@ describe("Health shields #shields", function()
 		wb:Open()
 		for _, id in ipairs({ "bar.health", "unit.player", "unit.pet", "unit.target", "unit.targettarget", "unit.focus", "unit.focustarget" }) do
 			wb:Select(id)
-			if id == "unit.pet" then wb.styleTarget.set("health.enabled", true) end
 			wb.dataTarget.set("health", 100)
 			wb.dataTarget.set("absorb", 20)
 			local row = wb.handle.parts.row or wb.handle.parts.uf:GetRow("health")
@@ -231,6 +229,7 @@ describe("Health shields #shields", function()
 			disable(self, name)
 		end
 		frame:EnableElement("Health")
+		frame:Show() -- queued updates skip hidden frames
 		return frame, element, sample
 	end
 
@@ -238,6 +237,7 @@ describe("Health shields #shields", function()
 		local frame, element, sample = NativeHealth()
 		local function Update(expected)
 			element.update(frame, "UNIT_ABSORB_AMOUNT_CHANGED", "player")
+			ns.FrameQueue.driver:RunScript("OnUpdate", 0.016)
 			assert.equals(expected, frame.Health.DamageAbsorb:GetValue().secretValue)
 		end
 		Update(200)
@@ -272,6 +272,7 @@ describe("Health shields #shields", function()
 		ns.Config:SetUnitValue("player", "health.bar.segments.absorb.enabled", true)
 		assert.is_true(frame.__state.events.UNIT_ABSORB_AMOUNT_CHANGED)
 		element.update(frame, "UNIT_ABSORB_AMOUNT_CHANGED", "player")
+		ns.FrameQueue.driver:RunScript("OnUpdate", 0.016)
 		assert.equals(200, frame.Health.DamageAbsorb:GetValue().secretValue)
 		ns.Config:SetUnitValue("player", "health.bar.segments.absorb.enabled", false)
 		assert.is_nil(frame.__state.events.UNIT_ABSORB_AMOUNT_CHANGED)

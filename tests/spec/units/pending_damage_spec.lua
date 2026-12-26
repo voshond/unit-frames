@@ -47,7 +47,7 @@ describe("Pending DoT damage on health bars #dots", function()
 		for _, unit in ipairs({ "pet", "targettarget", "focustarget" }) do
 			assert.is_nil(Bar(unit):GetPendingDamage(), unit)
 			assert.is_nil(Pending(unit).segments, unit)
-			assert.is_false(Pending(unit).holder:IsShown(), unit)
+			assert.is_nil(Pending(unit).holder, unit)
 		end
 		for _, unit in ipairs({ "player", "target", "focus" }) do
 			assert.equals(Pending(unit), Bar(unit):GetPendingDamage(), unit)

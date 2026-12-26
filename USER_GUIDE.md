@@ -31,7 +31,8 @@ started**: turn it off in the AddOns list and nothing of it loads.
      and information level. Its gallery card shows it at true size, never
      grown to fill the card.
    - **Micro**: one slim health row (150 × 14) with the name and
-     percentage. Power is optional, under **Detailed**.
+     percentage. Power is optional, under **Detailed**; only the pet
+     keeps a thin power strip.
 
    The pet, focus and target-of-target frames get sizes of their own.
    **Use this preset** saves the look as it is: the line beside it says
@@ -46,16 +47,22 @@ started**: turn it off in the AddOns list and nothing of it loads.
    and your choice comes back on a look that has room. **Reset to preset**
    forgets your choices.
 3. **Add the extras**, grouped by **Casting**, **Auras**, **Healing**,
-   **Damage over time**, **Attack timing** and **Levelling**. On the first
+   **Party and raid**, **Damage and attack timing** and **Levelling**. On the first
    visit, the guide switches on what suits your class and level, such as
    the swing timer for melee classes or experience below level 60, and
    says which. They stay ordinary switches: click one to turn it off. The
    preview beside the switches shows each change; point at a switch to
    read what it adds. Extras your class or setup can't use are hidden. With ClickGrid
-   loaded, the Healer look or a druid, priest, paladin or shaman also gets
+   loaded, **Group panel** turns the party and raid panel on or off, and
+   **Hide Blizzard's frames** decides whether Blizzard's group frames go away
+   while it is on. Both start on in a new profile, and pointing at one shows a
+   sample party. Classes with raid buffs also get **Missing raid buffs**, off by
+   default: icons on the members who miss one of your buffs, and a button and a
+   key that cast them. The Healer look or a druid, priest, paladin or shaman also gets
    **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
-   outside the cell, in its corners or in an aura bar, picked under its
-   switch while it is on. **Save as a new
+   outside the cell, in its corners, in an aura bar or as ready-made markers
+   for your class, picked under its switch while it is on. The guide says so
+   when a placement would replace buff markers you made yourself. **Save as a new
    profile** (on by default) puts the look into a new profile named after
    it and switches to it; your previous profile is left untouched. Turn it
    off to replace the style of the current profile instead. A second
@@ -181,11 +188,16 @@ dead.
 
 **UnitFrames ClickGrid** is an optional companion for party/raid healing.
 `/ufcg` opens its Workbench settings;
-`/ufcg bindings` opens the click-spell matrix. It requires UnitFrames and uses
+`/ufcg bindings` opens the click-spell matrix, for mouse buttons, the mouse
+wheel and ten keys of your choice. It requires UnitFrames and uses
 the same bar components, theme, inspector and Edit Mode integration.
+A new profile fades members out of range, shows debuffs you can dispel with a
+glow around the cell, marks threat and hides Blizzard's party and raid frames
+while the panel is on. A tab on the left screen edge replaces Blizzard's raid
+manager. Profiles from v1.9.0 and older, and strings exported with them, keep
+the settings they had.
 See [the companion guide](UnitFrames_ClickGrid/README.md) for features, setup
-and the in-game validation checklist. Blizzard party/raid frames are not
-hidden by this experimental release.
+and the in-game validation checklist.
 
 ## Frames, copying settings and positioning
 
@@ -198,10 +210,17 @@ player frame.
 Target and focus offer castbars and auras; both target chains start compact,
 with portrait, castbar, and auras off but available in its settings.
 Player pet starts compact below/right of the player, with health, power,
-shields and small aura icons. Portrait and castbar are available but off by
-default. It hides when no pet exists and updates when you summon, dismiss or replace
+shields, small aura icons, a raid marker and a border. Portrait and castbar
+are available but off by default. A profile from before these bars were on by
+default keeps its bare pet frame: turn them on under **Health & shields** and
+**Power**, or apply a look from Getting started. The frame hides when no pet exists and updates when you summon, dismiss or replace
 your pet. Its preview shows
 a friendly wolf with focus power; the same frame supports mana-based pets.
+A hunter's pet also shows its mood in the top right corner: a happy, content or
+unhappy face. Set it under **Indicators & states > Pet mood icon**: switch it
+off, move or resize it, or tick **Only when the pet is not happy** to see it
+only when the pet needs food. Other pets, such as a warlock's demon, have no
+mood and show nothing.
 Their previews include distinct samples and NPC reaction/classification controls.
 Each other frame's **Layout & border** page has **Copy player style** to replace
 its style with the player's current settings (including sizes and enabled
@@ -267,6 +286,29 @@ prediction per update), **Length** how far the strongest one reaches, plus
 unit and ClickGrid member bar; the ClickGrid preview shows one, two and three
 levels on members 1, 4 and 5. In the Health bar preview, set **Health %** and
 **Incoming heals %** to add up to more than 100, 125 or 150.
+
+## Five-second rule
+
+**Player > Power > Five-second rule > Show five-second rule** (off by default)
+shows when your mana starts to come back. After each spell that costs mana, a
+spark crosses the power bar in five seconds. Mana from spirit starts to rise
+when the spark arrives. A new mana spell starts it again. Free spells and
+spells that cost another resource do not. The spark hides while the bar shows
+rage or energy. **Five-second rule colour** sets its colour and opacity.
+
+## Heals over time
+
+**Health > Heals over time > Show heals over time** (off by default) marks
+the healing your own Renew, Rejuvenation, Regrowth or Riptide will still do,
+after the incoming heals. It shrinks with each tick. It goes when the heal
+ends, is dispelled or is used up. **Heal over time colour** and **Heal over
+time texture** set its look. A full health bar has no room for it.
+
+The amount is an estimate, because the game hides heal amounts in combat. It
+uses the spell's rank, its tooltip and your healing power. Heals cast before
+a `/reload` are not counted, and neither are heals on pets. When the game
+hides who a cast was for, the bar shows nothing. The **Overheal** edge does
+not count these heals.
 
 ## Text formats
 
@@ -422,6 +464,48 @@ the top-left border corner after the PvP flag. It is placed like the raid
 marker and leaves no gap while you are not resting. Preview it with
 **Preview only > Resting**.
 
+## Totems
+
+A shaman's player frame shows each active totem with its cooldown swipe and
+time left. It is on by default and sits below the frame. Right-click an icon to
+dismiss its totem. This also works in combat.
+
+Each totem keeps its place: earth, fire, water, air. An empty place stays empty.
+It still takes right-clicks, because the game does not allow click areas to
+change in combat.
+
+The player frame's **Totems** page sets the side, alignment, size, spacing and
+offsets, the swipe, and the time text. The time text and icon border follow
+**Global Settings > Aura icons** until you change them here. Buffs and debuffs
+below the frame start under the totems. Changes you make in combat move the
+click areas when combat ends. Preview it with **Preview only > Totems**.
+
+Other classes keep the settings, so that a shared profile works, but their
+frame draws nothing.
+
+## Low health warning
+
+The player frame's **Low health warning** section (Indicators & states) glows
+around the frame and tints it while your health is below **Show below (%
+health)**, 35 by default. It is on by default and works in combat, dungeons
+and battlegrounds. It never shows while you are dead or a ghost.
+
+- **Tint strength** sets how much of the colour covers the frame; 0 leaves the
+  glow. **Glow size**, **Glow opacity** and **Glow corners** shape the glow.
+- **Pulse** fades the warning in and out. **Pulse duration** sets one cycle.
+- **Red screen edge** (off by default) also draws a red edge around the whole
+  screen. It needs the player frame to be shown, and previews leave it out.
+  The game has a low health flash of its own at 35%, which its Combat options
+  switch on and off separately.
+
+ClickGrid member cells have the same section under **Panel layout, auras &
+states > Indicators & states**. Cells show a steady warning by default and
+have no screen edge. A dead or offline member shows none.
+
+Preview it with **Preview only > Health %** on the player frame, and with
+**Preview only > Low health** on the group panel. The addon cannot play a
+sound: the game never tells addons that the limit was reached.
+
 ## Mouseover highlight
 
 Every frame's **Mouseover highlight** section (Indicators & states) lightens
@@ -430,6 +514,9 @@ see which unit your clicks and mouseover casts will reach. It is on by
 default in a faint white; **Mouseover colour** picks the colour and opacity.
 It works in combat and copies with **Copy player style**. ClickGrid member,
 target and pet bars use the same setting in their own bar styles.
+
+ClickGrid can also mark your current target among the member and pet bars:
+**Indicators & states > Current target**, off by default.
 
 ## Range fading
 
@@ -457,7 +544,7 @@ or **None** for buffs and debuffs, both here and in the icon row. **Show swipe
 edge** independently toggles the spinning line for each group. **None** hides
 the fill, spinning edge and completion flash, while keeping time-left text
 visible when enabled. Changes to existing live icons defer
-until combat ends; ClickGrid's fixed aura slots keep the default swipe.
+until combat ends; ClickGrid's buff markers keep the default swipe.
 The parent section controls the font, separate duration/stack sizes, and
 duration placement below or inside the icon. **Icon frame** styles each
 individual icon border. **Global Settings > Aura Icons** sets these icon
@@ -485,6 +572,21 @@ buffs** (your own buffs whose spell ID the client flags for raid frames in
 combat; it misses some ranks of Rejuvenation, Regrowth and Renew and every shield), **Externals & defensives**
 (anyone's, every rank), **Raid buffs of every class** (every rank), **Big defensives**, **External defensives**,
 **Important** buffs, and **Crowd control** debuffs.
+
+**Hide these spells** and **Show only these spells** work on single spells, in
+the external icons and in the icon row. Type a spell name or ID and press
+Enter, or drop a spell on the field. An entry covers every rank. A show list
+picks from the auras chosen under **Which**. A frame's own list replaces the
+one under **Global Settings > Aura Icons**.
+
+Outside combat, Shift + left-click an icon beside a unit frame to hide its
+spell there. `/uf unhide` shows the last one again. The click needs **Show
+tooltips**, and does not work on the icon row or on ClickGrid cells.
+
+The game limits these lists. Buff lists work on you, your group and friendly
+units; debuff lists work on enemies. Elsewhere the game ignores a hide list
+and shows nothing for a show list, apart from a few debuffs it never keeps
+secret, such as Exhaustion.
 
 ## Crowd control & defensives
 

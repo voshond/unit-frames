@@ -89,7 +89,7 @@ function Perf:StartSuite(capture, raid40)
 	if not ns.Caps.profiler or not C_AddOnProfiler.IsEnabled() then
 		ns:Print("native addon profiler unavailable/disabled"); return
 	end
-	if self.counters or self.combatArmed or self.suite then
+	if self.counters or self.combatArmed or self.suite or self.fight then
 		ns:Print("cancel the current observation or suite first"); return
 	end
 	local report = { format = 2, suite = "baseline", status = "running", timestamp = GetServerTime(),

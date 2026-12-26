@@ -29,7 +29,10 @@ function StackIcon:OnCreate(parent, spec)
 	self.texture:SetAllPoints(self.frame)
 	self.texture:Hide()
 	-- oUF calls this after showing or hiding the art, also in combat.
-	self.texture.PostUpdate = function() self:Reflow() end
+	self.texture.PostUpdate = function()
+		local stack = self.layoutContext and self.layoutContext.decorations
+		if stack and not self.released then stack:Update() end
+	end
 end
 
 function StackIcon:OnApply(cfg)

@@ -12,12 +12,24 @@ Member **Buffs & debuffs** and **Indicators & states** links open their canonica
 panel pages. Section scope labels distinguish member style from panel settings;
 member targets keep their own independent aura and indicator controls.
 `/ufcg bindings` opens click spells directly; `/ufcg on` and `/ufcg off` toggle
-the panel. It appears in groups by default; enable **Show when solo** to test
-without a group. Move its enclosing panel in Blizzard Edit Mode.
+the panel. It also appears without a group by default; turn off **Show when
+solo** to see it in groups only. Move its enclosing panel in Blizzard Edit Mode.
 
 Install ClickGrid from the same release bundle as UnitFrames and restart the
 client after adding it. For local builds and incremental updates, see the
 [developer guide](../DEVELOPMENT.md).
+
+## Defaults
+
+A new profile starts with these on: **Out-of-range opacity** for members, the
+debuff row with **Dispellable by me**, **Dispellable debuff glow**, **Threat**,
+**Current target**, **Low health warning** and **Hide Blizzard party and raid
+frames**. **Getting started > Extras** has switches for the panel and for
+Blizzard's frames.
+
+Profiles saved with v1.9.0 or older keep the earlier defaults, where these were
+off, and so do strings exported with those versions. **Reset active profile**
+and new profiles use the new ones.
 
 ## Implemented
 
@@ -37,6 +49,8 @@ client after adding it. For local builds and incremental updates, see the
   this split during combat without resizing protected frames or moving targets. **Allow pet interaction** enables ClickGrid/Clique clicks and
   mouseover casts on the visible pet frame, with a distinct configurable pet hover
   colour and the pet's tooltip. Off keeps pet artwork mouse-transparent.
+  Your own hunter pet shows its mood in the centre (**Pet mood icon**); the game
+  gives no mood for other players' pets.
 - Shared **Arrange bars > Columns** places health/power bars side by side, using
   **Column width** per bar and the containing frame's available height. There is
   no independent column-height setting. Standalone frame height follows its row
@@ -62,9 +76,11 @@ client after adding it. For local builds and incremental updates, see the
   empty subgroup or overflowing the flat grid during combat still appears,
   untitled and outside the backdrop, until combat ends and the panel re-packs.
   Previews follow the same occupancy from their sample or live roster.
-  The raid cells are created when a raid first forms, two per frame, so
-  joining a raid does not freeze the game. The panel keeps its party shape
-  for that moment. If combat starts first, it keeps it until combat ends.
+  The raid cells are created when you first join a party or raid, two per
+  frame, so joining does not freeze the game. A party that becomes a raid in
+  combat then shows every member at once, with buff and debuff icons. The panel keeps its party shape
+  while the cells are created. If combat starts first, it keeps it until
+  combat ends.
 - **Group / column titles** under **Panel layout, auras & states**: editable party,
   tank and individual raid-subgroup/flat-column labels (Group 1, Group 2,
   etc., not one Raid title). Shared font, size,
@@ -101,10 +117,24 @@ client after adding it. For local builds and incremental updates, see the
   **Spellbook** and **Macros** openers (disabled in combat). Typed spell
   IDs/localized names and macro names remain available. Spells resolve through
   the client's spell APIs; macros are stored by name and resolved to their
-  current index. Unknown spells and missing macros retain saved intent and
+  current index. Each spell has a **Spell rank**: *Highest rank* follows new
+  ranks as you learn them, *This rank* keeps the rank the click casts now, for
+  example to save mana. A drop starts with *Highest rank*, or with *This rank*
+  when you drop a lower one. The grid shows the rank beside the name: `R4+` is
+  the highest rank (now 4), `R3` is always rank 3; the tooltip says it in full.
+  Bindings from older versions become *Highest rank* once if they hold your
+  highest known rank; the others keep their rank. Unknown spells and missing macros retain saved intent and
   stay inactive. Spell/talent/spec/macro updates rebuild bindings outside
   combat. With Clique loaded, Clique owns clicks
   and this addon's binding editor does not control live actions.
+- **Wheel and keys**: the same actions, modifiers and friendly/hostile split on
+  the mouse wheel (up and down) and on ten keys. They work while the cursor is
+  over a member, a member's target or a pet of the panel, also in combat;
+  everywhere else, and in combinations without an action, they keep their
+  normal job. Pick **Wheel**, **Keys 1-5** or **Keys 6-10** above the grid, and
+  choose each slot's key under **Key** in the settings. They act on the press,
+  mouse buttons on the release. A cell that hides gives the keys back at once.
+  If a cell appears under a still cursor, move the cursor to use them.
 - **Smart resurrect** (Click spells page, on by default): a left click on a dead
   friendly member, or on a member's target, casts a resurrection instead of
   the click's binding. Out of combat it casts the class spell (Resurrection,
@@ -112,13 +142,15 @@ client after adding it. For local builds and incremental updates, see the
   trigger button and modifiers, switch either phase off, or type another
   spell for it. Spells cast by name, so the highest known rank is used.
   A secure pre-click wrapper decides when you click, so it works in combat.
+  The trigger can also be the wheel or a key.
   Released ghosts and living members keep the normal binding. The grid's
   note shows the active spells.
 - **Smart summon** (Click spells page, on by default): a Warlock's middle click
   on a living party or raid member casts Ritual of Summoning on them instead
   of the click's binding. The ritual acts on your target, so pressing the
   button targets the member and releasing it casts; the member stays your
-  target. Set its own trigger button and modifiers, or type
+  target. Set its own trigger button (a mouse button, not the wheel or a key)
+  and modifiers, or type
   another spell. Dead members, units outside the group and the player keep
   the normal binding. Both smart casts are saved per character and
   specialization, like the bindings.
@@ -131,27 +163,66 @@ client after adding it. For local builds and incremental updates, see the
   stacks, borders, duration limits and native sorting. The buff row is on by
   default with **My heals & shields**: your own heals over time, shields and
   heal procs (Earth Shield, Prayer of Mending), every rank, from the generated
-  buff catalogue. Classes without heals see no buffs there. The debuff row is
-  off by default. A saved filter choice is kept.
+  buff catalogue. Classes without heals see no buffs there. The debuff row
+  shows up to three debuffs you can dispel, inside the bottom edge of the cell.
+  To move it to another side, also set its **Offset Y** to 0. A saved filter
+  choice is kept.
 - **Healing buffs** (Workbench): pick a named buff set (**My heals & shields**,
   **Externals & defensives**, **Raid buffs**) and where it shows: outside the
-  cell (top or bottom), inside (one spell per corner, in the fixed slots) or in
-  the aura bar under health. Live sample cards show all three placements; the
-  set leaves the other two places when you pick one.
+  cell (top or bottom), inside (one spell per corner), in
+  the aura bar under health, or as **Markers**, a ready set of colours, bars
+  and icons for druids, priests, paladins and shamans. Live sample cards show
+  every placement; the set leaves the other places when you pick one. Inside
+  and Markers replace the buff markers you have.
 - A centre icon for crowd control, big and external defensives (crowd control
   on top), mouse-transparent so hover and mouseover casts reach the member.
-- Three configurable fixed friendly-buff slots, each accepting comma-separated
-  numeric aura spell IDs, own/any caster, position and size. Any rank of a
-  catalogued spell matches all its ranks; **Track a spell** picks one by name.
-  Multiple IDs share a slot; Blizzard chooses the earliest-expiring matching effect. These are
-  buff slots, not arbitrary friendly-debuff encounter rules.
+- **Buff markers** (**Buffs & debuffs > Buff markers**): up to eight per member.
+  **Add marker** makes one; each has **Move up**, **Move down** and **Remove
+  marker**. A marker shows one spell (picked by name with **Track a spell**, or
+  as comma-separated aura spell IDs) or a whole buff set, always with every
+  rank, cast by you or by anyone. It sits at a corner, an edge or the centre
+  with an offset. The looks are an icon, a coloured square, a bar with the time
+  left, a number with the time left, and a colour over the health bar. Where
+  markers overlap, the first in the list is on top. When several buffs match,
+  the one that ends first shows. Bars and numbers need a buff with a time
+  limit. The three fixed slots of older profiles are now icon markers in the
+  same places. Markers are for friendly buffs only, share the on/off state of
+  the member's external aura icons, and take setup changes after combat.
+- **Missing raid buffs** (**Buffs & debuffs > Missing raid buffs**, off by
+  default): before the pull, a member's cell shows an icon for each raid buff
+  that you can cast and that they miss. One key casts the next missing buff on
+  the next member in range. Set it in the game's key bindings: **UnitFrames >
+  Cast next missing buff**. The buff button shows that buff and its member;
+  you can also click it, move it in Edit Mode or hide it. The icons start in
+  the bottom left corner, which the heal markers leave free. **Getting started
+  > Extras** has a switch for classes with raid buffs.
+  - Pick the buffs to watch. A paladin picks one blessing per class.
+    Thorns, Shadow Protection and Battle Shout start unwatched.
+  - A group version (Prayer of Fortitude, Gift of the Wild, Arcane Brilliance,
+    greater blessings) is cast when you know it, carry its reagent and at
+    least three members in range miss the buff. The number is a setting. After
+    a group cast, single casts cover the members it did not reach for 60
+    seconds.
+  - **Count buffs that end soon** also refreshes buffs in their last minutes.
+  - Dead, offline and unseen members count as unknown. A member out of line
+    of sight waits five seconds while the next one gets the buff.
+  - The game hides buffs from addons in combat, boss fights and PvP. Icons and
+    button hide there, and the key does nothing in combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
-  summon, phase, optional threat and native private-aura anchors, subject to
-  client support. Threat outlines the cell with Blizzard's raid aggro highlight by default; **Threat style >
-  Soft glow** draws a soft halo around the cell instead.
-  **Dispellable debuff glow** lights the whole cell in the debuff type's
+  summon, phase, threat and native private-aura anchors, subject to
+  client support. Threat is a line on the cell's edge with a glow inside it,
+  the current target a thin light from the top edge, and a dispellable debuff
+  light from the bottom edge, so one cell can show all three. **Threat style > Soft glow** draws the threat around the
+  cell instead, which needs space between the cells.
+  **Dispellable debuff glow** takes the debuff type's
   colour while the member has a debuff you (or anyone in the group) can
   dispel, gated by a hidden native aura slot so it works in combat.
+  **Current target** marks the member or pet you have
+  targeted, in combat too, in a colour of your choice. The preview
+  shows it on member 4.
+  **Low health warning** (on by default, below 35%) glows around and tints the
+  cell of a member with low health, in combat too, and never for dead or
+  offline members.
   **Mouseover highlight** (on by default, colour configurable) is the unit
   frames' own frame-wide highlight, set per bar style (member, target, pet):
   it lightens the cell under the mouse, so you can see which member you are
@@ -210,17 +281,15 @@ layouts retain hidden reusable frames for the session.
 
 ## Limits and release gate
 
-Blizzard party/raid frames remain visible by default. In **Panel Layout**, enable
-**Hide Blizzard party and raid frames** to hide the native party frames, raid
-frames and raid manager while ClickGrid is enabled. Changes wait until combat
-ends. Turning the option off or disabling the panel restores Blizzard's
+In a new profile, **Hide Blizzard party and raid frames** (**Panel Layout**)
+hides the native party frames, raid frames and raid manager while ClickGrid is
+enabled. Changes wait until combat ends. Turning the option off or disabling the panel restores Blizzard's
 visibility rules. While they are hidden, **Show group tools** (on by default)
 puts a tab on the left screen edge in a group. It opens a drawer with target
 markers, world markers (when the client supports them), pings, ready and role checks, a 10
 second countdown, raid/party conversion and "Everyone is assistant". The
 drawer also opens and closes in combat and remembers its state per character.
-This is not yet a verified replacement. Missing-buff warnings, action icons,
-items, communications, plugins and sound alerts remain future work.
+This is not yet a verified replacement. Action icons, items, communications, plugins and sound alerts remain future work.
 Arbitrary spell-ID priority logic for restricted friendly debuffs is not
 promised; native selection and private-aura presentation are used instead.
 
@@ -231,18 +300,24 @@ Before relying on the panel for healing, verify on the actual Forever client:
    directions, player inclusion and optional tank duplicates. Join/leave,
    subgroup/role changes, unit disappearance and vehicle replacement in combat
    must not create new addon widgets or produce taint/protected-action errors.
-  Convert a party to a raid out of combat, and pull a mob while the raid
-  cells are still being created. Raise **Maximum tank slots** inside a raid.
+  Convert a party to a raid and back, in and out of combat, and pull a mob
+  while the raid cells are still being created. Raise **Maximum tank slots** inside a raid.
 2. Every modifier/button/reaction binding, mouse-release casting, override
    spells, spec/talent updates, unknown spells and Clique ownership. Spell and
    macro drops onto grid lines and settings slots (drag and click-carry),
    rejected item drops keeping the cursor, macro creation/deletion/renaming,
    the Spellbook and Macros openers and their combat lock, grid resizing and
    tooltips, and switching cells or Workbench entries after a drop.
+   With a spell known at two ranks, that *Highest rank* and *This rank* each
+   cast the right one, and that a rank learned at a trainer is cast and shown
+   without a reload.
    Smart resurrect on dead members, member targets and released ghosts, in
    and out of combat, with each trigger button and modifier. Smart summon on
    party and raid members, that one click summons the clicked unit with no
    target or another target selected, and that the player and dead members keep their binding.
+   Wheel and key casts over a member, a target and a pet, in and out of combat:
+   one cast per wheel step and key press, camera zoom and action bars back
+   after leaving, and no key held when a member under the cursor leaves in combat.
 3. Targets appearing/disappearing, native buff slots, aura timers/counts/dispel
    colors, private auras, status transitions and opaque values during combat.
 4. Full-health/damaged shields in both placements, style/theme/profile switches,
@@ -253,6 +328,11 @@ Before relying on the panel for healing, verify on the actual Forever client:
    party growth with a pet section, owner reassignment and vehicles. Pet interaction
    versus owner click-through, Clique and distinct hover feedback. Rotated text
    direction/bounds and column layouts with shields, portraits, castbars and auras.
+7. Missing raid buffs in a party and a raid: icons per member, the key and the
+   button one member after the other, a member out of range and out of line of
+   sight, the group version with and without its reagent and whom it reaches,
+   a paladin's blessings, and pulling with the button armed. No blocked action
+   may appear, and the key must stay silent in combat.
 
 Run `luajit tests/run.lua`, `luajit tests/run.lua shields`,
 `luajit tests/run.lua workbench`, and `luajit tests/run.lua clickgrid` from the

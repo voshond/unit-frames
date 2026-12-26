@@ -44,7 +44,6 @@ local function EveryUnit(config)
 end
 
 -- A width and the health and power heights; power 0 switches the power bar off.
--- Health is switched on: the pet frame ships without rows.
 local function Size(width, health, power)
 	local config = { width = width, health = { enabled = true, height = health } }
 	config.power = power > 0 and { enabled = true, height = power } or { enabled = false }
@@ -192,8 +191,10 @@ Presets.list = {
 		} },
 	{ id = "micro", name = "Micro", tags = { "One row", "Tiny" },
 		pitch = "One slim health row per frame, the name and percentage on it. Power is optional, under Detailed.",
+		-- The pet keeps a thin power strip: its power decides what it can do next.
 		layout = { units = Units(Merged(Size(150, 14, 0), { health = Row(9, 9) }),
-			Merged(Size(100, 12, 0), { health = Row(8, 8) })) },
+			Merged(Size(100, 12, 0), { health = Row(8, 8) }),
+			{ pet = Merged(Size(100, 12, 3), { power = NO_POWER_TEXT }) }) },
 		appearance = {
 			theme = Merged(PIXEL, { barTexture = "Solid", backgroundColor = { 0.05, 0.05, 0.07, 0.9 } }),
 			units = EveryUnit(COMPACT),
@@ -302,10 +303,37 @@ local function TimerExtra(path, extra)
 	return extra
 end
 
--- ClickGrid's buff presets, once ClickGrid has started.
-local function GroupBuffs()
+-- ClickGrid, once it has started, and its buff presets.
+local function GroupPanel()
 	local clickGrid = UF.ClickGrid
-	return clickGrid and clickGrid.started and clickGrid.BuffPresets or nil
+	return clickGrid and clickGrid.started and clickGrid or nil
+end
+
+local function GroupBuffs()
+	local clickGrid = GroupPanel()
+	return clickGrid and clickGrid.BuffPresets or nil
+end
+
+-- A switch of ClickGrid's settings, by its section and key. It shows what Apply
+-- leaves behind: the section to be written, else a new profile's defaults or
+-- the settings of the current profile. Like the heals, it writes a section only
+-- when chosen.
+local function PanelExtra(section, key, extra)
+	extra.group, extra.accent, extra.panel = "party", "group", true
+	local offered = extra.available
+	extra.available = function() return GroupPanel() ~= nil and (offered == nil or offered()) end
+	extra.write = function(style, value)
+		style.clickgrid = style.clickgrid or UF.Profiles.sections.clickgrid.export()
+		Util.SetPath(style.clickgrid, "settings." .. section .. "." .. key, value)
+	end
+	extra.read = function(_, pending)
+		local clickGrid, written = GroupPanel(), pending:Style().clickgrid
+		if not clickGrid then return false end
+		if not written and not pending.newProfile then return clickGrid.Config:Resolved()[section][key] end
+		local schema = UF.Schema.Find(clickGrid.Config.schema, section).schema
+		return UF.Schema.Resolve(schema, written and written.settings[section])[key]
+	end
+	return extra
 end
 
 local HEALING_CLASSES = { DRUID = true, PRIEST = true, PALADIN = true, SHAMAN = true }
@@ -336,31 +364,38 @@ local function HealsPlacement()
 	return found and found.preset == "heals" and found.placement or nil
 end
 
--- The player's own heals on ClickGrid cells, in one of three placements. It
+-- The player's own heals on ClickGrid cells, in one of four placements. It
 -- writes a ClickGrid section only when chosen, so ClickGrid stays as it is
 -- otherwise; off drops only the heals set.
-local groupHeals = { key = "groupHeals", label = "Heals on group frames", group = "healing", accent = "group",
+local groupHeals = { key = "groupHeals", label = "Heals on group frames", group = "party", accent = "group",
 	hint = "Show my heals on group frames: your own HoTs and shields, every rank, on ClickGrid party and raid cells."
-		.. " Pick where they sit below.",
-	choices = { { "outside", "Outside" }, { "inside", "Corners" }, { "bar", "Aura bar" } },
+		.. " Pick where they sit below. Markers is a ready set of colours, bars and icons for your class.",
+	choices = { { "outside", "Outside" }, { "inside", "Corners" }, { "bar", "Aura bar" }, { "markers", "Markers" } },
 	available = function(pending) return GroupBuffs() ~= nil and Healing(pending) end,
 	write = function(style, enabled, choice)
 		local buffs = GroupBuffs()
-		style.clickgrid = buffs.StyleSection("heals", enabled and choice or buffs.OFF)
+		style.clickgrid = buffs.StyleSection("heals", enabled and choice or buffs.OFF, nil, style.clickgrid)
 	end,
 	read = function(_, pending)
 		if pending.extras.groupHeals ~= nil then return pending.extras.groupHeals end
 		return HealsPlacement() ~= nil
 	end,
-	choice = function() return HealsPlacement() or "outside" end }
+	choice = function() return HealsPlacement() or "outside" end,
+	-- A new profile leaves the current one's markers alone.
+	warning = function(pending)
+		if pending.newProfile or not pending.extras.groupHeals then return nil end
+		local count = GroupBuffs().Dropped("heals", pending:GetExtraChoice("groupHeals"),
+			UF.ClickGrid.Config:Resolved().slots, UF.BuffSpells.PlayerClass())
+		return count > 0 and ("This placement replaces %d of your own buff markers."):format(count) or nil
+	end }
 
 -- Extras by topic, in the order the page lists them.
 Presets.EXTRA_GROUPS = {
 	{ key = "casting", label = "Casting" },
 	{ key = "auras", label = "Auras" },
 	{ key = "healing", label = "Healing" },
-	{ key = "dots", label = "Damage over time" },
-	{ key = "attack", label = "Attack timing" },
+	{ key = "party", label = "Party and raid" },
+	{ key = "attack", label = "Damage and attack timing" },
 	{ key = "levelling", label = "Levelling" },
 }
 
@@ -384,8 +419,15 @@ Presets.extras = {
 		accent = "group", hint = "Heals on their way, drawn after the health.", recommended = Healing }),
 	MainExtra("health.bar.segments.absorb.enabled", { key = "shields", label = "Shields", group = "healing", accent = "group",
 		hint = "Absorb shields on the health bar.", recommended = Healing }),
+	PanelExtra("panel", "enabled", { key = "groupPanel", label = "Group panel",
+		hint = "ClickGrid's party and raid cells: range fade, debuffs you can dispel, threat and click casting." }),
+	PanelExtra("panel", "hideBlizzardFrames", { key = "hideBlizzardGroups", label = "Hide Blizzard's frames",
+		hint = "Hides Blizzard's party and raid frames while the group panel is on; a tab on the left screen edge has the raid tools. Switch it off to keep both." }),
+	PanelExtra("missingBuffs", "enabled", { key = "missingBuffs", label = "Missing raid buffs",
+		hint = "Out of combat, an icon for each of your raid buffs a member misses. A button and a key cast them one after the other.",
+		available = function() return GroupPanel().MissingBuffs.ClassHasBuffs(PlayerClass()) end }),
 	groupHeals,
-	UnitExtra("target", "health.bar.pendingDamage.enabled", { key = "dotDamage", label = "DoT damage", group = "dots",
+	UnitExtra("target", "health.bar.pendingDamage.enabled", { key = "dotDamage", label = "DoT damage", group = "attack",
 		hint = "Markers on the target's health for the damage your DoTs have left, with a skull when they will kill.",
 		recommended = ClassIn(DOT_CLASSES) }),
 	TimerExtra("mainHand.enabled", { key = "swing", label = "Swing timer", group = "attack",

@@ -121,7 +121,9 @@ function CG:RefreshPet(frame, changes, layout)
 		frame:SetMouseMotionEnabled(cfg.interactive)
 		if not cfg.interactive then frame.uf:SetHovered(false) end
 	end
-	if styled or activated then UF.Units:UpdateFrame(frame, "UnitFramesClickGridRefresh") end
+	-- A new size or frame level moves the target mark too.
+	local extrasChanged = self:ApplyExtras(frame.uf, button, changes, styled or layoutChanged)
+	if styled or activated or extrasChanged then UF.Units:UpdateFrame(frame, "UnitFramesClickGridRefresh") end
 	button.refreshed = true
 	return activated
 end

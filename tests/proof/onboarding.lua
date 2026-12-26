@@ -94,6 +94,14 @@ local function GroupHeals()
 	return ns.Onboarding.shell.window
 end
 
+-- Extras while pointing at Group panel: the sample party on the stage. A
+-- healing class on the Healer look has the longest list of switches.
+local function GroupPanel()
+	local window = GroupHeals()
+	UnitFrames.Onboarding.steps[3].toggles.groupPanel:GetFrame():RunScript("OnEnter")
+	return window
+end
+
 return {
 	{ name = "onboarding-gallery", build = Guide(1) },
 	{ name = "onboarding-gallery-square", build = Guide(1, Look("square")) },
@@ -127,6 +135,7 @@ return {
 	end) },
 	{ name = "onboarding-extras", build = Guide(3, Look("default"), { "Priest", "PRIEST", 5 }) },
 	{ name = "onboarding-group-heals", build = GroupHeals },
+	{ name = "onboarding-group-panel", build = GroupPanel },
 	{ name = "onboarding-ready", build = Guide(1, function(_, ns)
 		_G.EditModeManagerFrame = { CanEnterEditMode = function() return true end }
 		ns.Onboarding:Next()

@@ -8,6 +8,8 @@ CG.Caps = {
 	spellInfo = C_Spell and C_Spell.GetSpellInfo ~= nil,
 	spellKnown = C_SpellBook and C_SpellBook.IsSpellKnown ~= nil,
 	spellOverride = C_Spell and C_Spell.GetOverrideSpell ~= nil,
+	spellRank = C_ActionBar and C_ActionBar.IsHighestSpellRank ~= nil,
+	spellSubtext = C_Spell and C_Spell.GetSpellSubtext ~= nil,
 	specialization = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization ~= nil,
 	privateAuras = C_UnitAuras and C_UnitAuras.AddPrivateAuraAnchor ~= nil,
 	cursor = GetCursorInfo ~= nil and ClearCursor ~= nil,
@@ -84,7 +86,7 @@ end
 
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED",
-	"PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE", "UPDATE_MACROS", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do events:RegisterEvent(event) end
+	"PLAYER_SPECIALIZATION_CHANGED", "PLAYER_TALENT_UPDATE", "UPDATE_MACROS", "SPELL_TEXT_UPDATE", "GROUP_ROSTER_UPDATE", "UNIT_PET" }) do events:RegisterEvent(event) end
 events:SetScript("OnEvent", function(_, event, name)
 	if event == "ADDON_LOADED" then
 		if name == addonName then
@@ -103,6 +105,9 @@ events:SetScript("OnEvent", function(_, event, name)
 		elseif CG.pendingBindings then CG:RequestBindings(true) end
 	elseif event == "GROUP_ROSTER_UPDATE" or event == "UNIT_PET" then
 		CG:RequestRoster()
+	elseif event == "SPELL_TEXT_UPDATE" then
+		-- A rank the binding grid could not name yet; the bindings stay as they are.
+		if CG.Bindings:SpellTextLoaded(name) then UF.Events:Fire("ClickGridBindingsCompiled") end
 	elseif event ~= "PLAYER_SPECIALIZATION_CHANGED" or name == "player" then
 		-- Spells, macros, talents and specialization select bindings, not styles.
 		CG:RequestBindings(true)

@@ -1,6 +1,10 @@
 local Helpers = require("helpers")
 local Mock = Helpers.Mock
 
+-- Refresh counts are held against the v1.9.0 defaults.
+before_each(function() Helpers.UseLegacyGroups(true) end)
+after_each(function() Helpers.UseLegacyGroups(false) end)
+
 describe("ClickGrid targeted refresh", function()
 	local UF, CG
 	-- In a raid every subgroup header is live.
@@ -41,6 +45,7 @@ describe("ClickGrid targeted refresh", function()
 		end
 		local button = CG:GetGridButton(frame)
 		if button.status then state.status = UF.Util.Copy(button.status.resolved) end
+		if button.targetMark then state.targetMark = UF.Util.Copy(button.targetMark.resolved) end
 		if button.slots then state.slots = UF.Util.Copy(button.slots.resolved) end
 		return state
 	end
@@ -94,9 +99,9 @@ describe("ClickGrid targeted refresh", function()
 		local counters = Observe(function() CG:Refresh() end)
 		-- Loose limits for a raid refresh: a few reflows per frame, and artwork
 		-- built per style, not per cell.
-		assert.is_true(counters.decorationReflow <= 4 * #CG.frames, "decorationReflow " .. counters.decorationReflow)
+		assert.is_true((counters.decorationReflow or 0) <= 4 * #CG.frames, "decorationReflow " .. tostring(counters.decorationReflow))
 		assert.is_nil(counters.textTagClear)
-		assert.is_true(counters.auraArtConfigBuild < #CG.frames / 3, "auraArtConfigBuild " .. counters.auraArtConfigBuild)
+		assert.is_true((counters.auraArtConfigBuild or 0) < #CG.frames / 3, "auraArtConfigBuild " .. tostring(counters.auraArtConfigBuild))
 		assert.is_nil(counters.glowLayoutWrite)
 		assert.equals(role, first.uf:GetDecorations().members.role)
 		assert.equals(status.readyCheckIcon.config, CG:GetGridButton(second).status.readyCheckIcon.config)
@@ -188,7 +193,7 @@ describe("ClickGrid targeted refresh", function()
 		assert.equals(1, counters.clickgridTargetedRefresh)
 		assert.is_nil(counters.clickgridFullRefresh)
 		assert.equals(1, counters.clickgridBindingsCompile)
-		assert.equals(2061, Cell().Member:GetAttribute("shift-spell-heal2"))
+		assert.equals("Flash Heal", Cell().Member:GetAttribute("shift-spell-heal2"))
 		assert.is_false(CG:GetGridButton(Cell().Member).status.resolved.role)
 		assert.equals(191, Cell().Member.uf.resolved.width)
 		assert.is_nil(CG.pending)
@@ -226,7 +231,7 @@ describe("ClickGrid targeted refresh", function()
 		assert.is_nil(CG:GetGridButton(inactive).inactive)
 		assert.equals(191, inactive.uf.resolved.width)
 		assert.is_false(CG:GetGridButton(inactive).status.resolved.role)
-		assert.equals(2061, inactive:GetAttribute("shift-spell-heal2"))
+		assert.equals("Flash Heal", inactive:GetAttribute("shift-spell-heal2"))
 		assert.equals(tag, inactive.tags[text])
 		assert.is_true(CG.headers.group1:GetAttribute("showRaid"))
 	end)
@@ -258,7 +263,7 @@ describe("ClickGrid click-binding plans", function()
 		end)
 		assert.equals(#CG.frames, applies)
 		for index = 1, 5 do
-			assert.equals(2061, CG.headers.party:GetAttribute("child" .. index).Member:GetAttribute("shift-spell-heal2"))
+			assert.equals("Flash Heal", CG.headers.party:GetAttribute("child" .. index).Member:GetAttribute("shift-spell-heal2"))
 		end
 	end)
 
@@ -379,7 +384,7 @@ describe("ClickGrid targeted preview refresh", function()
 		wb.dataTarget.set("source", "live")
 		CG.Config:Set("indicators.privatePosition", "TOP")
 		assert.is_false(preview.cells[1].status.GroupRoleIndicator:IsShown())
-		assert.is_false(preview.cells[2].slots.container:IsEnabled())
+		assert.is_false(preview.cells[2].slots:IsEnabled())
 		assert.is_false(preview.cells[2].member:GetFrame():IsShown())
 	end)
 

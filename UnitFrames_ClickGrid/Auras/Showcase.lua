@@ -12,6 +12,7 @@ local CARDS = {
 	{ placement = "outside", title = "Outside", note = "Icons along the cell's edge" },
 	{ placement = "inside", title = "Inside", note = "One spell per corner" },
 	{ placement = "bar", title = "Aura bar", note = "A strip under the health bar" },
+	{ placement = "markers", title = "Markers", note = "Ready set for your class" },
 }
 local ACTIVE = " |cff4fa3ff(on your frames)|r"
 local EMPTY_NOTE = "Your class has no heals or shields to show."
@@ -45,7 +46,9 @@ function Showcase:CreateCard(spec, index)
 	card.member = UF.Units:CreateFromDefinition(CG.definitions.member, card.host, CG.Config:GetStyle("member"))
 	card.member:SetCombatDeferred(true)
 	card.member:SetThemeManaged(true)
-	if spec.placement == "inside" then card.slots = card.member:Own(CG.Slots:New(card.member:GetFrame(), {})) end
+	if spec.placement == "inside" or spec.placement == "markers" then
+		card.slots = card.member:Own(CG.Slots:New(card.member:GetFrame(), {}, { unitFrame = card.member, live = false }))
+	end
 	return card
 end
 
@@ -69,10 +72,11 @@ function Showcase:ApplyCard(card, values, resolved, class, active)
 	UF.Units:ShowSample(card.member, values)
 	if card.slots then
 		local slots = {}
-		Presets.EditSlots(slots, nil, preset, "inside", class)
+		Presets.EditSlots(slots, nil, preset, placement, class)
 		card.slots:Apply(UF.Util.Merge(UF.Util.Copy(card.member:ChildConfig("auras")), slots))
 		card.slots:SetEnabled(card.slots.resolved.enabled)
-		card.slots:ShowSample(values)
+		-- The ready set also has spells outside the buff set.
+		card.slots:ShowSample({ buffs = values.buffs, markerSamples = placement == "markers" })
 	end
 	local isActive = active ~= nil and active.preset == preset and active.placement == placement
 	card.active = isActive

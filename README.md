@@ -12,6 +12,8 @@ each change.
 - Show health, power, absorb shields, cast bars, buffs and debuffs.
 - Light the end of a health bar while incoming heals go past full health
   (**Overheal**), using Blizzard's shield overflow glow.
+- See how much your own Renew, Rejuvenation, Regrowth or Riptide will still
+  heal (**Heals over time**), after the incoming heals on the health bar.
 - See how much damage your DoTs will still deal on your target or focus
   (**DoT damage**): one coloured marker per DoT inside the health bar, and a
   targeting-frame skull in the decoration stack (or a red tint) once they
@@ -24,6 +26,10 @@ each change.
 - Add a standalone player castbar with optional main-hand, off-hand and
   ranged swing timer rows, positioned independently in Edit Mode.
 - Show rogue and druid combo points on the target frame, or on the player frame.
+- Show a shaman's active totems with their time left at the player frame, and
+  dismiss one with a right-click, also in combat.
+- See when your mana starts to come back after a spell (**Five-second rule**): a
+  spark that crosses the player's mana bar.
 - Add a cropped buff/debuff icon row, alongside or instead of external icons.
 - Make dispellable debuffs stand out with an optional glow in their debuff
   type colour (**Debuff glow**): a soft halo, or the animated proc flash from
@@ -36,6 +42,9 @@ each change.
   crowd control on top.
 - Add raid markers, PvP flags, elite and rare icons, the resting zZz, and ready
   check indicators.
+- Notice low health at once (**Low health warning**): your player frame and the
+  group cells glow and turn red below a health percentage you choose, with an
+  optional pulse and red screen edge. It works in combat.
 - Fade frames when someone is out of range.
 - See your threat on your target or focus (**Threat glow**): a soft, optionally
   rounded halo in green, yellow, orange and red as your threat % climbs (or by
@@ -97,9 +106,11 @@ See the [settings guide](USER_GUIDE.md) for individual options and examples.
 
 **ClickGrid** adds a party and raid panel where you can cast spells by clicking
 group members. Choose your spells and mouse buttons, including combinations
-with Shift, Ctrl and Alt.
+with Shift, Ctrl and Alt. The mouse wheel and ten keys can cast on the member
+under your cursor too.
 
 It includes member targets, buffs and debuffs, role icons and ready checks.
+Before a pull it can show who misses your raid buffs, and one key casts them.
 You assign the healing spells yourself; if you use Clique, Clique handles
 the clicks instead.
 
@@ -107,11 +118,17 @@ the clicks instead.
 - `/ufcg bindings` — choose your click spells.
 - `/ufcg on` or `/ufcg off` — enable or disable the panel.
 
-The panel normally appears when you are in a group. Turn on **Show when solo**
-in its settings to try it on your own. Move it through **Edit Mode**.
+The panel also shows while you are alone. Turn off **Show when solo** in its
+settings to see it only in a group. Move it through **Edit Mode**.
 
-ClickGrid is experimental. Its **Hide Blizzard party and raid frames** setting
-optionally hides the native group frames while ClickGrid is enabled.
+A new profile is ready for a dungeon or a raid. Members out of range fade, and
+cells show the debuffs you can dispel, a glow for them and threat. Blizzard's
+party and raid frames are hidden while the panel is on, and a tab on the left
+screen edge has the raid tools. To keep Blizzard's frames, turn off **Hide
+Blizzard party and raid frames**. Profiles from v1.9.0 and older keep the
+settings they had.
+
+ClickGrid is experimental.
 See the [ClickGrid guide](UnitFrames_ClickGrid/README.md) for more details.
 
 ## Getting started
@@ -133,7 +150,8 @@ contains seven addon folders:
 
 Restart the game and enable the addons on the character selection screen.
 On your first login, **Getting started** lets you pick one of six preset
-looks and start playing, or customise it and choose extras first. Afterwards,
+looks and start playing, or customise it and choose extras first, such as the
+group panel. Afterwards,
 `/uf wb` opens all settings and `/uf welcome` reopens the guide.
 
 Use the attached **UnitFrames-….zip**, rather than GitHub's **Source code**

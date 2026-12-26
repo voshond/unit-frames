@@ -109,8 +109,8 @@ function Formats.Pieces(id, context)
 	return pieces, format and format.whileCasting or "keep"
 end
 
-function Formats.Tag(id)
-	return "[uf:" .. id .. "]"
+function Formats.TagName(id)
+	return "uf:" .. id
 end
 
 Formats.PVP_FLAGS = {

@@ -88,6 +88,19 @@ describe("Getting started heals on group frames #onboarding #buffs", function()
 		assert.equals(140, cg.Config.styles.member:Resolved().width)
 	end)
 
+	it("applies the ready markers of each healing class", function()
+		for _, class in ipairs({ "DRUID", "PRIEST", "PALADIN", "SHAMAN" }) do
+			local _, cg, ob = LoadWithClickGrid()
+			As(class)
+			ob.Pending:SetNewProfile(false)
+			ob.Pending:SetExtraChoice("groupHeals", "markers")
+			assert.is_true(ob.Pending:Apply())
+			assert.equals(#cg.BuffPresets.READY[class], cg.Markers.Count(cg.Config:Resolved().slots), class)
+			ob.Pending:Reset()
+			assert.equals("markers", ob.Pending:GetExtraChoice("groupHeals"), class)
+		end
+	end)
+
 	it("drops only the heals set when switched off", function()
 		local _, cg, ob = LoadWithClickGrid()
 		As("PRIEST")

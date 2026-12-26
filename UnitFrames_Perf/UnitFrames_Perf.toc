@@ -15,4 +15,6 @@ Phases.lua
 SuiteReport.lua
 Suite.lua
 Edits.lua
+RaidFightReport.lua
+RaidFight.lua
 InGameCheck.lua

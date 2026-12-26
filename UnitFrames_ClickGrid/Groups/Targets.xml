@@ -4,12 +4,12 @@
 			<Attribute name="oUF-onlyProcessChildren" type="boolean" value="true"/>
 		</Attributes>
 		<Frames>
-			<Button parentKey="Member" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
+			<Button name="$parentMember" parentKey="Member" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
 				<Attributes>
 					<Attribute name="useparent-unit" type="boolean" value="true"/>
 				</Attributes>
 			</Button>
-			<Button parentKey="Target" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
+			<Button name="$parentTarget" parentKey="Target" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
 				<Attributes>
 					<Attribute name="useparent-unit" type="boolean" value="true"/>
 					<Attribute name="unitsuffix" type="string" value="target"/>
@@ -23,7 +23,7 @@
 			<Attribute name="oUF-onlyProcessChildren" type="boolean" value="true"/>
 		</Attributes>
 		<Frames>
-			<Button parentKey="Pet" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
+			<Button name="$parentPet" parentKey="Pet" inherits="SecureUnitButtonTemplate,SecureHandlerStateTemplate,SecureHandlerEnterLeaveTemplate,PingableUnitFrameTemplate">
 				<Attributes>
 					<Attribute name="useparent-unit" type="boolean" value="true"/>
 					<Attribute name="ufcg-pet" type="boolean" value="true"/>

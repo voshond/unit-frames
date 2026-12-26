@@ -1,6 +1,6 @@
 local Helpers = require("helpers")
 
-describe("ClickGrid fixed buff slots match every rank #buffs", function()
+describe("ClickGrid buff markers match every rank #buffs", function()
 	local UF, CG, slots
 
 	before_each(function()
@@ -9,7 +9,7 @@ describe("ClickGrid fixed buff slots match every rank #buffs", function()
 	end)
 
 	local function Candidates()
-		return slots.container.__state.slots.slot1.candidateFilters.includeSpellIDs
+		return slots.candidates.slot1
 	end
 
 	it("lists every Rejuvenation rank of both ID sets for a slot set to 774", function()

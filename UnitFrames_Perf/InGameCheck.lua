@@ -49,6 +49,8 @@ Check.STEPS = {
 		text = "In a party or raid: set the ClickGrid member border to FramesUI, Threat on with Soft glow, and Dispellable debuff glow on. In combat, members join or leave: the panel resizes and the cell glows draw. Then try a Blizzard Tooltip member border: the glows still draw." },
 	{ id = "bindings", kind = "eye", task = "FUM-32", title = "Click spells",
 		text = "In /uf wb > Click spells, drag a spell onto a grid line and onto the Friendly action slot. Clear works, and the tooltips show." },
+	{ id = "hover-keys", kind = "eye", task = "UNIT-121", title = "Wheel and keys over a cell",
+		text = "In /uf wb > Click spells, give Wheel up and Key 1 (Q) a heal. Over your own cell, one wheel step and one press of Q cast once each, in and out of combat. Off the cell, the wheel zooms and Q does its normal job." },
 	{ id = "lab", kind = "eye", task = "FUL-17", title = "Secret glow colour",
 		text = "Type /fui lab, target an enemy and pull it. The lab runs 1 second into combat and saves its answers. Swatch A matches swatch B; C is twice as strong." },
 	{ id = "copies", kind = "eye", task = "FUM-30", title = "Other FramesUI copies (optional)",

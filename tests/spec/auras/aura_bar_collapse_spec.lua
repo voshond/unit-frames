@@ -277,7 +277,7 @@ describe("Collapsing icon row", function()
 		local element = UF.oUF.elements.Health
 		frame.__unit = "player"
 		element.enable(frame, "player")
-		assert.has_no_error(function() element.update(frame, "UNIT_HEALTH", "player") end)
+		assert.has_no_error(function() element.update(frame, "ForceUpdate", "player") end)
 		assert.equals(200, frame.Health.DamageAbsorb:GetValue().secretValue)
 		assert.equals(inner.bar:GetWidth(), frame.Health.DamageAbsorb:GetWidth())
 		element.disable(frame)

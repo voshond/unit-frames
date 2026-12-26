@@ -37,9 +37,14 @@ for _, item in ipairs(PLACED) do PLACEMENT_KEYS[item[1]] = UF.IconPlacement.Pref
 -- Private aura row offsets from the cell edge it sits on.
 local PRIVATE_INSETS = { RIGHT = { -2, 0 }, LEFT = { 2, 0 }, TOP = { 0, -2 }, BOTTOM = { 0, 2 }, CENTER = { 0, 0 } }
 
--- Blizzard's compact raid frame aggro highlight, made to cover a whole frame.
--- (UI-RaidFrame-Threat is an 8px status dot and turns into a diamond when stretched.)
-local THREAT_ATLAS = "RaidFrame-AgroFrame"
+-- The marks of a cell, over its bars and border, each in a shape of its own,
+-- so a targeted tank with a debuff shows all three: threat is a line on the
+-- edge with a glow, the target light from the top, a debuff light from the bottom.
+-- Their levels above the cell.
+local MARK_LEVELS = { target = 23, threat = 22, dispel = 21 }
+function CG.CreateMark(key, parent, button)
+	return UF.Glow.Create(parent, button, MARK_LEVELS[key])
+end
 
 -- Spirit healer artwork used by the original resurrection indicator.
 local DEATH_ATLAS = "RaidFrame-Icon-Rez"
@@ -48,9 +53,12 @@ local RESURRECTION_COLOR = CreateColor(0, 1, 0, 1)
 --[[
 UFCG_DeathIndicator: a texture shown while the unit is dead or a ghost.
 Releasing changes health, so UNIT_HEALTH also covers other members becoming
-ghosts. An opaque state counts as alive, like oUF's opaque leader flag.
+ghosts; it comes in bursts and redraws once per rendered frame. An opaque
+state counts as alive, like oUF's opaque leader flag.
 ]]
-local function UpdateDeath(frame)
+local DEATH_UNITLESS_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
+
+local function ShowDeath(frame)
 	local element, unit = frame.UFCG_DeathIndicator, frame.__unit
 	local dead, ghost = false, false
 	if unit then dead, ghost = UnitIsDead(unit), UnitIsGhost(unit) end
@@ -68,19 +76,35 @@ local function UpdateDeath(frame)
 	if element.PostUpdate then element:PostUpdate(dead, ghost) end
 end
 
+local deathQueue = UF.FrameQueue:New(function(frame)
+	if frame.UFCG_DeathIndicator then ShowDeath(frame) end
+end)
+
+local function UpdateDeath(frame)
+	deathQueue:Remove(frame)
+	ShowDeath(frame)
+end
+
+local function QueueDeath(frame)
+	deathQueue:Add(frame)
+end
+
 local function EnableDeath(frame)
 	if not frame.UFCG_DeathIndicator then return end
 	frame.UFCG_DeathIndicator.deathPresent = nil
-	frame:RegisterEvent("UNIT_HEALTH", UpdateDeath)
+	frame:RegisterEvent("UNIT_HEALTH", QueueDeath)
 	frame:RegisterEvent("UNIT_CONNECTION", UpdateDeath)
-	for _, event in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
+	for _, event in ipairs(DEATH_UNITLESS_EVENTS) do
 		frame:RegisterEvent(event, UpdateDeath, true)
 	end
 	return true
 end
 
 local function DisableDeath(frame)
-	for _, event in ipairs({ "UNIT_HEALTH", "UNIT_CONNECTION", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
+	deathQueue:Remove(frame)
+	frame:UnregisterEvent("UNIT_HEALTH", QueueDeath)
+	frame:UnregisterEvent("UNIT_CONNECTION", UpdateDeath)
+	for _, event in ipairs(DEATH_UNITLESS_EVENTS) do
 		frame:UnregisterEvent(event, UpdateDeath)
 	end
 	local element = frame.UFCG_DeathIndicator
@@ -100,10 +124,9 @@ with their border and glows off make no FramesUI texture.
 ]]
 local RegisterDispel
 
--- The cell's known size and the glow art's border size and texel on it.
-local function CellMetrics(status)
-	local uf = status.unitFrame
-	local size, texel = UF.Glow.Metrics(status.button, uf.resolved.border)
+-- A bar's known size and the glow art's border size and texel on it.
+function CG.CellMetrics(button, uf)
+	local size, texel = UF.Glow.Metrics(button, uf.resolved.border)
 	return uf.layout.width, uf.layout.height, size, texel
 end
 
@@ -115,20 +138,16 @@ local function ColorThreat(threat, r, g, b, a)
 	threat.color = color
 	color[1], color[2], color[3], color[4] = r, g, b, a
 	UF.Perf:Count("threatGlowWrite")
-	if threat.glow then
-		UF.Glow.SetColor(threat.Glow, r, g, b, a)
-	else
-		threat.Highlight:SetVertexColor(r, g, b, a)
-	end
+	UF.Glow.SetColor(threat.glow and threat.Glow or threat.Highlight, r, g, b, a)
 end
 
 --[[
-UFCG_DispelGlow: a glow around the cell while the member has a dispellable
+UFCG_DispelGlow: light from the cell's bottom edge while the member has a dispellable
 debuff. Auras are secret, so a hidden native aura slot is the gate: the
 engine shows its button only while a matching debuff exists, and tints the
-glow pieces registered on it by dispel type (native colours). The glow is
-owned by that button but covers the whole cell, one level below it so the
-cell sits on top (Glow.Create with `under`); no aura data is read.
+texture registered on it by dispel type (native colours). The light is owned
+by that button but covers the whole cell, above its bars: cells stand one
+unit apart, so a glow around or under them has no room. No aura data is read.
 ]]
 local function UpdateDispel(frame)
 	if frame.__unit then frame.UFCG_DispelGlow:SetDispelUnit(frame.__unit) end
@@ -195,9 +214,10 @@ function Status:OnCreate(button, spec)
 	self.frame = overlay
 
 	-- oUF calls these after native updates, also in combat: only plain
-	-- addon hosts move, never the protected button.
-	local function Reflow()
-		if not self.released then self.unitFrame:GetDecorations():Reflow() end
+	-- addon hosts move, never the protected button. Every roster event updates
+	-- the icons of every member, mostly without a change.
+	local function UpdateStack()
+		if not self.released then self.unitFrame:GetDecorations():Update() end
 	end
 	self.hosts = {}
 	self.placementWidgets = {}
@@ -216,7 +236,7 @@ function Status:OnCreate(button, spec)
 		for _, element in ipairs(item[2]) do
 			local icon = ready and ready:GetWidget() or host:CreateTexture(nil, "OVERLAY")
 			icon:SetAllPoints(host)
-			icon.PostUpdate = Reflow
+			icon.PostUpdate = UpdateStack
 			icon:Hide()
 			self[element] = icon
 			widgets[#widgets + 1] = icon
@@ -241,9 +261,7 @@ function Status:OnCreate(button, spec)
 
 	local threat = Host(overlay)
 	threat:SetAllPoints(button)
-	threat.Highlight = threat:CreateTexture(nil, "OVERLAY")
-	threat.Highlight:SetAtlas(THREAT_ATLAS)
-	threat.Highlight:SetAllPoints()
+	threat.Highlight = CG.CreateMark("threat", threat, button)
 	-- Under the cell like the unit frames' glows; the host still toggles it.
 	threat.Glow = UF.Glow.Create(threat, button)
 	threat.Override = Threat
@@ -297,33 +315,29 @@ function Status:InitDispelSlot(slot)
 	slot:SetSize(1, 1)
 	slot:SetPoint("CENTER", self.frame, "CENTER")
 	-- Its art comes with the first restyle that has the glow on.
-	local glow = UF.Glow.Create(slot, self.button)
+	local glow = CG.CreateMark("dispel", slot, self.button)
 	glow:Show()
 	self.dispelSlot, self.dispelGlow = slot, glow
 end
 
 function Status:SetDispelUnit(unit)
-	if self.dispelContainer:GetUnit() ~= unit then self.dispelContainer:SetUnit(unit) end
+	UF.AuraContainers.Follow(self.dispelContainer, unit)
+end
+
+-- The opacity is the holder's: the engine's tint replaces a texture's alpha.
+local function DrawDispel(status, glow)
+	UF.Glow.SyncLevel(glow)
+	glow:SetAlpha(status.resolved.dispelGlow.opacity)
+	return UF.Glow.Beam(glow, "BOTTOM", status.unitFrame.layout.height)
 end
 
 -- The live glow descends from a native aura button, which denies addon access
 -- while aura data is secret: restyle it at the next combat end then.
--- The compact glow's pieces take the engine's tint; a new cell size swaps
--- the registered pieces, removing the old ones from the engine first.
 local function RestyleDispel(status)
-	local glow, slot = status.dispelGlow, status.dispelSlot
-	if not (status.resolved.dispel or glow.compact) then return end
-	UF.Glow.SyncLevel(glow)
-	local width, height, cell = CellMetrics(status)
-	local compact, previous = UF.Glow.Compact(glow, width, height, cell, status.resolved.dispelGlow.opacity)
-	if previous then
-		for _, piece in ipairs(select(2, previous:GetTextures())) do
-			slot:RemoveDispelTypeTexture(piece)
-			piece:Hide()
-		end
-	end
-	if compact and (previous or not glow.registered) then
-		RegisterDispel(slot, glow.textures)
+	local glow = status.dispelGlow
+	if not (status.resolved.dispel or glow.beam) then return end
+	if DrawDispel(status, glow) and not glow.registered then
+		RegisterDispel(status.dispelSlot, glow.textures)
 		glow.registered = true
 	end
 end
@@ -360,9 +374,10 @@ function Status:LayoutIcons()
 	self.readyCheckIcon:Apply(UF.Schema.Memo(UF.IconPlacement.Read, cfg, PLACEMENT_KEYS.ready))
 	self.readyCheckIcon:Layout(self.unitFrame:GetLayoutContext())
 	self.frame:SetFrameLevel(self.button:GetFrameLevel() + 20)
-	-- Glows stay under the cell whatever its level (the dispel slot's glow
-	-- with its restyle, which waits for combat to end).
+	-- Glows keep their distance from the cell whatever its level (the dispel
+	-- slot's glow with its restyle, which waits for combat to end).
 	UF.Glow.SyncLevel(self.ThreatIndicator.Glow)
+	UF.Glow.SyncLevel(self.ThreatIndicator.Highlight)
 	if self.dispelSample then UF.Glow.SyncLevel(self.dispelSample) end
 	for _, item in ipairs(PLACED) do
 		local key = item[1]
@@ -399,10 +414,12 @@ local function Apply(self, cfg)
 	local threat, glow = self.ThreatIndicator, cfg.threatStyle == "glow"
 	threat.Highlight:SetShown(not glow)
 	threat.Glow:SetShown(glow)
-	if glow and (cfg.threat or threat.Glow.box) then
-		UF.Glow.SyncLevel(threat.Glow)
-		local width, height, size, texel = CellMetrics(self)
-		UF.Glow.Apply(threat.Glow, cfg.threatGlow, width, height, size, texel)
+	local shown = glow and threat.Glow or threat.Highlight
+	if cfg.threat or shown.box then
+		UF.Glow.SyncLevel(shown)
+		local width, height, size, texel = CG.CellMetrics(button, self.unitFrame)
+		if glow then UF.Glow.Apply(shown, cfg.threatGlow, width, height, size, texel)
+		else UF.Glow.Edge(shown, width, height, size, texel, 1) end
 	end
 	-- Only the shown presentation takes threat colours: a new style takes
 	-- the last one now.
@@ -421,7 +438,7 @@ local function Apply(self, cfg)
 	end
 	Bind("UFCG_DispelGlow", cfg.dispel and self.dispelContainer and self or nil)
 	if self.dispelSample then
-		self:ApplyDispelSample()
+		DrawDispel(self, self.dispelSample)
 		if not cfg.dispel then self.dispelSample:Hide() end
 	end
 	local private = self.PrivateAuras
@@ -456,6 +473,7 @@ function Status:OnRelease()
 		UF.AfterCombat:Cancel(self, "dispelRestyle")
 	end
 	UF.Glow.Release(self.ThreatIndicator.Glow)
+	UF.Glow.Release(self.ThreatIndicator.Highlight)
 	local readyCheck = self.unitFrame:GetReadyCheck()
 	if readyCheck then readyCheck:Detach(self.readyCheckIcon) end
 	local stack = self.unitFrame:GetDecorations()
@@ -513,24 +531,11 @@ function Status:ShowSample(index, ready, values)
 	local dispel = cfg.dispel and SampleDispel(cfg, values and values.debuffs)
 	if dispel then
 		if not self.dispelSample then
-			self.dispelSample = UF.Glow.Create(self.frame, self.button)
-			self:ApplyDispelSample()
+			self.dispelSample = CG.CreateMark("dispel", self.frame, self.button)
+			DrawDispel(self, self.dispelSample)
 		end
 		UF.Glow.SetColor(self.dispelSample, AuraUtil.GetAuraBorderColor(dispel.dispelName):GetRGBA())
 	end
 	if self.dispelSample then self.dispelSample:SetShown(dispel and true or false) end
 	self.unitFrame:GetDecorations():Reflow()
-end
-
--- The preview's dispel glow: plain samples, coloured by us. New pieces for a
--- new cell size take the colour the old ones showed.
-function Status:ApplyDispelSample()
-	local sample = self.dispelSample
-	UF.Glow.SyncLevel(sample)
-	local width, height, cell = CellMetrics(self)
-	local _, previous = UF.Glow.Compact(sample, width, height, cell, self.resolved.dispelGlow.opacity)
-	if not previous then return end
-	for _, piece in ipairs(select(2, previous:GetTextures())) do piece:Hide() end
-	local color = sample.color
-	if color then UF.Glow.SetColor(sample, color[1], color[2], color[3], color[4]) end
 end

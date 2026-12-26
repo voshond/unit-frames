@@ -110,8 +110,8 @@ describe("Lazy live aura containers", function()
 		local cell = CG.headers.party:GetAttribute("child1")
 		assert.is_not_nil(cell.Member.uf:GetPart("auras"):GetContainer("buffs"))
 		for _, uf in ipairs({ cell.Member.uf, cell.Target.uf }) do
-			assert.is_nil(uf:GetPart("auraBar"):GetContainer("buffs"))
+			assert.is_nil(uf:GetPart("auraBar"))
 		end
-		assert.is_nil(cell.Target.uf:GetPart("auras"):GetContainer("buffs"))
+		assert.is_nil(cell.Target.uf:GetPart("auras"))
 	end)
 end)

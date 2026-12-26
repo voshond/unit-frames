@@ -236,9 +236,29 @@ class BuffCatalogTests(unittest.TestCase):
         self.assertIn("[417068] = 774,", output)
         self.assertIn("[417057] = true,", output)
 
+    def test_aura_names_group_every_rank_of_a_spell(self):
+        groups = catalog.compile_aura_names(self.tables)
+        renew = next(ids for ids in groups if 139 in ids)
+        self.assertIn(425268, renew)
+        self.assertNotIn(774, renew)
+        self.assertEqual(sorted(renew), renew)
+        output = catalog.lua_aura_names(groups, self.pin)
+        self.assertIn("\n" + " ".join(map(str, renew)) + "\n", output)
+
     def test_buff_generation_is_independent_of_input_order(self):
         reversed_tables = {name: list(reversed(rows)) for name, rows in self.tables.items()}
         self.assertEqual(self.buffs, catalog.compile_buffs(reversed_tables, self.pin, self.extras))
+
+    def test_heals_over_time_carry_their_tick_data(self):
+        hots = catalog.compile_hots(self.tables, self.buffs)
+        self.assertEqual({139, 774, 8936, 408521}, {hot["family"] for hot in hots.values()})
+        self.assertEqual((139, 15000, 3000, 9), tuple(hots[139][key] for key in ("family", "durationMs", "periodMs", "basePoints")))
+        self.assertEqual((21000, 13), (hots[8936]["durationMs"], hots[8936]["basePoints"]), "the direct heal is left out")
+        self.assertAlmostEqual(0.2, hots[774]["healingPowerCoefficient"], 6)
+        self.assertIn("[139] = { family = 139, durationMs = 15000, periodMs = 3000, basePoints = 9,", catalog.lua_hots(self.pin, hots))
+        with self.assertRaisesRegex(ValueError, "review HOT_ROOTS"):
+            catalog.compile_hots(self.tables, self.buffs, (17,))
+
 
 if __name__ == "__main__":
     unittest.main()

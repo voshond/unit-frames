@@ -8,7 +8,7 @@ for _, format in ipairs(ns.Formats.list) do
 		return format.text(unit)
 	end
 	if format.events then
-		oUF.Tags.Events[name] = format.events
+		ns.TextEvents.Events[name] = format.events
 		for event in format.events:gmatch("%S+") do
 			if format.sharedEvents and format.sharedEvents[event] then
 				oUF.Tags.SharedEvents[event] = true
@@ -83,6 +83,64 @@ end
 
 oUF:AddElement("UF_ComboPoints", UpdateComboPoints, EnableComboPoints, DisableComboPoints)
 
+--[[
+UF_Totems: the player's totems (frame.UF_Totems = Totems). Our own element,
+not oUF's Totems: that one moves and shows its widgets on enable, which a
+secure dismiss button does not allow in combat, and it does not expect a slot
+the client returns nothing for. The event names one slot; all four are read
+again, which also covers a totem that replaces another.
+]]
+local TOTEM_EVENTS = { "PLAYER_TOTEM_UPDATE", "PLAYER_ENTERING_WORLD" }
+
+local function UpdateTotems(self)
+	Drivers.UpdateTotems(self.UF_Totems)
+end
+
+local function EnableTotems(self, unit)
+	if not self.UF_Totems or unit ~= "player" then return end
+	for _, event in ipairs(TOTEM_EVENTS) do self:RegisterEvent(event, UpdateTotems, true) end
+	self.UF_Totems:SetInteractive(true)
+	return true
+end
+
+local function DisableTotems(self)
+	for _, event in ipairs(TOTEM_EVENTS) do self:UnregisterEvent(event, UpdateTotems) end
+	self.UF_Totems:SetInteractive(false)
+	self.UF_Totems:ClearTotems()
+end
+
+oUF:AddElement("UF_Totems", UpdateTotems, EnableTotems, DisableTotems)
+
+--[[
+UF_FiveSecondRule: the spark that crosses the player's mana bar in the five
+seconds after a spell that cost mana (frame.UF_FiveSecondRule = the power
+bar's FiveSecondRule). The client runs the spark; this only starts it and
+hides it while the bar shows another resource.
+]]
+local function UpdateFiveSecondRule(self)
+	self.UF_FiveSecondRule:SetManaShown(Drivers.ShowsMana(self.__unit))
+end
+
+local function StartFiveSecondRule(self, _, unit, _, spellID)
+	if unit == "player" and Drivers.CostsMana(spellID) then self.UF_FiveSecondRule:Start() end
+end
+
+local function EnableFiveSecondRule(self, unit)
+	if not self.UF_FiveSecondRule or unit ~= "player" then return end
+	self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", StartFiveSecondRule)
+	self:RegisterEvent("UNIT_DISPLAYPOWER", UpdateFiveSecondRule)
+	UpdateFiveSecondRule(self)
+	return true
+end
+
+local function DisableFiveSecondRule(self)
+	self:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED", StartFiveSecondRule)
+	self:UnregisterEvent("UNIT_DISPLAYPOWER", UpdateFiveSecondRule)
+	if self.UF_FiveSecondRule then self.UF_FiveSecondRule:Stop() end
+end
+
+oUF:AddElement("UF_FiveSecondRule", UpdateFiveSecondRule, EnableFiveSecondRule, DisableFiveSecondRule)
+
 local function UpdateResting(self)
 	self.UF_Resting:SetResting(self.__unit == "player" and IsResting())
 end
@@ -107,17 +165,28 @@ oUF:AddElement("UF_Resting", UpdateResting, EnableResting, DisableResting)
 UF_UnitState: the dead/ghost and offline looks (frame.UF_UnitState =
 UnitFrame), read by Drivers.UnitState. Releasing changes health before the
 ghost state, so the player's death events and unit flags redraw it too.
+UNIT_HEALTH comes in bursts: it redraws once per rendered frame.
 ]]
-local UNIT_STATE_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_CONNECTION" }
+local UNIT_STATE_UNIT_EVENTS = { "UNIT_FLAGS", "UNIT_CONNECTION" }
 local UNIT_STATE_PLAYER_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
+
+local unitStateQueue = ns.FrameQueue:New(function(self)
+	if self.UF_UnitState then self.UF_UnitState:SetUnitState(Drivers.UnitState(self.__unit)) end
+end)
 
 local function UpdateUnitState(self, _, unit)
 	if unit and unit ~= self.__unit then return end
+	unitStateQueue:Remove(self)
 	self.UF_UnitState:SetUnitState(Drivers.UnitState(self.__unit))
+end
+
+local function QueueUnitState(self, _, unit)
+	if unit == self.__unit then unitStateQueue:Add(self) end
 end
 
 local function EnableUnitState(self)
 	if not self.UF_UnitState then return end
+	self:RegisterEvent("UNIT_HEALTH", QueueUnitState)
 	for _, event in ipairs(UNIT_STATE_UNIT_EVENTS) do
 		self:RegisterEvent(event, UpdateUnitState)
 	end
@@ -128,6 +197,8 @@ local function EnableUnitState(self)
 end
 
 local function DisableUnitState(self)
+	unitStateQueue:Remove(self)
+	self:UnregisterEvent("UNIT_HEALTH", QueueUnitState)
 	for _, event in ipairs(UNIT_STATE_UNIT_EVENTS) do
 		self:UnregisterEvent(event, UpdateUnitState)
 	end
@@ -138,6 +209,28 @@ local function DisableUnitState(self)
 end
 
 oUF:AddElement("UF_UnitState", UpdateUnitState, EnableUnitState, DisableUnitState)
+
+--[[
+UF_HealthColor: recolours a class-coloured health bar when the unit's name
+arrives (frame.UF_HealthColor = UnitFrame), which may be when the client
+learns its class, as in Blizzard's CompactUnitFrame. The Health element
+colours the bar on every other occasion, so a full update does nothing here.
+]]
+local function UpdateHealthColor(self, event, unit)
+	if event == "UNIT_NAME_UPDATE" then ns.HealthUpdate.UpdateColor(self, event, unit) end
+end
+
+local function EnableHealthColor(self)
+	if not self.UF_HealthColor then return end
+	self:RegisterEvent("UNIT_NAME_UPDATE", UpdateHealthColor)
+	return true
+end
+
+local function DisableHealthColor(self)
+	self:UnregisterEvent("UNIT_NAME_UPDATE", UpdateHealthColor)
+end
+
+oUF:AddElement("UF_HealthColor", UpdateHealthColor, EnableHealthColor, DisableHealthColor)
 
 --[[
 UF_Threat: the threat glow (frame.UF_Threat = UnitFrame), read by
@@ -405,15 +498,21 @@ UF_PendingDamage: the player's DoT damage still to come on the unit
 (frame.UF_PendingDamage = the health bar's PendingDamage), from ns.DotTracker,
 with party members' DoTs (ns.DotParty) while the frame shares them.
 The tracker runs while any frame shows it and announces changes per mob;
-unit changes come through oUF's own full updates.
+unit changes come through oUF's own full updates. Only those give the
+procs' aura slot its unit: DoT changes come with every tick, and each SetUnit
+rebuilds the slot's auras.
 ]]
-local function UpdatePendingDamage(self)
+local function UpdateDots(self)
 	local pending, tracker = self.UF_PendingDamage, ns.DotTracker
 	local total, count, entries = tracker:Breakdown(tracker:KeyFor(self.__unit), pending:GetWaitMode(), pending.liveEntries,
 		pending:CountsCrits(), pending:SharesWithParty())
 	pending.liveEntries = entries
-	pending:SetUnit(self.__unit)
 	pending:SetDots(entries, count, total)
+end
+
+local function UpdatePendingDamage(self)
+	self.UF_PendingDamage:SetUnit(self.__unit)
+	UpdateDots(self)
 end
 
 local function EnablePendingDamage(self)
@@ -422,7 +521,7 @@ local function EnablePendingDamage(self)
 	ns.DotTracker:Acquire(self)
 	if pending:SharesWithParty() then ns.DotParty:Acquire(self) end
 	ns.Events.RegisterCallback(self, "DotsChanged", function(_, key)
-		if self.UF_PendingDamage and key == ns.DotTracker:KeyFor(self.__unit) then UpdatePendingDamage(self) end
+		if self.UF_PendingDamage and key == ns.DotTracker:KeyFor(self.__unit) then UpdateDots(self) end
 	end)
 	return true
 end
@@ -435,6 +534,34 @@ local function DisablePendingDamage(self)
 end
 
 oUF:AddElement("UF_PendingDamage", UpdatePendingDamage, EnablePendingDamage, DisablePendingDamage)
+
+--[[
+UF_PendingHealing: the healing the player's heals over time still have to do
+on the unit (frame.UF_PendingHealing = the health bar's PendingHealing), from
+ns.HotTracker. The tracker runs while any frame shows it; the health update
+gives the bar its scale. Only full updates give it the unit: HotsChanged comes
+with every tick, and SetUnit rebuilds the native slots' auras.
+]]
+local function UpdatePendingHealing(self)
+	self.UF_PendingHealing:SetUnit(self.__unit)
+end
+
+local function EnablePendingHealing(self)
+	if not self.UF_PendingHealing then return end
+	ns.HotTracker:Acquire(self)
+	ns.Events.RegisterCallback(self, "HotsChanged", function(_, key)
+		if self.UF_PendingHealing then self.UF_PendingHealing:HealsChanged(key) end
+	end)
+	return true
+end
+
+local function DisablePendingHealing(self)
+	ns.Events.UnregisterCallback(self, "HotsChanged")
+	ns.HotTracker:Release(self)
+	if self.UF_PendingHealing then self.UF_PendingHealing:SetUnit(nil) end
+end
+
+oUF:AddElement("UF_PendingHealing", UpdatePendingHealing, EnablePendingHealing, DisablePendingHealing)
 
 --[[
 UF_ExecuteIcon: the player's execute ability while its hit would kill the
@@ -471,3 +598,88 @@ local function DisableExecuteIcon(self)
 end
 
 oUF:AddElement("UF_ExecuteIcon", UpdateExecuteIcon, EnableExecuteIcon, DisableExecuteIcon)
+
+--[[
+UF_Happiness: the mood of the player's pet (frame.UF_Happiness =
+HappinessIcon). oUF's own Happiness element only accepts the "pet" unit, but
+a group panel's pet can have a raid pet token. The event names the pet by a
+token of its own choice, so it is registered unit-less and the mood read again.
+]]
+local function UpdateHappiness(self)
+	self.UF_Happiness:SetMood(Drivers.PetMood(self.__unit))
+end
+
+local function EnableHappiness(self)
+	if not self.UF_Happiness then return end
+	self:RegisterEvent("UNIT_HAPPINESS", UpdateHappiness, true)
+	return true
+end
+
+local function DisableHappiness(self)
+	self:UnregisterEvent("UNIT_HAPPINESS", UpdateHappiness)
+	if self.UF_Happiness then self.UF_Happiness:SetMood(nil) end
+end
+
+oUF:AddElement("UF_Happiness", UpdateHappiness, EnableHappiness, DisableHappiness)
+
+--[[
+UF_LowHealth: the low health warning (frame.UF_LowHealth = LowHealth), read by
+Drivers.LowHealth. An element of its own, so the health bar's updates stay
+independent of it. Deaths and releases redraw it as in UF_UnitState; health
+comes in bursts and redraws it once per rendered frame.
+]]
+local LOW_HEALTH_VALUE_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH" }
+local LOW_HEALTH_UNIT_EVENTS = { "UNIT_FLAGS", "UNIT_CONNECTION" }
+
+local function WriteLowHealth(self)
+	local warning = self.UF_LowHealth
+	if not warning then return end
+	ns.Perf:Count("lowHealthWrite")
+	warning:SetWarning(Drivers.LowHealth(self.__unit, warning.resolved.threshold))
+end
+
+local lowHealthQueue = ns.FrameQueue:New(WriteLowHealth)
+
+local function UpdateLowHealth(self, _, unit)
+	if unit and unit ~= self.__unit then return end
+	lowHealthQueue:Remove(self)
+	WriteLowHealth(self)
+end
+
+local function QueueLowHealth(self, _, unit)
+	if unit == self.__unit then lowHealthQueue:Add(self) end
+end
+
+local function EnableLowHealth(self)
+	if not self.UF_LowHealth then return end
+	for _, event in ipairs(LOW_HEALTH_VALUE_EVENTS) do
+		self:RegisterEvent(event, QueueLowHealth)
+	end
+	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
+		self:RegisterEvent(event, UpdateLowHealth)
+	end
+	for _, event in ipairs(UNIT_STATE_PLAYER_EVENTS) do
+		self:RegisterEvent(event, UpdateLowHealth, true)
+	end
+	self.UF_LowHealth:SetOnScreen(true)
+	return true
+end
+
+local function DisableLowHealth(self)
+	lowHealthQueue:Remove(self)
+	for _, event in ipairs(LOW_HEALTH_VALUE_EVENTS) do
+		self:UnregisterEvent(event, QueueLowHealth)
+	end
+	for _, event in ipairs(LOW_HEALTH_UNIT_EVENTS) do
+		self:UnregisterEvent(event, UpdateLowHealth)
+	end
+	for _, event in ipairs(UNIT_STATE_PLAYER_EVENTS) do
+		self:UnregisterEvent(event, UpdateLowHealth)
+	end
+	if self.UF_LowHealth then
+		self.UF_LowHealth:SetOnScreen(false)
+		self.UF_LowHealth:SetWarning(nil)
+	end
+end
+
+oUF:AddElement("UF_LowHealth", UpdateLowHealth, EnableLowHealth, DisableLowHealth)

@@ -263,7 +263,7 @@ describe("Threat text #threat", function()
 			assert.is_true(found)
 		end
 		assert.is_true(ns.oUF.Tags.SharedEvents.UNIT_THREAT_SITUATION_UPDATE)
-		assert.is_not_nil(ns.oUF.Tags.Events["uf:threat"]:find("UNIT_THREAT_LIST_UPDATE", 1, true))
+		assert.is_not_nil(ns.TextEvents.Events["uf:threat"]:find("UNIT_THREAT_LIST_UPDATE", 1, true))
 		assert.equals("Threat", source.group)
 		assert.equals("100%", ns.Formats.Get("threat").sample({ threat = 100 }))
 		assert.equals("", ns.Formats.Get("threat").sample({ threat = 0.4 }))

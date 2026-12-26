@@ -4,7 +4,8 @@ local Castbar, Portrait, Auras = ns.Components.Castbar, ns.Components.Portrait, 
 local RaidTarget, PvPFlag, Classification = ns.Components.RaidTarget, ns.Components.PvPFlag, ns.Components.Classification
 local ReadyCheckIcon, PointBar = ns.Components.ReadyCheckIcon, ns.Components.PointBar
 local RestingIcon, ExecuteIcon = ns.Components.RestingIcon, ns.Components.ExecuteIcon
-local CategoryAuras = ns.Components.CategoryAuras
+local HappinessIcon, LowHealth = ns.Components.HappinessIcon, ns.Components.LowHealth
+local CategoryAuras, Totems = ns.Components.CategoryAuras, ns.Components.Totems
 
 --[[
 A unit frame made of rows stacked top to bottom inside one bordered frame.
@@ -23,9 +24,13 @@ Optional extras:
   executeIcon  the player's execute ability while its hit would kill the
             unit (target), placed like the raid marker
   restingIcon  the player's resting zZz, placed like the raid marker
+  happiness  the player's hunter pet's mood, placed like the raid marker
   readyCheckIcon  ready check mark, driven with the ready check tints
   categoryAuras  crowd control and defensive auras over the portrait or
             on an edge anchor
+  totems    the player's active totems with their time left, on any side
+  lowHealth  a glow, a tint and optionally a screen edge while the unit's
+            health is below a limit
 
 Edge icons (the raid marker, PvP flag, elite marker, resting zZz and
 companions' status icons) share one
@@ -38,6 +43,7 @@ spec:
   frame     use this frame as the root (the oUF unit button); else one is created
   width     default width (of the rows area, including the border padding)
   borderDefaults  frame border option defaults, e.g. { enabled = false }
+  rangeDefaults  out-of-range opacity option defaults, e.g. { enabled = true }
   hoverDefaults  mouseover highlight option defaults, e.g. { color = { 0.2, 0.8, 1, 0.35 } }
   resting  offer the resting border (player)
   threat    { defaults } to offer the threat glow: the player's threat on the
@@ -45,6 +51,8 @@ spec:
   playerFrame  the frame always shows the player: its texts offer player-only
             sources (XP, resting)
   readyCheck  offer ready check bar tints
+  lazyParts  create a part or row text the first time it is switched on, so
+            many small frames (group cells) hold only what they show
   rows      array of {
               key, label,
               spec      TextBar spec (segments, colorInherit, formats, textDefaults)
@@ -52,17 +60,20 @@ spec:
               options   extra row options (schema entries), e.g. health colour mode
             }
   portrait, castbar, comboPoints, auras, auraBar, raidTarget, pvp, classification,
-  executeIcon, restingIcon, readyCheckIcon, categoryAuras
+  executeIcon, restingIcon, happiness, readyCheckIcon, categoryAuras, totems, lowHealth
             { defaults, ... } to offer that part (see UnitFrame.PARTS;
             classification also offers the Elite & rare border, except on
             the player frame;
             auras also take cancelBuffs and clickThrough; auraBar takes
             collapsible: the row can lend its space to the health bar;
             comboPoints takes available = false: the player's class has none,
-            so the row takes no space)
+            so the row takes no space; totems with available = false offers
+            the settings only, without a component;
+            lowHealth takes screen: offer the red screen edge)
 
 Access: GetRow(key) and GetPart(key) return a row's TextBar or a present
 part's component; Rows() and Parts() iterate them with their resolved config.
+With lazyParts, a part that was never switched on is not present.
 GetReadyCheck() returns the ReadyCheck presenter when the spec offers one.
 SetUnitState(state) shows the dead/ghost ("dead") or offline look (bars,
 portrait, border, texts); nil restores the frame. SetThreat(status, percent)
@@ -130,9 +141,12 @@ Adding a part here is enough for schema, lifecycle and iteration; its data
   schema(partSpec)     the part's option group (beforeRows: listed above the rows)
   create(frame, ps, native)  builds the component (first, see
                        Component:NewChild); native: the frame uses native
-                       layout (see IsNativeLayout)
+                       layout (see IsNativeLayout). On a lazyParts frame it
+                       runs when the part's `enabled` option is first on
   apply(part, cfg)     optional, after the part's config is applied
   stack                a StackIcon: joins the frame's DecorationStack
+  omit(partSpec)       optional: true leaves the component out and keeps the
+                       settings (a profile can be shared between classes)
 ]]
 UnitFrame.PARTS = {
 	{ key = "portrait", label = "Portrait", beforeRows = true,
@@ -196,6 +210,10 @@ UnitFrame.PARTS = {
 			return ns.Components.AuraBar:New(frame, config,
 				{ clickThrough = true, collapsible = partSpec.collapsible, schemaOwner = schemaOwner })
 		end },
+	{ key = "totems", label = "Totems",
+		schema = function() return Totems.schema end,
+		omit = function(partSpec) return partSpec.available == false end,
+		create = function(frame, _, _, config) return Totems:New(frame, config) end },
 	{ key = "raidTarget", label = "Raid target icon", stack = true,
 		schema = function() return RaidTarget.schema end,
 		create = function(frame, _, native, config) return RaidTarget:New(frame, config, { nativeLayout = native }) end },
@@ -211,6 +229,9 @@ UnitFrame.PARTS = {
 	{ key = "restingIcon", label = "Resting icon", stack = true,
 		schema = function() return RestingIcon.schema end,
 		create = function(frame, _, native, config) return RestingIcon:New(frame, config, { nativeLayout = native }) end },
+	{ key = "happiness", label = "Pet mood icon", stack = true,
+		schema = function() return HappinessIcon.schema end,
+		create = function(frame, _, native, config) return HappinessIcon:New(frame, config, { nativeLayout = native }) end },
 	{ key = "readyCheckIcon", label = "Ready check icon", stack = true,
 		schema = function() return ReadyCheckIcon.schema end,
 		create = function(frame, _, native, config) return ReadyCheckIcon:New(frame, config, { nativeLayout = native }) end },
@@ -219,7 +240,47 @@ UnitFrame.PARTS = {
 		create = function(frame, partSpec, _, config)
 			return CategoryAuras:New(frame, config, { noMouse = partSpec.noMouse })
 		end },
+	{ key = "lowHealth", label = "Low health warning",
+		schema = function(partSpec) return LowHealth.BuildSchema(partSpec) end,
+		create = function(frame, partSpec, _, config, schemaOwner)
+			return LowHealth:New(frame, config, { screen = partSpec.screen, schemaOwner = schemaOwner })
+		end },
 }
+
+local function Offers(spec, part)
+	local partSpec = spec[part.key]
+	return partSpec ~= nil and not (part.omit and part.omit(partSpec))
+end
+
+-- newChild: NewChild during construction, NewLateChild while applying.
+function UnitFrame:CreatePart(part, newChild)
+	local spec, key = self.spec, part.key
+	self.partsByKey[key] = newChild(self, key, part.create, self.frame, spec[key], self.nativeLayout,
+		self:ChildConfig(key), UnitFrame.SchemaOwner(spec, key))
+end
+
+-- The present parts, always in declaration order, however late one came.
+function UnitFrame:ListParts()
+	self.parts = {}
+	for _, part in ipairs(UnitFrame.PARTS) do
+		local component = self.partsByKey[part.key]
+		if component then self.parts[#self.parts + 1] = { def = part, component = component } end
+	end
+end
+
+-- lazyParts: a part stays once created, so later toggles reuse it. Live
+-- group cells defer Apply in combat, so their parts also wait for its end.
+function UnitFrame:CreateEnabledParts(cfg)
+	local created = false
+	for _, part in ipairs(UnitFrame.PARTS) do
+		local key = part.key
+		if Offers(self.spec, part) and not self.partsByKey[key] and cfg[key].enabled ~= false then
+			self:CreatePart(part, self.NewLateChild)
+			created = true
+		end
+	end
+	if created then self:ListParts() end
+end
 
 function UnitFrame:OnCreate(parent, spec)
 	self.frame = spec.frame or CreateFrame("Frame", nil, parent)
@@ -245,16 +306,13 @@ function UnitFrame:OnCreate(parent, spec)
 		self.rowsByKey[def.key] = row
 	end
 	self.decorations = ns.DecorationStack:New()
-	self.parts = {}
 	self.partsByKey = {}
-	for _, part in ipairs(UnitFrame.PARTS) do
-		if spec[part.key] then
-			local component = self:NewChild(part.key, part.create, self.frame, spec[part.key], native,
-				self:ChildConfig(part.key), UnitFrame.SchemaOwner(spec, part.key))
-			self.parts[#self.parts + 1] = { def = part, component = component }
-			self.partsByKey[part.key] = component
+	if not spec.lazyParts then
+		for _, part in ipairs(UnitFrame.PARTS) do
+			if Offers(spec, part) then self:CreatePart(part, self.NewChild) end
 		end
 	end
+	self:ListParts()
 	-- Mouseover wash on a raised child: textures on the unit button itself
 	-- render below its bars. Layout keeps it inside the frame border.
 	self.hoverHost = CreateFrame("Frame", nil, self.frame)
@@ -288,6 +346,7 @@ end
 function UnitFrame.RowSpec(spec, def)
 	local rowSpec = ns.Util.Merge(ns.Util.Copy(def.spec), { textContext = { player = spec.playerFrame == true } })
 	rowSpec.schemaOwner = UnitFrame.SchemaOwner(spec, def.key)
+	rowSpec.lazyTexts = spec.lazyParts
 	return rowSpec
 end
 
@@ -371,7 +430,7 @@ function UnitFrame.BuildSchema(spec)
 		{ key = "spacing", type = "range", label = "Bar spacing", min = 0, max = 20, step = 1, default = 1 },
 		{ key = "border", type = "group", label = "Frame border", schema = Backdrop.schema,
 			defaults = ns.Util.Merge({ enabled = true }, spec.borderDefaults or {}) },
-		{ key = "range", type = "group", label = "Out-of-range opacity", schema = {
+		{ key = "range", type = "group", label = "Out-of-range opacity", defaults = spec.rangeDefaults, schema = {
 			{ key = "enabled", type = "toggle", label = "Enabled", default = false },
 			{ key = "outsideAlpha", type = "range", label = "Out-of-range opacity", min = 0, max = 1, step = 0.05, default = 0.55,
 				tooltip = "0 = transparent, 1 = fully opaque. In-range and unavailable checks stay fully opaque. Fades the whole frame, including its extras." },
@@ -438,6 +497,7 @@ local function Apply(self, cfg)
 	for _, row in ipairs(self.rows) do
 		self:ApplyChild(row.component, row.def.key, cfg)
 	end
+	if self.spec.lazyParts then self:CreateEnabledParts(cfg) end
 	for _, part in ipairs(self.parts) do
 		self:ApplyChild(part.component, part.def.key, cfg)
 		if part.def.apply then part.def.apply(part.component, cfg[part.def.key]) end
@@ -454,7 +514,11 @@ local function Apply(self, cfg)
 		self:ApplyThreatGlow(not placed)
 	end
 	self:ApplyHover()
-	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
+	if self.readyCheck then
+		self.readyCheck:Apply(cfg.readyCheck)
+		local icon = self.partsByKey.readyCheckIcon
+		if self.spec.lazyParts and icon and not self.readyCheck:GetIcon() then self.readyCheck:Attach(icon) end
+	end
 end
 
 function UnitFrame:OnApply(cfg)
@@ -680,6 +744,12 @@ end
 function UnitFrame:ApplyRangeOpacity()
 	local cfg = self.resolved.range
 	local fade = cfg.enabled and ns.Caps.booleanAlpha
+	local portrait = self.partsByKey.portrait
+	if self.unitAbsent then
+		self.frame:SetAlpha(0)
+		if portrait then portrait:SetRangeFade(false, true, 0) end
+		return
+	end
 	if fade then
 		self.frame:SetAlphaFromBoolean(self.rangeInRange, 1, cfg.outsideAlpha)
 		self.frame:SetAlphaFromBoolean(self.rangeChecked, self.frame:GetAlpha(), 1)
@@ -687,7 +757,6 @@ function UnitFrame:ApplyRangeOpacity()
 		self.frame:SetAlpha(1)
 	end
 	-- A 3D model ignores this inherited fade and repeats it on its own frame.
-	local portrait = self.partsByKey.portrait
 	if portrait then
 		if fade then portrait:SetRangeFade(self.rangeInRange, self.rangeChecked, cfg.outsideAlpha)
 		else portrait:SetRangeFade(nil) end
@@ -696,6 +765,13 @@ end
 
 function UnitFrame:SetRangeState(inRange, checkedRange)
 	self.rangeInRange, self.rangeChecked = inRange, checkedRange
+	self:ApplyRangeOpacity()
+end
+
+-- A frame whose unit is gone turns transparent where combat forbids hiding it.
+function UnitFrame:SetUnitAbsent(absent)
+	if absent == (self.unitAbsent == true) then return end
+	self.unitAbsent = absent
 	self:ApplyRangeOpacity()
 end
 
@@ -756,9 +832,14 @@ function UnitFrame:Layout()
 		if pending then pending:Layout(self.layoutContext, row.component.enabled) end
 	end
 
-	local auras = self.partsByKey.auras
+	local auras, totems = self.partsByKey.auras, self.partsByKey.totems
+	local bottomRoom = self:CastbarBelowRoom() or 0
+	if totems then
+		totems:SetBottomClearance(bottomRoom)
+		bottomRoom = bottomRoom + totems:BottomRoom()
+	end
 	if auras then
-		auras:SetBottomClearance(self:CastbarBelowRoom())
+		auras:SetBottomClearance(bottomRoom)
 		auras:Layout(layout.width, layout.height)
 	end
 	for _, part in ipairs(self.parts) do
@@ -772,6 +853,8 @@ function UnitFrame:Layout()
 	self.hoverHost:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, -top)
 	self.hoverHost:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -right, bottom)
 	self.hoverHost:SetFrameLevel(self.frame:GetFrameLevel() + Backdrop.LEVELS.hover)
+	local lowHealth = self.partsByKey.lowHealth
+	if lowHealth then lowHealth:Layout(layout.width, layout.height, self.resolved.border, self.hoverHost) end
 	Border.SetLevel(self.border, self.frame:GetFrameLevel() + Backdrop.LEVELS.frame)
 	ns.Perf:End("unit layout")
 end
@@ -1018,7 +1101,8 @@ function UnitFrame:SampleOverhang()
 	return auras:SampleDepth("top"), math.max(castbar, auras:SampleDepth("bottom"))
 end
 
--- A present optional part's component ("portrait", "castbar", ...), else nil.
+-- A present optional part's component ("portrait", "castbar", ...), else nil:
+-- not offered, or not switched on yet on a lazyParts frame.
 function UnitFrame:GetPart(key)
 	return self.partsByKey[key]
 end

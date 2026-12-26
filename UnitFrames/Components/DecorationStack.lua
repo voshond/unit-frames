@@ -29,6 +29,8 @@ next Reflow is still placed on its anchor.
   stack:SetContext(ctx)    the owning UnitFrame's layout context
   stack:SetNameAlpha(a)    opacity of icons before the name, which hide with it
                            under a castbar covering the health row
+  stack:Update()           after a native update that may have shown or hidden
+                           an icon: reflows only when a member came or went
   stack:Reflow()           after visibility changes; moves only plain addon hosts
 ]]
 local Stack = ns.Object:Extend("DecorationStack")
@@ -256,7 +258,8 @@ function Stack:Reflow()
 			if item.level ~= level then member.host:SetFrameLevel(level); item.level = level end
 			if item.appliedSize ~= size then member.host:SetSize(size, size); item.appliedSize = size end
 			item.size = size
-			if Present(member) then
+			item.present = Present(member)
+			if item.present then
 				groups[member.anchor] = groups[member.anchor] or {}
 				table.insert(groups[member.anchor], item)
 			else
@@ -283,6 +286,27 @@ function Stack:Reflow()
 	end
 	self.nameSpace, self.appliedName = nameSpace, name
 	ns.Perf:End("decoration reflow")
+end
+
+-- Whether a reflow could move something since the last one, with the same
+-- context: a changed member, or a placed one that came or went.
+local function Changed(stack)
+	if stack.orderDirty then return true end
+	for key, member in pairs(stack.members) do
+		local item = stack.items[key]
+		if not item or item.member ~= member then return true end
+		if item.shown and item.present ~= Present(member) then return true end
+	end
+	return false
+end
+
+function Stack:Update()
+	if self.released then return end
+	if Changed(self) then
+		self:Reflow()
+	else
+		ns.Perf:Count("decorationReflowSkip")
+	end
 end
 
 function Stack:Release()

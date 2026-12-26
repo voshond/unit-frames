@@ -2,8 +2,8 @@ local _, CG = ...
 local UF, oUF = CG.UF, CG.UF.oUF
 CG.STYLE = "UnitFramesClickGrid"
 
--- Fixed slots share the member's aura artwork config (including its on/off
--- state) and add their own slot groups; both resolve against the theme.
+-- Buff markers share the member's aura artwork config (including its on/off
+-- state) and add their own groups; both resolve against the theme.
 local function BuildSlotConfig(_, _, slots, uf)
 	return UF.Util.Merge(UF.Util.Copy(uf:ChildConfig("auras")), UF.Util.Copy(slots or {}))
 end
@@ -12,12 +12,17 @@ function CG:SlotConfig(uf)
 	return UF.Schema.Memo(BuildSlotConfig, uf:GetSchema(), uf.config, self.Config:Get().slots, uf)
 end
 
--- Status indicators and fixed slots belong to the member UnitFrame, sharing
+-- Status indicators and buff markers belong to the member UnitFrame, sharing
 -- its combat deferral, theme management and release.
 function CG:AddMemberExtras(uf, button, live)
 	local status = uf:Own(self.Status:New(button, self.Config:GetIndicators(), { unitFrame = uf, live = live }))
-	local slots = uf:Own(self.Slots:New(button, self:SlotConfig(uf)))
+	local slots = uf:Own(self.Slots:New(button, self:SlotConfig(uf), { unitFrame = uf, live = live }))
 	return status, slots
+end
+
+-- The current target's mark, on member and pet bars.
+function CG:AddTargetMark(uf, button, live)
+	return uf:Own(self.TargetMark:New(button, self.Config:GetIndicators(), { unitFrame = uf, live = live }))
 end
 
 -- Frame-free style schema of a member/target bar (cached).
@@ -68,8 +73,9 @@ function CG:TargetsShown()
 end
 
 -- ClickGrid's own state per unit button, kept off the secure buttons:
--- { kind = "member" or "target", status, slots, empty } (members have
--- status and slots, targets their empty state).
+-- { kind = "member", "target" or "pet", status, slots, targetMark, empty }
+-- (members have status and slots, targets their empty state, members and
+-- pets the target mark).
 local buttons = {}
 
 function CG:GetGridButton(frame)
@@ -87,11 +93,14 @@ function CG:StyleFrame(frame, kind)
 	frame:RegisterForClicks("AnyUp")
 	UF.Units.HookMouse(frame)
 	UF.Units:Bind(frame)
-	if target then button.empty = CG.EmptyTarget:New(frame:GetParent(), frame)
+	if target then
+		button.empty = CG.EmptyTarget:New(frame:GetParent(), frame)
+		UF.PollTurns:Add(frame)
 	elseif kind == "member" then
 		button.status, button.slots = CG:AddMemberExtras(frame.uf, frame, true)
 		UF.Units.SetElement(frame, "UFCG_Slots", button.slots)
 	end
+	if not target then button.targetMark = CG:AddTargetMark(frame.uf, frame, true) end
 	CG.frames[#CG.frames + 1] = frame
 	if kind == "pet" then self:WatchPetHover(frame) end
 end

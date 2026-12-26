@@ -120,7 +120,7 @@ describe("Custom text slots", function()
 		local handle = ns.TextTags.GetHandle(fs)
 		assert.equals("[" .. handle .. "]", frame.tags[fs])
 		assert.equals("Jaina", ns.oUF.Tags.Methods[handle]("player"))
-		assert.equals("UNIT_NAME_UPDATE", ns.oUF.Tags.Events[handle])
+		assert.equals("UNIT_NAME_UPDATE", ns.TextEvents.Events[handle])
 		for i = 1, 20 do
 			ns.Config:SetUnitValue("player", "health.left.piece2.source", i % 2 == 0 and "xp.current" or "level")
 			ns.Config:SetUnitValue("player", "health.left.piece2.before", " " .. i .. " ")
@@ -129,7 +129,7 @@ describe("Custom text slots", function()
 		assert.equals(created + 1, (ns.TextTags.Stats()))
 		assert.equals("Jaina 20 1200", ns.oUF.Tags.Methods[handle]("player"))
 		assert.is_true(ns.oUF.Tags.SharedEvents.PLAYER_XP_UPDATE)
-		assert.is_not_nil(ns.oUF.Tags.Events[handle]:find("PLAYER_XP_UPDATE", 1, true))
+		assert.is_not_nil(ns.TextEvents.Events[handle]:find("PLAYER_XP_UPDATE", 1, true))
 		-- Appearance-only edits keep the compiled template.
 		local template = text:GetTemplate()
 		ns.Config:SetUnitValue("player", "health.left.size", 15)
@@ -141,7 +141,7 @@ describe("Custom text slots", function()
 		assert.equals(created + 1, (ns.TextTags.Stats()))
 		assert.equals(idle + 1, select(2, ns.TextTags.Stats()))
 		assert.equals("", ns.oUF.Tags.Methods[handle]("player"))
-		assert.is_nil(ns.oUF.Tags.Events[handle])
+		assert.is_nil(ns.TextEvents.Events[handle])
 		ns.Config:SetUnitValue("player", "health.left.format", "custom")
 		assert.equals(handle, ns.TextTags.GetHandle(fs), "an idle handle is reused")
 		ns.Config:SetUnitValue("player", "health.left.enabled", false)
@@ -272,6 +272,7 @@ describe("Text handles on embedded oUF", function()
 		ns.oUF.Tags = native.Tags
 		local uf = ns.Units:CreateFrame("player", UIParent)
 		local frame = { __unit = "player", IsEventless = function() return false end, Tag = meta.Tag, Untag = meta.Untag }
+		local send, events = Helpers.RecordUnitEvents(frame)
 		local text = uf:GetRow("health"):GetText("left")
 		local fs = text:GetFrame()
 		-- Unknown fields such as oUF's fs.frequentUpdates are nil, as on a real FontString.
@@ -281,11 +282,8 @@ describe("Text handles on embedded oUF", function()
 			return ns.TextTemplate.Get({ pieces = pieces }, { player = true })
 		end
 		local function Fire(event, ...)
-			Mock.FireEvent(event, ...)
-			for _, obj in ipairs(Mock.objects) do
-				local update = obj.__state.scripts.OnUpdate
-				if update and obj.__state.events[event] then update(obj, 1) end
-			end
+			send(event, ...)
+			Mock.Advance(0.1)
 		end
 
 		ns.TextTags.Bind(frame, fs, Pieces({ source = "name" }, { source = "health.current", before = " " }))
@@ -313,8 +311,9 @@ describe("Text handles on embedded oUF", function()
 		assert.equals("1300", fs:GetText())
 
 		ns.TextTags.Unbind(fs)
-		frame:Untag(fs)
+		ns.TextEvents.Untag(frame, fs)
 		assert.is_nil(fs.UpdateTag)
+		assert.same({}, events)
 		Fire("PLAYER_XP_UPDATE")
 		assert.equals("1300", fs:GetText())
 		uf:Release()

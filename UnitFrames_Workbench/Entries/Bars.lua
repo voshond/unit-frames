@@ -55,7 +55,8 @@ local function ShowStaticHealth(handle, d, healthPct, healPct, absorbPct, healAb
 	local cur = Percent(healthPct, max)
 	local absorb = Percent(absorbPct, max)
 	Rows.SampleHealth(row, { health = cur, healthMax = max, heal = Percent(healPct, max),
-		absorb = absorb, healAbsorb = Percent(healAbsorbPct, max) })
+		absorb = absorb, healAbsorb = Percent(healAbsorbPct, max),
+		pendingHealing = { Percent(d.hots, max) } })
 	ApplySampleHealthColor(row, d, healthPct / 100)
 	row:ShowSample({ name = d.name, level = 42, health = cur, healthMax = max })
 end
@@ -101,6 +102,7 @@ Workbench:Register({
 			Range("max", "Max health", 24000, 200000, 100),
 			Range("health", "Health %", 65),
 			Range("heal", "Incoming heals %", 15),
+			Range("hots", "Heals over time %", 10),
 			Range("absorb", "Absorb shields %", 20),
 			Range("healAbsorb", "Heal absorbs %", 8),
 			{ key = "colorMode", type = "select", label = "Colour", default = "class", values = UF.Units.HEALTH_COLOR_MODES },

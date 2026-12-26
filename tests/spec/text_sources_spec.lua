@@ -144,7 +144,7 @@ describe("This bar's values", function()
 		local fs = Slot("target", "health", "right"):GetFrame()
 		local handle = ns.TextTags.GetHandle(fs)
 		assert.equals("[" .. handle .. "]", frame.tags[fs])
-		assert.equals("UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION PLAYER_DEAD PLAYER_ALIVE PLAYER_UNGHOST", ns.oUF.Tags.Events[handle],
+		assert.equals("UNIT_HEALTH UNIT_MAXHEALTH UNIT_CONNECTION PLAYER_DEAD PLAYER_ALIVE PLAYER_UNGHOST", ns.TextEvents.Events[handle],
 			"values make way for Dead / Offline")
 		assert.equals("", ns.Formats.Get("bar:value").text("target"))
 	end)

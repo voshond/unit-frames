@@ -15,8 +15,8 @@ describe("Raid target icons", function()
 		for _, unit in ipairs(ns.Units.order) do
 			local live = ns.Units.frames[unit]
 			assert.is_not_nil(ns.Schema.Find(live.uf:GetSchema(), "raidTarget.anchor"))
-			assert.equals(unit ~= "pet" and live.uf:GetPart("raidTarget"):GetWidget() or nil, live.RaidTargetIndicator, unit)
-			assert.equals(unit ~= "pet", live:IsElementEnabled("RaidTargetIndicator"), unit)
+			assert.equals(live.uf:GetPart("raidTarget"):GetWidget(), live.RaidTargetIndicator, unit)
+			assert.is_true(live:IsElementEnabled("RaidTargetIndicator"), unit)
 			assert.is_false(live.uf:GetPart("raidTarget"):GetWidget():IsShown(), "hidden until a marker is assigned")
 		end
 		ns.Config:SetUnitValue("target", "raidTarget.enabled", false)

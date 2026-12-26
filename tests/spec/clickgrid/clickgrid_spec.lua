@@ -35,7 +35,7 @@ describe("ClickGrid companion", function()
 		assert.is_false(button.Member.uf.resolved.border.enabled)
 		assert.is_false(button.Target.uf.resolved.border.enabled)
 		for _, key in ipairs(UF.Units.order) do
-			assert.equals(key ~= "pet", UF.Units.frames[key].uf.resolved.border.enabled, key)
+			assert.is_true(UF.Units.frames[key].uf.resolved.border.enabled, key)
 		end
 		CG.Config:SetStyle("member", "border.enabled", true)
 		assert.is_true(button.Member.uf.resolved.border.enabled)
@@ -186,7 +186,7 @@ describe("ClickGrid companion", function()
 				+ CG.Layout.TitleHeight(cfg.titles) + 2 * cfg.border.padding
 		end
 		assert.equals(Height(2), CG.panel:GetHeight())
-		assert.equals("[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo",
+		assert.equals("[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [@party1,exists] party2; solo",
 			CG.panel.__state.drivers.roster)
 		assert.equals(5, CG.headers.party:GetAttribute("unitsPerColumn"))
 		assert.is_not_nil(CG.headers.party:GetAttribute("child5"))
@@ -222,7 +222,7 @@ describe("ClickGrid companion", function()
 		local header = CG.headers.raid
 		assert.is_not_nil(header:GetAttribute("child40"))
 		assert.equals("custom hide", CG.headers.group1.visibility)
-		assert.equals("custom [group:raid] show; hide", header.visibility)
+		assert.equals("custom [@raid1,exists] show; hide", header.visibility)
 		assert.is_true(CG.Config:Set("panel.columns", 1))
 		assert.equals(10, CG.Config:Resolved().panel.rows)
 		assert.equals(10, header:GetAttribute("unitsPerColumn"))
@@ -352,7 +352,7 @@ describe("ClickGrid companion", function()
 		assert.equals(1, #CG.bindingErrors)
 		Mock.spellOverrides[2061], Mock.unknownSpells[2061] = 2062, nil
 		Mock.FireEvent("SPELLS_CHANGED")
-		assert.equals(2062, frame:GetAttribute("spell-heal1"))
+		assert.equals("Spell 2062", frame:GetAttribute("spell-heal1"))
 		assert.equals(0, #CG.bindingErrors)
 	end)
 
@@ -370,7 +370,7 @@ describe("ClickGrid companion", function()
 		table.sort(writes)
 		assert.same({ "shift-spell-heal2", "shift-type-heal2" }, writes)
 		assert.equals("spell", frame:GetAttribute("shift-type-heal2"))
-		assert.equals(2061, frame:GetAttribute("shift-spell-heal2"))
+		assert.equals("Flash Heal", frame:GetAttribute("shift-spell-heal2"))
 		-- Spell and macro updates take the same path; unchanged plans write nothing.
 		writes = {}
 		Mock.FireEvent("SPELLS_CHANGED")
@@ -403,7 +403,7 @@ describe("ClickGrid companion", function()
 		assert.is_nil(CG.pending)
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
-		assert.equals(139, frame:GetAttribute("spell-harm3"))
+		assert.equals("Spell 139", frame:GetAttribute("spell-harm3"))
 		assert.is_nil(CG.pendingBindings)
 		assert.equals(0, refreshes)
 		-- A style change in the same combat still restyles once, bindings included.
@@ -413,7 +413,7 @@ describe("ClickGrid companion", function()
 		Mock.inCombat = false
 		Mock.FireEvent("PLAYER_REGEN_ENABLED")
 		assert.equals(1, refreshes)
-		assert.equals(2061, frame:GetAttribute("spell-harm3"))
+		assert.equals("Flash Heal", frame:GetAttribute("spell-harm3"))
 		assert.is_nil(CG.pending)
 		assert.is_nil(CG.pendingBindings)
 		CG.Refresh = refresh
@@ -496,9 +496,10 @@ describe("ClickGrid companion", function()
 		local slots = CG:GetGridButton(CG.headers.party:GetAttribute("child1").Member).slots
 		local native = slots.container.__state.slots.slot1
 		assert.equals("HELPFUL|PLAYER", native.filter)
-		assert.same({ [2050] = true, [2061] = true }, native.candidateFilters.includeSpellIDs)
+		assert.same({ [2050] = true, [2061] = true }, native.options.candidateFilters.includeSpellIDs)
 		CG.Config:Set("slots.slot1.enabled", false)
 		assert.same({}, native.candidateFilters.includeSpellIDs)
+		assert.is_false(native.enabled)
 		assert.is_nil(UF.Schema.Find(CG.SlotSchema, "slot1.debuff"))
 	end)
 end)
