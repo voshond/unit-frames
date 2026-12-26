@@ -625,6 +625,9 @@ reusable handle tag (`Units/TextTags.lua`). Sources declare what they need
 `textContext`, and both the inspector and the compiled template use that.
 `tests/fixtures/formats_golden.lua` records every preset's historical output.
 See `docs/todos/04-design-text-slots.md` for the design.
+`Units/TextEvents.lua` owns the events of every tag (`TextEvents.Events`, not
+`oUF.Tags.Events`): each unit button registers them for its own unit and
+queues its own texts, which update once on the next rendered frame.
 
 ClickGrid owns refresh of all its registered previews. Its Workbench watches use
 `notifyOnly` for inspector/stage updates, avoiding another style/data refresh.
@@ -778,6 +781,9 @@ check:
 |---|---|---|
 | Resting pulse, every frame | under 10 KB in 500 frames, so no table per frame | `unit_border_framesui_spec` |
 | Threat event | 4 colour writes per glow piece, no glow layout write | `threat_spec` |
+| Health or power event of one raid member | only that member's texts, each once per rendered frame | `clickgrid_event_cost_spec` |
+| Roster event, same leader, assistants and roles | 0 `decorationReflow` | `clickgrid_event_cost_spec` |
+| Power amount event | 0 colour writes; group cells follow `UNIT_POWER_UPDATE` | `power_events_spec` |
 | ClickGrid raid refresh, same settings | 4 `decorationReflow` per frame; aura artwork built per style, not per cell | `clickgrid_refresh_spec` |
 
 To compare a change, run the probe and diff it with the baseline. Then repeat
