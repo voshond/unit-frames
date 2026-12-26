@@ -28,7 +28,7 @@ describe("ClickGrid crowd control & defensives", function()
 		end
 		CG.Config:SetStyle("target", "shown", true)
 		local target = CG.headers.party:GetAttribute("child1").Target
-		assert.is_false(target.uf:GetPart("categoryAuras"):IsEnabled())
+		assert.is_nil(target.uf:GetPart("categoryAuras"), "off by default, so not created")
 	end)
 
 	it("moves private auras off the centre, configurably", function()

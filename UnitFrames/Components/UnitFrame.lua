@@ -45,6 +45,8 @@ spec:
   playerFrame  the frame always shows the player: its texts offer player-only
             sources (XP, resting)
   readyCheck  offer ready check bar tints
+  lazyParts  create a part or row text the first time it is switched on, so
+            many small frames (group cells) hold only what they show
   rows      array of {
               key, label,
               spec      TextBar spec (segments, colorInherit, formats, textDefaults)
@@ -63,6 +65,7 @@ spec:
 
 Access: GetRow(key) and GetPart(key) return a row's TextBar or a present
 part's component; Rows() and Parts() iterate them with their resolved config.
+With lazyParts, a part that was never switched on is not present.
 GetReadyCheck() returns the ReadyCheck presenter when the spec offers one.
 SetUnitState(state) shows the dead/ghost ("dead") or offline look (bars,
 portrait, border, texts); nil restores the frame. SetThreat(status, percent)
@@ -130,7 +133,8 @@ Adding a part here is enough for schema, lifecycle and iteration; its data
   schema(partSpec)     the part's option group (beforeRows: listed above the rows)
   create(frame, ps, native)  builds the component (first, see
                        Component:NewChild); native: the frame uses native
-                       layout (see IsNativeLayout)
+                       layout (see IsNativeLayout). On a lazyParts frame it
+                       runs when the part's `enabled` option is first on
   apply(part, cfg)     optional, after the part's config is applied
   stack                a StackIcon: joins the frame's DecorationStack
 ]]
@@ -221,6 +225,40 @@ UnitFrame.PARTS = {
 		end },
 }
 
+local function Offers(spec, part)
+	return spec[part.key] ~= nil
+end
+
+-- newChild: NewChild during construction, NewLateChild while applying.
+function UnitFrame:CreatePart(part, newChild)
+	local spec, key = self.spec, part.key
+	self.partsByKey[key] = newChild(self, key, part.create, self.frame, spec[key], self.nativeLayout,
+		self:ChildConfig(key), UnitFrame.SchemaOwner(spec, key))
+end
+
+-- The present parts, always in declaration order, however late one came.
+function UnitFrame:ListParts()
+	self.parts = {}
+	for _, part in ipairs(UnitFrame.PARTS) do
+		local component = self.partsByKey[part.key]
+		if component then self.parts[#self.parts + 1] = { def = part, component = component } end
+	end
+end
+
+-- lazyParts: a part stays once created, so later toggles reuse it. Live
+-- group cells defer Apply in combat, so their parts also wait for its end.
+function UnitFrame:CreateEnabledParts(cfg)
+	local created = false
+	for _, part in ipairs(UnitFrame.PARTS) do
+		local key = part.key
+		if Offers(self.spec, part) and not self.partsByKey[key] and cfg[key].enabled ~= false then
+			self:CreatePart(part, self.NewLateChild)
+			created = true
+		end
+	end
+	if created then self:ListParts() end
+end
+
 function UnitFrame:OnCreate(parent, spec)
 	self.frame = spec.frame or CreateFrame("Frame", nil, parent)
 	self.rangeInRange, self.rangeChecked = true, false
@@ -245,16 +283,13 @@ function UnitFrame:OnCreate(parent, spec)
 		self.rowsByKey[def.key] = row
 	end
 	self.decorations = ns.DecorationStack:New()
-	self.parts = {}
 	self.partsByKey = {}
-	for _, part in ipairs(UnitFrame.PARTS) do
-		if spec[part.key] then
-			local component = self:NewChild(part.key, part.create, self.frame, spec[part.key], native,
-				self:ChildConfig(part.key), UnitFrame.SchemaOwner(spec, part.key))
-			self.parts[#self.parts + 1] = { def = part, component = component }
-			self.partsByKey[part.key] = component
+	if not spec.lazyParts then
+		for _, part in ipairs(UnitFrame.PARTS) do
+			if Offers(spec, part) then self:CreatePart(part, self.NewChild) end
 		end
 	end
+	self:ListParts()
 	-- Mouseover wash on a raised child: textures on the unit button itself
 	-- render below its bars. Layout keeps it inside the frame border.
 	self.hoverHost = CreateFrame("Frame", nil, self.frame)
@@ -288,6 +323,7 @@ end
 function UnitFrame.RowSpec(spec, def)
 	local rowSpec = ns.Util.Merge(ns.Util.Copy(def.spec), { textContext = { player = spec.playerFrame == true } })
 	rowSpec.schemaOwner = UnitFrame.SchemaOwner(spec, def.key)
+	rowSpec.lazyTexts = spec.lazyParts
 	return rowSpec
 end
 
@@ -438,6 +474,7 @@ local function Apply(self, cfg)
 	for _, row in ipairs(self.rows) do
 		self:ApplyChild(row.component, row.def.key, cfg)
 	end
+	if self.spec.lazyParts then self:CreateEnabledParts(cfg) end
 	for _, part in ipairs(self.parts) do
 		self:ApplyChild(part.component, part.def.key, cfg)
 		if part.def.apply then part.def.apply(part.component, cfg[part.def.key]) end
@@ -454,7 +491,11 @@ local function Apply(self, cfg)
 		self:ApplyThreatGlow(not placed)
 	end
 	self:ApplyHover()
-	if self.readyCheck then self.readyCheck:Apply(cfg.readyCheck) end
+	if self.readyCheck then
+		self.readyCheck:Apply(cfg.readyCheck)
+		local icon = self.partsByKey.readyCheckIcon
+		if self.spec.lazyParts and icon and not self.readyCheck:GetIcon() then self.readyCheck:Attach(icon) end
+	end
 end
 
 function UnitFrame:OnApply(cfg)
@@ -1018,7 +1059,8 @@ function UnitFrame:SampleOverhang()
 	return auras:SampleDepth("top"), math.max(castbar, auras:SampleDepth("bottom"))
 end
 
--- A present optional part's component ("portrait", "castbar", ...), else nil.
+-- A present optional part's component ("portrait", "castbar", ...), else nil:
+-- not offered, or not switched on yet on a lazyParts frame.
 function UnitFrame:GetPart(key)
 	return self.partsByKey[key]
 end

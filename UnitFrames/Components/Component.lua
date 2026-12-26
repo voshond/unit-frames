@@ -104,6 +104,20 @@ function Component:NewChild(key, create, ...)
 	return self:Own(child)
 end
 
+-- NewChild for a child first needed while this component applies its config
+-- (a part switched on later). The child joins this pass as it would join a
+-- construction: the caller applies it with ApplyChild, and Apply finishes
+-- whatever that did not reach.
+function Component:NewLateChild(key, create, ...)
+	local outer = constructing
+	self.lateChildren = self.lateChildren or {}
+	constructing = self.lateChildren
+	local ok, child = pcall(self.NewChild, self, key, create, ...)
+	constructing = outer
+	if not ok then error(child, 0) end
+	return child
+end
+
 local function Apply(self, resolved)
 	local Perf = ns.Perf
 	Perf:Count(self.componentOwner and "childApply" or "rootApply")
@@ -111,6 +125,13 @@ local function Apply(self, resolved)
 	self.resolved = resolved or Schema.Resolve(self:GetSchema(), self.config, ns.Config:GetTheme())
 	Perf:Count("presentationApply")
 	self:OnApply(self.resolved)
+	local late = self.lateChildren
+	if late then
+		self.lateChildren = nil
+		for _, component in ipairs(late) do
+			if not component.resolved and not component.released then component:Apply() end
+		end
+	end
 	if self.resolved.enabled ~= nil then
 		self:SetEnabled(self.resolved.enabled)
 	end

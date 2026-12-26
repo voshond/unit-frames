@@ -1127,6 +1127,35 @@ files of every copy. Ten seconds of solo combat cost 0.057 ms per profiler
 tick with no tick over 5 ms. There is no startup measurement from before the
 FramesUI migration to compare with.
 
+#### Cell parts on first use (UNIT-116)
+
+The group bar definitions (member, target, pet) set `lazyParts`. Their
+`UnitFrame` creates a part from `UnitFrame.PARTS`, or a row's text, the first
+time its `enabled` option is on, and keeps it for later toggles. Texts of a
+switched-off row wait for the row. The unit frames themselves still create
+every part they offer. `GetPart(key)` and `GetText(key)` return nil for
+something never switched on, so callers check. Live cells defer `Apply` in
+combat, so a part switched on in combat appears when it ends.
+
+A default member no longer creates its portrait shell, castbar, aura bar or
+the texts that are off. The DoT damage holder is also created on first use,
+on every health bar. The three overheal levels are on by default and stay.
+
+| One default cell | Before | After |
+|---|---|---|
+| Time, without auras | about 8 ms (2026-12-21) | not measured yet |
+| Lua memory | not measured yet | not measured yet |
+| Mock objects per bar (offline probe) | not measured yet | not measured yet |
+
+To fill the table, install c85b984 (before) and then the new build. On each,
+with the same profile, solo and without targets, `/reload` and run
+`/uf perf measure create` twice. The first run also builds schemas; take the
+second. It builds five preview cells, so divide the milliseconds and the
+allocated bytes by five. The samples include aura icons, so compare the two
+builds with each other, not with the 8 ms. For the object counts, run this
+version of `scripts/performance-probe.lua` in both checkouts and compare its
+`one default ... bar` lines.
+
 Schemas returned by components are immutable metadata. Definition-created
 frames explicitly share schema ownership, including row text contexts;
 arbitrary caller specs retain independent dynamic schemas. Derive a definition
