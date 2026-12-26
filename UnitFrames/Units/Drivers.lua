@@ -152,11 +152,6 @@ Drivers.frame = {
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowLive(unit) end
 		end },
-	-- The healing the player's heals over time have left (ns.HotTracker).
-	{ key = "pendingHealing", element = "UF_PendingHealing",
-		bind = function(uf) return Drivers.PendingHealing(uf) end,
-		-- The health row's own sample and live feeds draw it (Units/Rows.lua).
-		sample = false, live = false },
 	{ key = "range", element = "UF_Range",
 		bind = function(uf)
 			local range = uf.resolved.range
@@ -164,6 +159,11 @@ Drivers.frame = {
 		end,
 		sample = function(uf, v) uf:SetRangeState(v.outOfRange ~= true, true) end,
 		live = function(uf, unit) uf:SetRangeState(Drivers.RangeState(uf, unit)) end },
+	-- The healing the player's heals over time have left (ns.HotTracker).
+	{ key = "pendingHealing", element = "UF_PendingHealing",
+		bind = function(uf) return Drivers.PendingHealing(uf) end,
+		-- The health row's own sample and live feeds draw it (Units/Rows.lua).
+		sample = false, live = false },
 }
 -- Also by key; ipairs still sees only the ordered list.
 for _, driver in ipairs(Drivers.frame) do Drivers.frame[driver.key] = driver end
