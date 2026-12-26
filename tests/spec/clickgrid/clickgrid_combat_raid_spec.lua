@@ -202,6 +202,24 @@ describe("ClickGrid raid that forms in combat", function()
 		assert.same(GROUPS, Shown())
 	end)
 
+	it("shows aura icons on a cell that gets its first member in combat #auras", function()
+		Helpers.LoadAuraButtons()
+		Party(2)
+		Helpers.BuildRaid()
+		local auras = CG.headers.group8:GetAttribute("child5").Member.uf:GetPart("auras")
+		assert.is_not_nil(auras:GetContainer("debuffs"), "its container is ready before combat")
+		assert.same({}, auras:ContainerGroups("debuffs"))
+		assert.is_nil(auras.watchedUnit)
+		Mock.State.SetUnit("raid40", { name = "Late" })
+		Mock.State.AddAura("raid40", { name = "Curse", spellId = 1, isHarmful = true, isRaid = true, dispelName = "Curse" })
+		Mock.inCombat = true
+		Mock.blockedCalls = {}
+		auras:SetUnit("raid40")
+		assert.is_not_nil(auras:GetContainer("debuffs"):GetAuraGroupFrame("debuffs", 1))
+		assert.same({}, Mock.blockedCalls)
+		Mock.inCombat = false
+	end)
+
 	it("keeps the empty subgroups clear of the separate pets", function()
 		CG.Config:SetStyle("pet", "display", "group")
 		Party(2)
