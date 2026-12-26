@@ -8,6 +8,7 @@ local SYNONYMS = {
 	{ "colour", "color" }, { "opacity", "transparency" }, { "castbar", "cast bar" },
 	{ "cc", "crowd control" }, { "gcd", "global cooldown" }, { "percent", "percentage", "%" },
 	{ "clickgrid", "party", "raid" }, { "spark", "fill edge highlight" },
+	{ "hide", "blacklist" }, { "show only", "whitelist" },
 }
 
 local function Normalise(value)

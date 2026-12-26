@@ -19,6 +19,7 @@ CACHE = ROOT / "examples/forever-spells"
 OUTPUT = ROOT / "UnitFrames/Tracking/DotCatalog.lua"
 BUFF_OUTPUT = ROOT / "UnitFrames/Tracking/BuffCatalog.lua"
 HOT_OUTPUT = ROOT / "UnitFrames/Tracking/HotCatalog.lua"
+AURA_OUTPUT = ROOT / "UnitFrames/Tracking/AuraCatalog.lua"
 FIXTURE = ROOT / "tests/fixtures/dot_source.json"
 CLASS_MASKS = {1: "WARRIOR", 2: "PALADIN", 4: "HUNTER", 8: "ROGUE", 16: "PRIEST", 64: "SHAMAN", 128: "MAGE", 256: "WARLOCK", 1024: "DRUID"}
 CLASS_SETS = {3: "MAGE", 4: "WARRIOR", 5: "WARLOCK", 6: "PRIEST", 7: "DRUID", 8: "ROGUE", 9: "HUNTER", 10: "PALADIN", 11: "SHAMAN"}
@@ -440,6 +441,25 @@ def compile_executes(tables, roots=EXECUTE_ROOTS):
     return dict(sorted(executes.items()))
 
 
+def compile_aura_names(tables):
+    """Every spell that applies an aura, grouped by spell name: the ranks and variants a player sees as one spell."""
+    names = {int(row["ID"]): row["Name_lang"] for row in tables["SpellName"]}
+    groups = defaultdict(set)
+    for row in tables["SpellEffect"]:
+        spell_id = int(row["SpellID"])
+        if int(row["EffectAura"]) and names.get(spell_id):
+            groups[names[spell_id]].add(spell_id)
+    return sorted(sorted(ids) for ids in groups.values())
+
+
+def lua_aura_names(groups, pin):
+    # One string: Lua reads a line of it only when a spell list has entries.
+    lines = ["local _, ns = ...", "", "-- One line of spell IDs per spell name, lowest ID first.", "ns.AuraCatalog = {",
+        f'\tbuild = "{pin["build"]}",', f'\tinterface = {pin["interface"]},', f'\tuiCommit = "{pin["uiCommit"]}",', "\tnames = [["]
+    lines.extend(" ".join(map(str, ids)) for ids in groups)
+    return "\n".join(lines + ["]],", "}", ""])
+
+
 def lua_buffs(report):
     lines = ["local _, ns = ...", "", "ns.BuffCatalog = {", f'\tbuild = "{report["build"]}",',
         f'\tinterface = {report["interface"]},', f'\tuiCommit = "{report["uiCommit"]}",', "\tfamilies = {"]
@@ -518,7 +538,7 @@ def main():
     else:
         manifest = read_manifest(pin)
         if args.check_pin:
-            for path in (OUTPUT, BUFF_OUTPUT, HOT_OUTPUT):
+            for path in (OUTPUT, BUFF_OUTPUT, HOT_OUTPUT, AURA_OUTPUT):
                 output = path.read_text()
                 for key, value in pin.items():
                     expected = f'{key} = "{value}"' if isinstance(value, str) else f"{key} = {value}"
@@ -539,11 +559,12 @@ def main():
     validate_evidence(tables)
     report = compile_catalog(tables, pin)
     buffs = compile_buffs(tables, pin)
+    aura_names = compile_aura_names(tables)
     audit = CACHE / pin["build"] / "catalog.json"
     executes = compile_executes(tables)
     hots = compile_hots(tables, buffs)
     artifacts = {OUTPUT: lua_catalog(report, executes), BUFF_OUTPUT: lua_buffs(buffs), HOT_OUTPUT: lua_hots(pin, hots),
-        FIXTURE: canonical(fixture_data(tables, pin))}
+        AURA_OUTPUT: lua_aura_names(aura_names, pin), FIXTURE: canonical(fixture_data(tables, pin))}
     if args.check:
         for path, expected in artifacts.items():
             if not path.exists() or path.read_text() != expected:
@@ -556,7 +577,7 @@ def main():
         for path, content in artifacts.items():
             path.write_text(content)
     audit.write_text(canonical({**report, "buffs": buffs["families"]}))
-    print(f'Forever {pin["build"]}: {len(report["included"])} DoT ranks, {len(report["excluded"])} exclusions, {len(buffs["families"])} buff families, {len(executes)} execute ranks, {len(hots)} heal over time ranks')
+    print(f'Forever {pin["build"]}: {len(report["included"])} DoT ranks, {len(report["excluded"])} exclusions, {len(buffs["families"])} buff families, {len(executes)} execute ranks, {len(hots)} heal over time ranks, {len(aura_names)} aura names')
 
 
 if __name__ == "__main__":

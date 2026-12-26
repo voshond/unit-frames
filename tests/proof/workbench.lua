@@ -213,8 +213,27 @@ local function HiddenPetLayout()
 	return content
 end
 
+-- The buff settings of the target with spells in the hide list, or none.
+local function SpellLists(list)
+	return function()
+		local ns, workbench = Helpers.LoadWorkbench()
+		for id, name in pairs({ [139] = "Renew", [17] = "Power Word: Shield" }) do Helpers.Mock.spells[id] = { name = name } end
+		ns.Config:SetUnitValue("target", "auras.buffs.hideSpells", list)
+		workbench:Open("unit.target", "auras.buffs.hideSpells")
+		local content = workbench.inspector.scroll:GetContent()
+		content:SetParent(UIParent)
+		content:ClearAllPoints()
+		content:SetPoint("TOPLEFT")
+		content:SetSize(420, 480)
+		workbench.inspector:Refresh()
+		return content
+	end
+end
+
 return {
 	{ name = "workbench-pet-hidden", build = HiddenPetLayout },
+	{ name = "workbench-spell-lists-empty", build = SpellLists("") },
+	{ name = "workbench-spell-lists", build = SpellLists("139,17") },
 	{ name = "workbench-window", build = Window("frames") },
 	{ name = "workbench-quick-settings", build = QuickSettings("target") },
 	{ name = "workbench-window-developer", build = Window("developer") },

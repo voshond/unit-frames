@@ -88,10 +88,21 @@ local function SupportedFilters(filters)
 	end
 end
 
-local function GroupSchema(label, filters, size, position)
+-- Where the client applies spell lists (CanApplyIdentityCandidateFilters in
+-- Blizzard_AuraContainerUtil.lua).
+Auras.SPELL_LIST_HINTS = {
+	buffs = "Works on you, your group and friendly units. On enemies the game ignores Hide, and Show only leaves the row empty.",
+	debuffs = "Works on enemies. On you and friendly units the game ignores Hide for most debuffs, and Show only leaves them out.",
+}
+
+local function GroupSchema(kind, filters, size, position)
 	return {
-		{ key = "enabled", type = "toggle", label = "Show " .. label, default = true },
+		{ key = "enabled", type = "toggle", label = "Show " .. kind, default = true },
 		{ key = "filter", type = "select", label = "Which", values = SupportedFilters(filters), default = filters[1][1] },
+		{ key = "hideSpells", type = "spells", label = "Hide these spells", default = "",
+			tooltip = "Type a spell name or ID, or drop a spell here. Every rank is hidden. Outside combat, Shift + left-click on an icon beside a unit frame adds its spell, while Show tooltips is on. /uf unhide takes the last one back." },
+		{ key = "showSpells", type = "spells", label = "Show only these spells", default = "", hint = Auras.SPELL_LIST_HINTS[kind],
+			tooltip = "Type a spell name or ID, or drop a spell here. With any spell listed, the row shows only those of the auras chosen under Which, in every rank." },
 		{ key = "max", type = "range", label = "Maximum shown", min = 1, max = 40, step = 1, default = 16 },
 		{ key = "maxDuration", type = "range", label = "Maximum total duration", min = 0, max = 7200, step = 1, default = 0,
 			tooltip = "0 = unrestricted. A limit excludes permanent effects and compares total duration, not time left." },
@@ -386,11 +397,22 @@ function Auras:StyleButton(button)
 	AuraIcon.ApplyMouse(button, self.resolved.tooltips ~= false)
 end
 
--- A group's native candidate filters (nil = none).
+-- The only spells a group shows, as a set of IDs: its catalogue filter's, its
+-- show list's, or those in both. nil = any spell.
+local function ShownSpellIDs(group)
+	local catalog, listed = Auras.IncludeSpellIDs(group.filter), ns.AuraSpells.Expand(group.showSpells)
+	if not (catalog and listed) then return catalog or listed end
+	local both = {}
+	for id in pairs(listed) do both[id] = catalog[id] end
+	return both
+end
+
+-- A group's native candidate filters (nil = none). Any ID set makes the
+-- container rebuild on UNIT_FLAGS and UNIT_FACTION: an empty list sets none.
 function Auras.CandidateFilters(group)
-	local include = Auras.IncludeSpellIDs(group.filter)
-	if group.maxDuration <= 0 and not include then return nil end
-	return { maxDuration = group.maxDuration > 0 and group.maxDuration or nil, includeSpellIDs = include }
+	local include, exclude = ShownSpellIDs(group), ns.AuraSpells.Expand(group.hideSpells)
+	if group.maxDuration <= 0 and not include and not exclude then return nil end
+	return { maxDuration = group.maxDuration > 0 and group.maxDuration or nil, includeSpellIDs = include, excludeSpellIDs = exclude }
 end
 
 -- Native setters that do engine work even for unchanged values: candidate
@@ -592,7 +614,10 @@ function Auras:Layout(width, height)
 	end
 end
 
-function Auras:PlaceContainer(container, kind, outerKind, firstKind)
+-- Where a container sits and how its icons flow, from plain configuration:
+-- its `point` at the host's `framePoint` plus x, y; icons start in the
+-- `anchor` corner and break into lines of `length`.
+function Auras:Placement(kind, outerKind, firstKind)
 	local group = self.resolved[firstKind or kind]
 	local side = group.position
 	local vertical = VerticalSide(group)
@@ -616,19 +641,29 @@ function Auras:PlaceContainer(container, kind, outerKind, firstKind)
 		y = y + (side == "top" and gap or -gap)
 		horizontal, upward = not reverse, side == "top"
 	end
+	return {
+		point = point, framePoint = framePoint, x = x, y = y, length = self:LineLength(group),
+		axis = vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal,
+		anchor = (upward and "BOTTOM" or "TOP") .. (horizontal and "LEFT" or "RIGHT"),
+		directionX = horizontal and AnchorUtil.FlowDirection.Right or AnchorUtil.FlowDirection.Left,
+		directionY = upward and AnchorUtil.FlowDirection.Up or AnchorUtil.FlowDirection.Down,
+	}
+end
+
+function Auras.ConfigureFlow(flow, placement)
+	flow:SetLayoutAxis(placement.axis)
+	flow:SetAnchorPoint(placement.anchor)
+	flow:SetGrowthDirection(placement.directionX, placement.directionY)
+	flow:SetMaximumLineSize(placement.length)
+end
+
+function Auras:PlaceContainer(container, kind, outerKind, firstKind)
+	local placement = self:Placement(kind, outerKind, firstKind)
 	container:ClearAllPoints()
-	container:SetPoint(point, self.frame:GetParent(), framePoint, x, y)
-	local axis = vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal
-	local anchor = (upward and "BOTTOM" or "TOP") .. (horizontal and "LEFT" or "RIGHT")
-	local directionX = horizontal and AnchorUtil.FlowDirection.Right or AnchorUtil.FlowDirection.Left
-	local directionY = upward and AnchorUtil.FlowDirection.Up or AnchorUtil.FlowDirection.Down
-	local length = self:LineLength(group)
+	container:SetPoint(placement.point, self.frame:GetParent(), placement.framePoint, placement.x, placement.y)
 	if self.previewData then
 		local flow = container.ufFlow
-		flow:SetLayoutAxis(axis)
-		flow:SetAnchorPoint(anchor)
-		flow:SetGrowthDirection(directionX, directionY)
-		flow:SetMaximumLineSize(length)
+		Auras.ConfigureFlow(flow, placement)
 		local groups = {}
 		for index, flowKind in ipairs(self:FlowKinds(kind)) do
 			groups[index] = { elements = self.previewContainers[flowKind].ufElements,
@@ -636,10 +671,10 @@ function Auras:PlaceContainer(container, kind, outerKind, firstKind)
 		end
 		flow:Apply(container, groups)
 	else
-		container:SetFlowLayoutAxis(axis)
-		container:SetFlowLayoutAnchorPoint(anchor)
-		container:SetFlowLayoutGrowthDirection(directionX, directionY)
-		container:SetFlowLayoutMaximumLineSize(length)
+		container:SetFlowLayoutAxis(placement.axis)
+		container:SetFlowLayoutAnchorPoint(placement.anchor)
+		container:SetFlowLayoutGrowthDirection(placement.directionX, placement.directionY)
+		container:SetFlowLayoutMaximumLineSize(placement.length)
 	end
 end
 
@@ -750,8 +785,9 @@ function Auras:ShowSample(values)
 	self:RenderSamples()
 end
 
-function Auras.MatchesSampleFilter(aura, filter, maxDuration, includeSpellIDs)
+function Auras.MatchesSampleFilter(aura, filter, maxDuration, includeSpellIDs, excludeSpellIDs)
 	if includeSpellIDs and not includeSpellIDs[aura.spellId] then return false end
+	if excludeSpellIDs and excludeSpellIDs[aura.spellId] then return false end
 	for component in filter:gmatch("[^|]+") do
 		if component == "PLAYER" and aura.sourceUnit ~= "player" then return false end
 		local flag = Auras.SAMPLE_FILTER_FLAGS[component]
@@ -768,9 +804,10 @@ function Auras:RenderSamples()
 		local container, cfg = self.previewContainers[kind], self.resolved[kind]
 		local elements = {}
 		if cfg.enabled then
+			local filter, candidates = Auras.GroupFilter(kind, cfg.filter), Auras.CandidateFilters(cfg) or {}
 			for _, aura in ipairs(self:GetSampleOrder(kind)) do
 				if #elements >= self:GetSampleLimit(kind) then break end
-				if Auras.MatchesSampleFilter(aura, Auras.GroupFilter(kind, cfg.filter), cfg.maxDuration, Auras.IncludeSpellIDs(cfg.filter)) then
+				if Auras.MatchesSampleFilter(aura, filter, cfg.maxDuration, candidates.includeSpellIDs, candidates.excludeSpellIDs) then
 					local index = #elements + 1
 					local button = container.ufButtons[index]
 					if not button then

@@ -563,6 +563,21 @@ combat; it misses some ranks of Rejuvenation, Regrowth and Renew and every shiel
 (anyone's, every rank), **Raid buffs of every class** (every rank), **Big defensives**, **External defensives**,
 **Important** buffs, and **Crowd control** debuffs.
 
+**Hide these spells** and **Show only these spells** work on single spells, in
+the external icons and in the icon row. Type a spell name or ID and press
+Enter, or drop a spell on the field. An entry covers every rank. A show list
+picks from the auras chosen under **Which**. A frame's own list replaces the
+one under **Global Settings > Aura Icons**.
+
+Outside combat, Shift + left-click an icon beside a unit frame to hide its
+spell there. `/uf unhide` shows the last one again. The click needs **Show
+tooltips**, and does not work on the icon row or on ClickGrid cells.
+
+The game limits these lists. Buff lists work on you, your group and friendly
+units; debuff lists work on enemies. Elsewhere the game ignores a hide list
+and shows nothing for a show list, apart from a few debuffs it never keeps
+secret, such as Exhaustion.
+
 ## Crowd control & defensives
 
 **Crowd control & defensives** shows the unit's crowd control, big defensive,
