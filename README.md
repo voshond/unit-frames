@@ -121,16 +121,15 @@ Download the **UnitFrames-….zip** attachment from the
 include the supporting libraries and fonts. If no release is listed yet, the
 first bundle has not been published.
 
-UnitFrames also needs the **FramesUI** addon, version 1.53.0 or newer, from
-the [frames-ui-lib releases](https://github.com/voshond/frames-ui-lib/releases).
-Its ZIP holds two folders, `FramesUI` and `FramesUI_Widgets`; install both.
-Other addons that use FramesUI share the same install.
-
 Extract the ZIP into your Forever client's `Interface/AddOns` folder. It
-contains five addon folders: `UnitFrames`, `UnitFrames_Workbench`,
-`UnitFrames_Media`, `UnitFrames_ClickGrid` and `UnitFrames_Onboarding`. Keep
-the first two for frames and settings. The extra fonts, ClickGrid healing
-panel and the Getting started guide are optional.
+contains seven addon folders:
+
+- `UnitFrames` and `UnitFrames_Workbench`: the frames and their settings.
+- `FramesUI` and `FramesUI_Widgets`: the borders and windows. UnitFrames does
+  not load without them. Other addons may share them.
+- `UnitFrames_Media`, `UnitFrames_ClickGrid` and `UnitFrames_Onboarding`: the
+  extra fonts, the healing panel and the Getting started guide. These three
+  are optional.
 
 Restart the game and enable the addons on the character selection screen.
 On your first login, **Getting started** lets you pick one of six preset

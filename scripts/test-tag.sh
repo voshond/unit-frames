@@ -18,5 +18,10 @@ done
 if [[ -d "$repo_dir/.wut" && -f "$tag_tests_tmp/.wut-version" ]]; then
 	cp -a "$repo_dir/.wut" "$tag_tests_tmp/.wut"
 fi
+# The same for FramesUI: the specs load it, and stop when it is not the tag's pin.
+if [[ -f "$tag_tests_tmp/.framesui-version" ]]; then
+	if [[ -d "$repo_dir/.framesui" ]]; then cp -a "$repo_dir/.framesui" "$tag_tests_tmp/.framesui"; fi
+	(cd "$tag_tests_tmp" && bash "$repo_dir/scripts/fetch-framesui.sh")
+fi
 bash "$repo_dir/scripts/run-tests.sh" "$tag_tests_tmp"
 

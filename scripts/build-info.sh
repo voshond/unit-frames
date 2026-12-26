@@ -9,6 +9,19 @@ dev_build_info() {
 	fi
 }
 
+# Puts the addons FramesUI and FramesUI_Widgets into folder $1, at the commit
+# the .framesui-version text $2 names. The copy in .framesui serves when it is
+# that commit; another one is fetched.
+bundle_framesui() {
+	local work
+	work="$(mktemp -d)"
+	printf '%s\n' "$2" > "$work/.framesui-version"
+	if [[ -d "$repo_dir/.framesui" ]]; then cp -a "$repo_dir/.framesui" "$work/.framesui"; fi
+	if ! (cd "$work" && bash "$repo_dir/scripts/fetch-framesui.sh"); then rm -rf -- "$work"; return 1; fi
+	mv "$work/.framesui/FramesUI" "$work/.framesui/FramesUI_Widgets" "$1/"
+	rm -rf -- "$work"
+}
+
 stamp_build_info() {
 	local root="$1" version="$2" channel="$3" commit="$4" addon toc
 	shift 4

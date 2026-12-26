@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Package the exact tagged source with already-populated embedded libraries.
-# FramesUI is a separate addon the core depends on: the zip never holds it.
+# FramesUI, the addon the core depends on, goes in beside them: its two
+# folders at the commit the tag pins.
 set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_dir"
@@ -35,7 +36,7 @@ addons=(UnitFrames UnitFrames_Workbench UnitFrames_Media UnitFrames_ClickGrid Un
 # Only committed addon files from this tag are shipped; no working-tree extras.
 git archive "refs/tags/$tag" LICENSE "${addons[@]}" | tar -x -C "$release_tmp"
 # Only the core and Media embed libraries. An older checkout's embedded
-# FramesUI copy stays behind: players install the FramesUI addon.
+# FramesUI copy stays behind: FramesUI ships as an addon of its own.
 for addon in UnitFrames UnitFrames_Media; do
 	if [[ -e "$release_tmp/$addon/Libs" ]]; then
 		echo "Tagged source already contains $addon/Libs; refusing to mix dependency sources." >&2
@@ -44,6 +45,7 @@ for addon in UnitFrames UnitFrames_Media; do
 	cp -a "$repo_dir/$addon/Libs" "$release_tmp/$addon/Libs"
 	rm -rf -- "$release_tmp/$addon/Libs/FramesUI"
 done
+bundle_framesui "$release_tmp" "$(git show "refs/tags/$tag:.framesui-version")"
 stamp_build_info "$release_tmp" "$version" release "$build_commit" "${addons[@]}"
 if [[ -n "$(find "$release_tmp" -type l -print -quit)" ]]; then
 	echo 'Release bundles may not contain symlinks.' >&2
@@ -52,7 +54,7 @@ fi
 luajit "$repo_dir/scripts/validate-release.lua" "$release_tmp" "$version" release "$build_commit"
 (
 	cd "$release_tmp"
-	zip -Xqr "$release_tmp/bundle.zip" "${addons[@]}"
+	zip -Xqr "$release_tmp/bundle.zip" "${addons[@]}" FramesUI FramesUI_Widgets
 )
 mv "$release_tmp/bundle.zip" "$archive"
 (

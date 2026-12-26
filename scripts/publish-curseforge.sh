@@ -9,12 +9,8 @@ tag="${2:?Version tag required}"
 [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]] || exit 1
 project_id="${CF_PROJECT_ID:?Set CF_PROJECT_ID to the registered CurseForge project ID}"
 version_ids="${CF_GAME_VERSION_IDS:?Set CF_GAME_VERSION_IDS to compatible CurseForge numeric game-version IDs, comma-separated}"
-# UnitFrames does not load without the FramesUI addon, and the ZIP leaves it out:
-# CurseForge installs it as a required dependency.
-framesui_slug="${CF_FRAMESUI_SLUG:?Set CF_FRAMESUI_SLUG to the CurseForge slug of the FramesUI project, which UnitFrames requires}"
 [[ "$project_id" =~ ^[1-9][0-9]*$ ]] || exit 1
 [[ "$version_ids" =~ ^[1-9][0-9]*(,[1-9][0-9]*)*$ ]] || exit 1
-[[ "$framesui_slug" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "Invalid CurseForge slug: $framesui_slug" >&2; exit 1; }
 case "${tag%%+*}" in
 	*-alpha*) release_type=alpha ;;
 	*-*) release_type=beta ;;
@@ -22,9 +18,8 @@ case "${tag%%+*}" in
 esac
 metadata="$(jq -n --arg name "UnitFrames $tag" --arg type "$release_type" \
 	--arg changelog "${CF_CHANGELOG:-See the GitHub release for $tag.}" \
-	--argjson versions "[$version_ids]" --arg framesui "$framesui_slug" \
-	'{displayName:$name, releaseType:$type, changelog:$changelog, changelogType:"markdown", gameVersions:$versions,
-		relations:{projects:[{slug:$framesui, type:"requiredDependency"}]}}')"
+	--argjson versions "[$version_ids]" \
+	'{displayName:$name, releaseType:$type, changelog:$changelog, changelogType:"markdown", gameVersions:$versions}')"
 if "$dry_run"; then printf '%s\n' "$metadata"; exit 0; fi
 : "${CF_API_TOKEN:?Set the CurseForge upload API token}"
 cf_api='https://wow.curseforge.com/api'

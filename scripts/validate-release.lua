@@ -27,6 +27,17 @@ local function Check(path)
 	end
 end
 
+-- Checks every file the addon's TOC lists. Returns the TOC's text.
+local function CheckToc(addon)
+	local toc = Read(addon .. "/" .. addon .. ".toc")
+	assert(toc:match("## Interface:%s*(%d+)") == "16001", "unexpected client interface in " .. addon)
+	for line in toc:gmatch("[^\r\n]+") do
+		line = line:match("^%s*(.-)%s*$")
+		if line ~= "" and not line:match("^#") then Check(addon .. "/" .. line:gsub("\\", "/")) end
+	end
+	return toc
+end
+
 local function Exists(path)
 	local file = io.open(root .. "/" .. path, "rb")
 	if file then file:close() end
@@ -35,11 +46,10 @@ end
 
 for _, addon in ipairs(addons) do
 	assert(Read(addon .. "/LICENSE") == Read("LICENSE"), "outdated license in " .. addon)
-	-- FramesUI is its own addon: no bundled addon carries a copy.
-	assert(not Exists(addon .. "/Libs/FramesUI/Core/Init.lua"), "bundled FramesUI copy in " .. addon)
+	-- FramesUI ships as its own addon: no other addon carries a copy.
+	assert(not Exists(addon .. "/Libs/FramesUI/Core/Init.lua"), "embedded FramesUI copy in " .. addon)
 	Read(addon .. "/NOTICE.txt")
-	local toc = Read(addon .. "/" .. addon .. ".toc")
-	assert(toc:match("## Interface:%s*(%d+)") == "16001", "unexpected client interface in " .. addon)
+	local toc = CheckToc(addon)
 	assert(toc:match("## Version:%s*([^\r\n]+)") == version, "wrong version in " .. addon)
 	assert(toc:match("## X%-Build%-Channel:%s*([^\r\n]+)") == channel, "wrong build channel in " .. addon)
 	local builtCommit = toc:match("## X%-Build%-Commit:%s*([^\r\n]+)")
@@ -49,10 +59,16 @@ for _, addon in ipairs(addons) do
 		local depends = toc:match("## Dependencies:%s*([^\r\n]+)") or ""
 		assert(depends:find("FramesUI", 1, true), "UnitFrames does not depend on the FramesUI addon")
 	end
-	for line in toc:gmatch("[^\r\n]+") do
-		line = line:match("^%s*(.-)%s*$")
-		if line ~= "" and not line:match("^#") then Check(addon .. "/" .. line:gsub("\\", "/")) end
-	end
+end
+
+-- The FramesUI addons beside them, new enough for the core.
+CheckToc("FramesUI")
+CheckToc("FramesUI_Widgets")
+local minor = tonumber(Read("FramesUI/Core/Init.lua"):match('"FramesUI%-1%.0", (%d+)'))
+local required = tonumber(Read("UnitFrames/Core/UI.lua"):match("REQUIRED_MINOR = (%d+)"))
+assert(minor and required and minor >= required, "bundled FramesUI is older than UnitFrames requires")
+for _, license in ipairs({ "Art/Lucide-LICENSE.txt", "Fonts/RobotoCondensed-OFL.txt", "Libs/Polymorph/LICENSE" }) do
+	Read("FramesUI/" .. license)
 end
 
 for _, addon in ipairs({ "UnitFrames", "UnitFrames_Media" }) do
