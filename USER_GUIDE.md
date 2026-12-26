@@ -54,8 +54,8 @@ started**: turn it off in the AddOns list and nothing of it loads.
    read what it adds. Extras your class or setup can't use are hidden. With ClickGrid
    loaded, the Healer look or a druid, priest, paladin or shaman also gets
    **Heals on group frames**: your own HoTs and shields on ClickGrid cells,
-   outside the cell, in its corners or in an aura bar, picked under its
-   switch while it is on. **Save as a new
+   outside the cell, in its corners, in an aura bar or as ready-made markers
+   for your class, picked under its switch while it is on. **Save as a new
    profile** (on by default) puts the look into a new profile named after
    it and switches to it; your previous profile is left untouched. Turn it
    off to replace the style of the current profile instead. A second
@@ -457,7 +457,7 @@ or **None** for buffs and debuffs, both here and in the icon row. **Show swipe
 edge** independently toggles the spinning line for each group. **None** hides
 the fill, spinning edge and completion flash, while keeping time-left text
 visible when enabled. Changes to existing live icons defer
-until combat ends; ClickGrid's fixed aura slots keep the default swipe.
+until combat ends; ClickGrid's buff markers keep the default swipe.
 The parent section controls the font, separate duration/stack sizes, and
 duration placement below or inside the icon. **Icon frame** styles each
 individual icon border. **Global Settings > Aura Icons** sets these icon

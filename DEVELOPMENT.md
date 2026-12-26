@@ -601,8 +601,24 @@ geometry without creating frames. Decorations use `GetLayoutContext` for
 configured portrait bounds rather than reading native artwork dimensions.
 `CastbarLayout.Compute` similarly measures icon/bar layout before native
 anchors are applied; portrait-only settings visibility belongs to UnitFrame.
-Flowing auras and ClickGrid's fixed slots share `Components/AuraIcon.lua`, but
+Flowing auras and ClickGrid's icon markers share `Components/AuraIcon.lua`, but
 retain their separate selection, container and lifecycle policies.
+
+ClickGrid's buff markers are three files under `UnitFrames_ClickGrid/Auras/`:
+`Markers.lua` (the settings and the list), `Looks.lua` (one entry per look) and
+`Slots.lua` (the native slots and samples of one member). The list is saved as
+`slots.slot1` to `slots.slot8`. The first three keys, with their defaults, are
+the fixed slots of older profiles, so those need no migration. Containers and
+slots are never freed: each cell makes one container with its first marker and
+one slot per marker, outside combat, and unused slots are switched off.
+
+To measure four markers per cell, run the raid fight of `UnitFrames_Perf` once
+without markers. Then place the druid set, which works on every class, and run
+it again:
+
+```text
+/run local c=UnitFrames.ClickGrid;c.Config.settings:Edit("slots",function(s,r)c.BuffPresets.EditSlots(s,r,"heals","markers","DRUID")end)
+```
 
 Workbench separates its controller (`Workbench.lua`), presentation (`View.lua`),
 settings navigation (`Sections.lua`) and active preview lifetime
@@ -677,7 +693,7 @@ TOC files require a client restart after installation before using the commands.
 one representative ClickGrid edit through the real settings store and its
 callbacks, then restores the original store overrides outside the timed call.
 The probes toggle the phase indicator or titles, adjust horizontal spacing,
-member/target width or first-slot size by one schema step, or switch the first
+member/target width or first-marker size by one schema step, or switch the first
 friendly click action between target and assist. They require prepared ClickGrid,
 enabled profiling, no active observation/suite and no combat. Reports are saved
 as `"edit indicators"`, etc., including the edited path, previous effective value,
