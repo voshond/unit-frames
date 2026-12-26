@@ -50,6 +50,8 @@ Units.definitions.player = {
 	comboPoints = { defaults = { enabled = false } },
 	auras = { cancelBuffs = true, defaults = {} },
 	restingIcon = { defaults = {} },
+	-- Shamans (Units.PlayerHasTotems). Blizzard's TotemFrame hides with its PlayerFrame.
+	totems = { defaults = {} },
 }
 
 -- Each definition owns its defaults; changing a compact row must not change
@@ -313,6 +315,12 @@ function Units.PlayerHasComboPoints()
 	return Units.COMBO_POINT_CLASSES[class] == true
 end
 
+-- Whether the player's class has totems.
+function Units.PlayerHasTotems()
+	local _, class = UnitClass("player")
+	return not issecretvalue(class) and class == "SHAMAN"
+end
+
 function Units:GetSpec(def, frame)
 	local spec = { frame = frame, rows = def.rows, width = def.width, resting = def.resting, readyCheck = def.readyCheck,
 		barLayout = def.barLayout, lazyParts = def.lazyParts,
@@ -322,6 +330,9 @@ function Units:GetSpec(def, frame)
 	-- The class is fixed for the session: other classes' frames leave the row out.
 	if spec.comboPoints then
 		spec.comboPoints = ns.Util.Merge(ns.Util.Copy(spec.comboPoints), { available = Units.PlayerHasComboPoints() })
+	end
+	if spec.totems then
+		spec.totems = ns.Util.Merge(ns.Util.Copy(spec.totems), { available = Units.PlayerHasTotems() })
 	end
 	return spec
 end
@@ -354,6 +365,13 @@ Units.SAMPLE = {
 	power = 8400, powerMax = 12000, cost = 1500, powerType = "MANA",
 	xp = 41000, xpMax = 98000, rested = 30000,
 	comboPoints = 3, comboPointsMax = 5,
+	-- In the order shown: earth, fire, water, air.
+	totems = {
+		{ icon = [[Interface\Icons\Spell_Nature_StoneSkinTotem]], duration = 120, remaining = 96 },
+		{ icon = [[Interface\Icons\Spell_Fire_SearingTotem]], duration = 55, remaining = 31 },
+		{ icon = [[Interface\Icons\INV_Spear_04]], duration = 60, remaining = 12 },
+		{ icon = [[Interface\Icons\Spell_Nature_Windfury]], duration = 120, remaining = 74 },
+	},
 	class = "PALADIN",
 	spell = "Flash of Light", spellIcon = [[Interface\Icons\Spell_Holy_FlashHeal]], castProgress = 0.6, castTime = 1.5,
 	castLatency = 0.15, gcdProgress = 0.4,

@@ -565,7 +565,7 @@ function Auras:SampleDepth(side)
 	return depth
 end
 
--- Room the host keeps under its bottom edge (a castbar below the frame):
+-- Room the host keeps under its bottom edge (a castbar or totems below the frame):
 -- groups on the bottom side start under it from the next Layout.
 function Auras:SetBottomClearance(clearance)
 	self.bottomClearance = clearance

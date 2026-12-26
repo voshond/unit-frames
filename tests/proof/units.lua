@@ -15,6 +15,39 @@ local function UnitFrame(unit, overrides, configure)
 	end
 end
 
+-- The player frame of a shaman: the class is read when the frame spawns.
+-- `count` sample totems stand.
+local function TotemFrame(count, configure)
+	return function()
+		local ns = Helpers.LoadAddon(true, true, nil, nil, nil, function()
+			UnitClass = function() return "Shaman", "SHAMAN", 7 end
+		end)
+		Mock.InstallUI()
+		if configure then configure(ns) end
+		local frame = ns.Units.frames.player
+		frame:Show()
+		local values = ns.Units:GetSample("player")
+		values.class, values.className, values.showCast = "SHAMAN", "Shaman", false
+		for index = #values.totems, count + 1, -1 do values.totems[index] = nil end
+		ns.Units:ShowSample(frame.uf, values)
+		return frame
+	end
+end
+
+-- Totems beside the frame, larger and with the time below the icon.
+local function TotemsRight(ns)
+	ns.Config:SetUnitValue("player", "totems.position", "right")
+	ns.Config:SetUnitValue("player", "totems.size", 30)
+	ns.Config:SetUnitValue("player", "totems.durationPosition", "below")
+end
+
+-- Buffs below the frame start under the totems.
+local function AurasBottom(ns)
+	for _, kind in ipairs({ "buffs", "debuffs" }) do
+		ns.Config:SetUnitValue("player", "auras." .. kind .. ".position", "bottom")
+	end
+end
+
 local function EnableOverheal(ns)
 	ns.Config:SetUnitValue("player", "health.bar.overheal.enabled", true)
 end
@@ -286,6 +319,11 @@ return LiveHealthScenarios(MoodScenarios(ThreatScenarios({
 	{ name = "player-no-border", build = UnitFrame("player", { showCast = false }, NoBorder) },
 	{ name = "player-dead", build = UnitFrame("player", { status = "dead", showCast = false }) },
 	{ name = "player-overheal", build = UnitFrame("player", { health = 22000, heal = 7000, showCast = false }, EnableOverheal) },
+	{ name = "player-totems-none", build = TotemFrame(0) },
+	{ name = "player-totems-one", build = TotemFrame(1) },
+	{ name = "player-totems-four", build = TotemFrame(4) },
+	{ name = "player-totems-right", build = TotemFrame(4, TotemsRight) },
+	{ name = "player-totems-over-auras", build = TotemFrame(4, AurasBottom) },
 	{ name = "target", build = UnitFrame("target") },
 	{ name = "target-35pct", build = UnitFrame("target", { health = 8400, showCast = false }) },
 	{ name = "target-aura-border", build = UnitFrame("target", { showCast = false }, ThickAuraBorder) },

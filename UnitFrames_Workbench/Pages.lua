@@ -6,7 +6,7 @@ wb.Pages = Pages
 local FEATURES = {
 	{ "layout", "Layout & border" }, { "health", "Health & shields" }, { "power", "Power" },
 	{ "castbar", "Integrated cast bar" }, { "portrait", "Portrait" }, { "auras", "Buffs & debuffs" },
-	{ "states", "Indicators & states" }, { "comboPoints", "Combo points" }, { "experience", "Experience" },
+	{ "states", "Indicators & states" }, { "comboPoints", "Combo points" }, { "totems", "Totems" }, { "experience", "Experience" },
 }
 local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Tracked friendly buffs", privateAuras = "Private auras",
 	blizzardAuras = "Blizzard buffs & debuffs" }
@@ -90,7 +90,7 @@ local function Location(entry, path)
 			local opt = slot and UF.Schema.Find(entry.primarySchema, root .. "." .. slot)
 			if opt and opt.textSlot then return root, feature[2], "text." .. slot, opt.label end
 			if slot == "textLayout" or slot == "lineGap" then return root, feature[2], "text", "Text layout" end
-			return root, feature[2], "bar", root == "portrait" and "portrait" or "Bar"
+			return root, feature[2], "bar", root == "portrait" and "portrait" or root == "totems" and "Icons" or "Bar"
 		end
 	end
 	return "layout", entry.id == "clickgrid.panel" and "Panel layout" or "Layout & border", root == "border" and "border" or "layout",

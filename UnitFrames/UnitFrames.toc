@@ -69,6 +69,7 @@ Components\Glow.lua
 Components\AuraIcon.lua
 Components\Auras.lua
 Components\AuraBar.lua
+Components\Totems.lua
 Components\StackIcon.lua
 Components\RaidTarget.lua
 Components\PvPFlag.lua

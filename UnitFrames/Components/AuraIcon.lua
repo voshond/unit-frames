@@ -29,6 +29,7 @@ local function DurationFormatter()
 	end
 	return durationFormatter
 end
+AuraIcon.DurationFormatter = DurationFormatter
 
 AuraIcon.TEXT_POSITIONS = {
 	{ "TOPLEFT", "Inside: top left" }, { "TOP", "Inside: top" }, { "TOPRIGHT", "Inside: top right" },
