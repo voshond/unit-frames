@@ -152,6 +152,9 @@ client after adding it. For local builds and incremental updates, see the
   **Dispellable debuff glow** lights the whole cell in the debuff type's
   colour while the member has a debuff you (or anyone in the group) can
   dispel, gated by a hidden native aura slot so it works in combat.
+  **Low health warning** (on by default, below 35%) glows around and tints the
+  cell of a member with low health, in combat too, and never for dead or
+  offline members.
   **Mouseover highlight** (on by default, colour configurable) is the unit
   frames' own frame-wide highlight, set per bar style (member, target, pet):
   it lightens the cell under the mouse, so you can see which member you are

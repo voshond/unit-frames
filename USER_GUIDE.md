@@ -422,6 +422,29 @@ the top-left border corner after the PvP flag. It is placed like the raid
 marker and leaves no gap while you are not resting. Preview it with
 **Preview only > Resting**.
 
+## Low health warning
+
+The player frame's **Low health warning** section (Indicators & states) glows
+around the frame and tints it while your health is below **Show below (%
+health)**, 35 by default. It is on by default and works in combat, dungeons
+and battlegrounds. It never shows while you are dead or a ghost.
+
+- **Tint strength** sets how much of the colour covers the frame; 0 leaves the
+  glow. **Glow size**, **Glow opacity** and **Glow corners** shape the glow.
+- **Pulse** fades the warning in and out. **Pulse duration** sets one cycle.
+- **Red screen edge** (off by default) also draws a red edge around the whole
+  screen. It needs the player frame to be shown, and previews leave it out.
+  The game has a low health flash of its own at 35%, which its Combat options
+  switch on and off separately.
+
+ClickGrid member cells have the same section under **Panel layout, auras &
+states > Indicators & states**. Cells show a steady warning by default and
+have no screen edge. A dead or offline member shows none.
+
+Preview it with **Preview only > Health %** on the player frame, and with
+**Preview only > Low health** on the group panel. The addon cannot play a
+sound: the game never tells addons that the limit was reached.
+
 ## Mouseover highlight
 
 Every frame's **Mouseover highlight** section (Indicators & states) lightens
