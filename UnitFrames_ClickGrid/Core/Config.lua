@@ -10,6 +10,7 @@ Config.schema = {
 	{ key = "titles", type = "group", label = "Group / column titles", schema = CG.TitleSchema },
 	{ key = "indicators", type = "group", label = "Status indicators", schema = CG.IndicatorSchema },
 	{ key = "slots", type = "group", label = "Buff markers", schema = CG.SlotSchema },
+	{ key = "missingBuffs", type = "group", label = "Missing raid buffs", schema = CG.MissingBuffs.schema },
 }
 
 -- Old profiles kept uniform padding in Panel layout. Read/import an

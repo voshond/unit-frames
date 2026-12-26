@@ -81,6 +81,7 @@ function Refresh(self, changes)
 		UF.Perf:End("bindings")
 	end
 	if layoutChanged then self:CommitLayout() end
+	if layoutChanged or changes.missingBuffs then self.MissingBuffs:Refresh() end
 	for preview in pairs(self.previews) do preview:Apply(changes) end
 end
 

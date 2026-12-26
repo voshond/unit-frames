@@ -63,6 +63,7 @@ function Presentation.Hint(pageId, section)
 	if pageId == "@states" then return "Resting text uses a text-slot preset. For Offline / dead text, choose Custom and select that piece source." end
 	if pageId == "@auras" then
 		if section.id:find(":slots", 1, true) then return "Up to 8 markers per member, each for one spell or buff set, anywhere on the cell. The first covers the others. They need Show external aura icons switched on." end
+		if section.id:match(":missingBuffs$") then return "Works before the pull: the game hides buffs from addons in combat, boss fights and PvP." end
 		if section.id:match(":auraBar$") then return "Cropped icons inside a frame row. Can be used alongside external and priority icons." end
 		if section.id:match(":categoryAuras$") then return "Crowd control, defensive abilities and important buffs. The highest enabled priority covers overlapping icons." end
 		return "External icons, an embedded row and priority icons are independent displays and can be used together."

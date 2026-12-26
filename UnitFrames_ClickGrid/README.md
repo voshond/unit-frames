@@ -174,6 +174,24 @@ client after adding it. For local builds and incremental updates, see the
   limit. The three fixed slots of older profiles are now icon markers in the
   same places. Markers are for friendly buffs only, share the on/off state of
   the member's external aura icons, and take setup changes after combat.
+- **Missing raid buffs** (**Buffs & debuffs > Missing raid buffs**, off by
+  default): before the pull, a member's cell shows an icon for each raid buff
+  that you can cast and that they miss. One key casts the next missing buff on
+  the next member in range. Set it in the game's key bindings: **UnitFrames >
+  Cast next missing buff**. The buff button shows that buff and its member;
+  you can also click it, move it in Edit Mode or hide it.
+  - Pick the buffs to watch. A paladin picks one blessing per class.
+    Thorns, Shadow Protection and Battle Shout start unwatched.
+  - A group version (Prayer of Fortitude, Gift of the Wild, Arcane Brilliance,
+    greater blessings) is cast when you know it, carry its reagent and at
+    least three members in range miss the buff. The number is a setting. After
+    a group cast, single casts cover the members it did not reach for 60
+    seconds.
+  - **Count buffs that end soon** also refreshes buffs in their last minutes.
+  - Dead, offline and unseen members count as unknown. A member out of line
+    of sight waits five seconds while the next one gets the buff.
+  - The game hides buffs from addons in combat, boss fights and PvP. Icons and
+    button hide there, and the key does nothing in combat.
 - Role, leader/assistant, ready check, dead/ghost, incoming resurrection,
   summon, phase, optional threat and native private-aura anchors, subject to
   client support. Threat outlines the cell with Blizzard's raid aggro highlight by default; **Threat style >
@@ -255,8 +273,7 @@ puts a tab on the left screen edge in a group. It opens a drawer with target
 markers, world markers (when the client supports them), pings, ready and role checks, a 10
 second countdown, raid/party conversion and "Everyone is assistant". The
 drawer also opens and closes in combat and remembers its state per character.
-This is not yet a verified replacement. Missing-buff warnings, action icons,
-items, communications, plugins and sound alerts remain future work.
+This is not yet a verified replacement. Action icons, items, communications, plugins and sound alerts remain future work.
 Arbitrary spell-ID priority logic for restricted friendly debuffs is not
 promised; native selection and private-aura presentation are used instead.
 
@@ -295,6 +312,11 @@ Before relying on the panel for healing, verify on the actual Forever client:
    party growth with a pet section, owner reassignment and vehicles. Pet interaction
    versus owner click-through, Clique and distinct hover feedback. Rotated text
    direction/bounds and column layouts with shields, portraits, castbars and auras.
+7. Missing raid buffs in a party and a raid: icons per member, the key and the
+   button one member after the other, a member out of range and out of line of
+   sight, the group version with and without its reagent and whom it reaches,
+   a paladin's blessings, and pulling with the button armed. No blocked action
+   may appear, and the key must stay silent in combat.
 
 Run `luajit tests/run.lua`, `luajit tests/run.lua shields`,
 `luajit tests/run.lua workbench`, and `luajit tests/run.lua clickgrid` from the

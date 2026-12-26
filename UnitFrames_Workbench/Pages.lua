@@ -9,6 +9,7 @@ local FEATURES = {
 	{ "states", "Indicators & states" }, { "comboPoints", "Combo points" }, { "totems", "Totems" }, { "experience", "Experience" },
 }
 local AURAS = { auras = "External icons", auraBar = "Embedded row", categoryAuras = "Priority icons", slots = "Buff markers", privateAuras = "Private auras",
+	missingBuffs = "Missing raid buffs",
 	blizzardAuras = "Blizzard buffs & debuffs" }
 local STATES = { range = true, hover = true, dead = true, offline = true, resting = true, restingIcon = true, readyCheck = true, readyCheckIcon = true,
 	raidTarget = true, pvp = true, classification = true, eliteBorder = true, executeIcon = true, happiness = true, lowHealth = true, indicators = true }

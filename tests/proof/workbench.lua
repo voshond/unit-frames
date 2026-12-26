@@ -111,6 +111,42 @@ local function MarkerSettings()
 	return workbench.window:GetFrame()
 end
 
+-- The live party panel of a priest before the pull. `buffs` gives each member
+-- (the player first) the buffs they already have; `far` is out of range.
+local BUFF_ICONS = { [1243] = "Spell_Holy_WordFortitude", [14752] = "Spell_Holy_DivineSpirit",
+	[976] = "Spell_Shadow_AntiShadow" }
+local function MissingBuffs(part, buffs, far)
+	return function()
+		local _, cg = Helpers.LoadClickGrid()
+		local State = require("wowmock.state")
+		local api = Helpers.InstallRaidBuffs(cg, "PRIEST", { 1243, 14752, 976 }, { "WARRIOR", "MAGE", "DRUID" })
+		for id, icon in pairs(BUFF_ICONS) do Helpers.Mock.spellTextures[id] = "Interface\\Icons\\" .. icon end
+		_G.GetBindingKey = function() return "F" end
+		for index, ids in ipairs(buffs) do
+			local unit = index == 1 and "player" or "party" .. index - 1
+			for _, id in ipairs(ids) do State.AddAura(unit, { name = "Buff", spellId = id, duration = 3600 }) end
+		end
+		if far then api.range[far] = false end
+		cg.Config:Set("missingBuffs.watch.shadow", true)
+		cg.Config:Set("missingBuffs.enabled", true)
+		if part == "panel" then return cg.panel end
+		-- Room for the member's name under the button.
+		local holder = cg.BuffButton:GetFrame():GetParent()
+		local stage = CreateFrame("Frame", nil, UIParent)
+		stage:SetSize(100, 60)
+		stage:SetPoint("CENTER")
+		holder:SetParent(stage)
+		holder:ClearAllPoints()
+		holder:SetPoint("TOP", stage, "TOP", 0, -2)
+		return stage
+	end
+end
+local ALL, FORTITUDE = { 1243, 14752, 976 }, { 1243 }
+-- Several missing buffs, none, and a first member in need out of range.
+local SEVERAL = { ALL, {}, FORTITUDE, ALL }
+local COMPLETE = { ALL, ALL, ALL, ALL }
+local OUT_OF_RANGE = { ALL, {}, {}, ALL }
+
 -- The group tools on the left screen edge, as a raid leader or a party
 -- member, open or closed. The root grows over the drawer and its tab so one
 -- snapshot shows both.
@@ -307,6 +343,11 @@ return {
 	{ name = "clickgrid-markers-paladin", build = Markers(nil, "PALADIN") },
 	{ name = "clickgrid-markers-shaman", build = Markers(nil, "SHAMAN") },
 	{ name = "clickgrid-marker-settings", build = MarkerSettings },
+	{ name = "clickgrid-missing-buffs-several", build = MissingBuffs("panel", SEVERAL) },
+	{ name = "clickgrid-missing-buffs-several-button", build = MissingBuffs("button", SEVERAL) },
+	{ name = "clickgrid-missing-buffs-none", build = MissingBuffs("panel", COMPLETE) },
+	{ name = "clickgrid-missing-buffs-out-of-range", build = MissingBuffs("panel", OUT_OF_RANGE, "party1") },
+	{ name = "clickgrid-missing-buffs-out-of-range-button", build = MissingBuffs("button", OUT_OF_RANGE, "party1") },
 	{ name = "clickgrid-group-tools-leader", build = GroupTools(true, true) },
 	{ name = "clickgrid-group-tools-member", build = GroupTools(false, true) },
 	{ name = "clickgrid-group-tools-closed", build = GroupTools(false, false) },

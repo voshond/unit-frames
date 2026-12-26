@@ -110,6 +110,7 @@ with Shift, Ctrl and Alt. The mouse wheel and ten keys can cast on the member
 under your cursor too.
 
 It includes member targets, buffs and debuffs, role icons and ready checks.
+Before a pull it can show who misses your raid buffs, and one key casts them.
 You assign the healing spells yourself; if you use Clique, Clique handles
 the clicks instead.
 
