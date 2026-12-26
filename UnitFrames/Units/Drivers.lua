@@ -90,6 +90,30 @@ function Drivers.PendingDamage(uf)
 	if row and uf:GetRowConfig("health").enabled then return row:GetBar():GetPendingDamage() end
 end
 
+-- The enabled power row's five-second rule spark, else nil.
+function Drivers.FiveSecondRule(uf)
+	local row = uf:GetRow("power")
+	if row and uf:GetRowConfig("power").enabled then return row:GetBar():GetFiveSecondRule() end
+end
+
+-- Whether the unit's power bar shows mana. An opaque power type counts as not.
+function Drivers.ShowsMana(unit)
+	local powerType = UnitPowerType(unit)
+	return not issecretvalue(powerType) and powerType == Enum.PowerType.Mana
+end
+
+-- Whether a spell the player cast costs mana now. Its ID is secret while
+-- spellcasts are restricted: then the cost is unknown and counts as none.
+function Drivers.CostsMana(spellID)
+	if issecretvalue(spellID) then return false end
+	for _, entry in ipairs(C_Spell.GetSpellPowerCost(spellID) or {}) do
+		-- Some costs apply only in a form or with an aura.
+		if entry.type == Enum.PowerType.Mana and entry.cost > 0
+			and (entry.requiredAuraID == 0 or entry.hasRequiredAura) then return true end
+	end
+	return false
+end
+
 -- Whole-frame state ------------------------------------------------------------
 
 Drivers.frame = {
@@ -146,6 +170,14 @@ Drivers.frame = {
 			local pending = Drivers.PendingDamage(uf)
 			if pending then pending:ShowLive(unit) end
 		end },
+	{ key = "fiveSecondRule", element = "UF_FiveSecondRule",
+		bind = Drivers.FiveSecondRule,
+		sample = function(uf, v)
+			local rule = Drivers.FiveSecondRule(uf)
+			if rule then rule:ShowSample(v.fiveSecondRule, v.powerType == "MANA") end
+		end,
+		-- It starts on the player's casts. Only oUF frames follow them.
+		live = false },
 	{ key = "range", element = "UF_Range",
 		bind = function(uf)
 			local range = uf.resolved.range
