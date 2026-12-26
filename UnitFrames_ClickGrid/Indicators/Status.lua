@@ -303,7 +303,7 @@ function Status:InitDispelSlot(slot)
 end
 
 function Status:SetDispelUnit(unit)
-	if self.dispelContainer:GetUnit() ~= unit then self.dispelContainer:SetUnit(unit) end
+	UF.AuraContainers.Follow(self.dispelContainer, unit)
 end
 
 -- The live glow descends from a native aura button, which denies addon access
