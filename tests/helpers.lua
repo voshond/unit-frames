@@ -288,6 +288,28 @@ function Helpers.SmartClick(cg, frame, button, down)
 	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)
 end
 
+-- The frame handle methods the hover keys use and the mock lacks: the panel's
+-- key bindings (they land in Mock.overrideBindings) and the hit test of the
+-- grid buttons made so far. Returns the mouse: Enter and Leave move the cursor
+-- onto and off a button, and `over` is the button under it.
+function Helpers.InstallHoverKeys(cg)
+	local mouse = {}
+	cg.panel.ClearBindings = function(self) ClearOverrideBindings(self) end
+	cg.panel.SetBindingClick = function(self, ...) SetOverrideBindingClick(self, ...) end
+	for _, frame in ipairs(cg.frames) do
+		frame.IsUnderMouse = function(self) return mouse.over == self end
+	end
+	function mouse.Enter(frame)
+		mouse.over = frame
+		frame:RunScript("OnEnter", true)
+	end
+	function mouse.Leave(frame)
+		if mouse.over == frame then mouse.over = nil end
+		frame:RunScript("OnLeave", true)
+	end
+	return mouse
+end
+
 -- Runs the frames ClickGrid needs to build the raid cells still missing.
 -- Returns how many there were.
 function Helpers.BuildRaid()

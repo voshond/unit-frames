@@ -181,7 +181,8 @@ dead.
 
 **UnitFrames ClickGrid** is an optional companion for party/raid healing.
 `/ufcg` opens its Workbench settings;
-`/ufcg bindings` opens the click-spell matrix. It requires UnitFrames and uses
+`/ufcg bindings` opens the click-spell matrix, for mouse buttons, the mouse
+wheel and ten keys of your choice. It requires UnitFrames and uses
 the same bar components, theme, inspector and Edit Mode integration.
 See [the companion guide](UnitFrames_ClickGrid/README.md) for features, setup
 and the in-game validation checklist. Blizzard party/raid frames are not

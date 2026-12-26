@@ -148,8 +148,14 @@ function Config:GetBindings()
 	return loadouts[key]
 end
 
+-- `button` is the index of an input in CG.Bindings.inputs.
 function Config:SetBinding(button, modifier, reaction, field, value)
-	return self.bindings:Set("button" .. button .. "." .. modifier .. "." .. reaction .. "." .. field, value)
+	return self.bindings:Set(CG.Bindings.inputs[button].key .. "." .. modifier .. "." .. reaction .. "." .. field, value)
+end
+
+-- The key of a key slot; nil resets it to none.
+function Config:SetHoverKey(button, key)
+	return self.bindings:Set("hoverkeys." .. CG.Bindings.inputs[button].key, key)
 end
 
 function Config:SetSmart(feature, field, value)
@@ -159,5 +165,5 @@ end
 -- One commit for a whole action group: never an intermediate action/argument
 -- pair. nil resets the group to its default.
 function Config:SetAction(button, modifier, reaction, action)
-	return self.bindings:Set("button" .. button .. "." .. modifier .. "." .. reaction, action and UF.Util.Copy(action))
+	return self.bindings:Set(CG.Bindings.inputs[button].key .. "." .. modifier .. "." .. reaction, action and UF.Util.Copy(action))
 end

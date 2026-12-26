@@ -32,18 +32,29 @@ B.actionSchema = {
 	{ key = "macro", type = "text", label = "Macro name", default = "",
 		hidden = function(c) return c.action ~= "macro" end },
 }
-B.schema = {}
-for button, name in ipairs(B.buttons) do
+
+-- Everything that can hold an action, in the order the settings list it. `key`
+-- is its saved group and `button` the name its click has. The mouse buttons
+-- come first; Bindings/Hover.lua adds the wheel and the keys.
+B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
+B.schema, B.inputs, B.inputValues = {}, {}, {}
+function B:AddInput(input, defaultAction)
 	local modifiers = {}
-	for _, modifier in ipairs(B.modifiers) do
+	for _, modifier in ipairs(self.modifiers) do
 		local actions = {}
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
-			actions[#actions + 1] = { key = reaction, type = "group", label = reaction, schema = B.actionSchema,
-				defaults = { action = modifier[1] == "none" and (button == 1 and "target" or button == 2 and "togglemenu" or "none") or "none" } }
+			actions[#actions + 1] = { key = reaction, type = "group", label = reaction, schema = self.actionSchema,
+				defaults = { action = modifier[1] == "none" and defaultAction or "none" } }
 		end
 		modifiers[#modifiers + 1] = { key = modifier[1], type = "group", label = modifier[2], schema = actions }
 	end
-	B.schema[#B.schema + 1] = { key = "button" .. button, type = "group", label = name, schema = modifiers }
+	self.schema[#self.schema + 1] = { key = input.key, type = "group", label = input.label, schema = modifiers }
+	local index = #self.inputs + 1
+	self.inputs[index], self.inputValues[index] = input, { index, input.label }
+end
+local DEFAULT_ACTIONS = { "target", "togglemenu" }
+for button, name in ipairs(B.buttons) do
+	B:AddInput({ key = "button" .. button, label = name, button = B.MOUSE_BUTTONS[button] }, DEFAULT_ACTIONS[button])
 end
 
 -- Smart casts: a trigger click on a member in the right state casts a class
@@ -51,29 +62,30 @@ end
 -- its class defaults; an empty spell uses them. A targeted slot's spell
 -- ignores the unit attribute and acts on the current target (Ritual of
 -- Summoning): the mouse press targets the unit and the release casts.
-B.MOUSE_BUTTONS = { "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5" }
 local buttonValues, modifierValues = {}, {}
 for i, name in ipairs(B.buttons) do buttonValues[i] = { i, name } end
 for i, modifier in ipairs(B.modifiers) do modifierValues[i] = { modifier[1], modifier[2] } end
-B.buttonValues, B.modifierValues = buttonValues, modifierValues
+B.modifierValues = modifierValues
 B.SMART = {
-	{ key = "resurrect", label = "Smart resurrect", button = 1, message = "Resurrecting %t", slots = {
+	{ key = "resurrect", label = "Smart resurrect", button = 1, triggers = B.inputValues, message = "Resurrecting %t", slots = {
 		{ virtual = "ufcgresooc", toggle = "outOfCombat", spell = "outOfCombatSpell", label = "out of combat",
 			defaults = { DRUID = 437138, PALADIN = 7328, PRIEST = 2006, SHAMAN = 2008 } },
 		{ virtual = "ufcgrescombat", toggle = "inCombat", spell = "inCombatSpell", label = "in combat",
 			defaults = { DRUID = 20484 } },
 	}, tooltip = "Clicking a dead friendly member with the trigger click casts a resurrection instead of the click's"
-		.. " binding. Released ghosts and living members keep the normal binding." },
-	{ key = "summon", label = "Smart summon", button = 3, message = "Summoning %t, please click the portal", slots = {
+		.. " binding. Released ghosts and living members keep the normal binding. The trigger can also be the mouse"
+		.. " wheel or a key." },
+	{ key = "summon", label = "Smart summon", button = 3, triggers = buttonValues, message = "Summoning %t, please click the portal", slots = {
 		{ virtual = "ufcgport", spell = "spell", label = "", targeted = true, defaults = { WARLOCK = 698 } },
 	}, tooltip = "Clicking a living party or raid member with the trigger click casts your summoning spell on them"
-		.. " instead of the click's binding." },
+		.. " instead of the click's binding. The trigger is always a mouse button: the summon needs its press and its"
+		.. " release, which the wheel does not have." },
 }
 local function SmartOff(c) return not c.enabled end
 for _, feature in ipairs(B.SMART) do
 	local schema = {
 		{ key = "enabled", type = "toggle", label = feature.label, default = true, tooltip = feature.tooltip },
-		{ key = "button", type = "select", label = "Trigger button", default = feature.button, values = buttonValues, hidden = SmartOff },
+		{ key = "button", type = "select", label = "Trigger button", default = feature.button, values = feature.triggers, hidden = SmartOff },
 		{ key = "modifier", type = "select", label = "Trigger modifiers", default = "none", values = modifierValues, hidden = SmartOff },
 	}
 	for _, slot in ipairs(feature.slots) do
@@ -192,7 +204,7 @@ function B:DescribeSmart(feature, cfg)
 	for _, entry in ipairs(self.modifiers) do
 		if entry[1] == cfg.modifier and entry[1] ~= "none" then modifier = entry[2] .. " + " end
 	end
-	return feature.label .. " (" .. modifier .. self.buttons[cfg.button] .. "): " .. table.concat(parts, ", ")
+	return feature.label .. " (" .. modifier .. self.inputs[cfg.button].label .. "): " .. table.concat(parts, ", ")
 end
 
 -- The secure pre-click wrapper of every grid button. A matching trigger click
@@ -203,7 +215,19 @@ end
 -- because the unit button acts on both. The panel's SmartCast hears of each
 -- smart cast, for its announcement. Any other click keeps its binding. Runs
 -- in the restricted environment: the unit is the button's own or its cell's.
+-- The wheel and the keys act on their press (Bindings/Hover.lua): it counts as
+-- the click's release here, and their release is dropped. A press for a button
+-- the cursor is not over means the button moved away: it frees the keys.
 B.SMART_CLICK = [[
+	if self:GetAttribute("ufcg-hover") and string.sub(button, 1, 9) == "ufcghover" then
+		if not down then return false end
+		if not self:IsUnderMouse() then
+			control:SetAttribute("ufcg-hovered", nil)
+			control:RunAttribute("ufcg-hover-bind")
+			return false
+		end
+		down = false
+	end
 	local unit = self:GetAttribute("unit") or self:GetParent():GetAttribute("unit")
 	if not unit then
 		if down then return false end
@@ -343,7 +367,21 @@ function B:Describe(choice)
 	return described
 end
 
+-- What a saved action does now: its type, spell and macro. An action that
+-- cannot work is "none", with the reason as the fourth return.
+function B:ResolveAction(choice)
+	local action, spell, macro, reason = choice.action, nil, nil, nil
+	if action == "spell" then
+		spell, reason = self:BoundSpell(choice)
+	elseif action == "macro" then
+		macro, reason = self:ResolveMacro(choice.macro)
+	end
+	if reason then action = "none" end
+	return action, spell, macro, reason
+end
+
 -- A complete plan includes nil removals, including wildcard oUF defaults.
+-- plan.hover holds the wheel's and the keys' part (Bindings/Hover.lua).
 -- Never choose an action from live health, aura, range or cooldown values.
 function B:Compile(config)
 	local resolved = UF.Schema.Resolve(self.schema, config)
@@ -364,15 +402,9 @@ function B:Compile(config)
 				local suffix = (reaction == "friendly" and "heal" or "harm") .. button
 				local remap = reaction == "friendly" and "helpbutton" or "harmbutton"
 				Set(prefix .. remap .. button, suffix)
-				local action, spell, macro, reason = cfg[reaction].action, nil, nil, nil
-				if action == "spell" then
-					spell, reason = self:BoundSpell(cfg[reaction])
-				elseif action == "macro" then
-					macro, reason = self:ResolveMacro(cfg[reaction].macro)
-				end
+				local action, spell, macro, reason = self:ResolveAction(cfg[reaction])
 				if reason then
 					errors[#errors + 1] = self.buttons[button] .. " / " .. modifier[2] .. " / " .. reaction .. ": " .. reason
-					action = "none"
 				end
 				Set(prefix .. "type-" .. suffix, action ~= "none" and action or nil)
 				Set(prefix .. "spell-" .. suffix, spell)
@@ -381,6 +413,7 @@ function B:Compile(config)
 		end
 	end
 	-- A feature's trigger stays unset until one of its slots has a spell.
+	local triggers = {}
 	for _, feature in ipairs(self.SMART) do
 		local cfg, armed = resolved[feature.key], false
 		for _, slot in ipairs(feature.slots) do
@@ -404,9 +437,11 @@ function B:Compile(config)
 		for _, modifier in ipairs(self.modifiers) do
 			if modifier[1] == cfg.modifier then prefix = modifier[3] end
 		end
-		Set("ufcg-" .. feature.key .. "-button", armed and self.MOUSE_BUTTONS[cfg.button] or nil)
+		Set("ufcg-" .. feature.key .. "-button", armed and self.inputs[cfg.button].button or nil)
 		Set("ufcg-" .. feature.key .. "-modifiers", armed and prefix or nil)
+		if armed then triggers[self.inputs[cfg.button].key .. "." .. cfg.modifier] = true end
 	end
+	plan.hover = self.Hover:Compile(resolved, triggers, errors)
 	return plan, errors
 end
 
@@ -416,7 +451,7 @@ function B.SamePlan(a, b)
 		local other = b[index]
 		if attribute.key ~= other.key or attribute.value ~= other.value then return false end
 	end
-	return true
+	return UF.Util.Equals(a.hover, b.hover)
 end
 
 -- What each frame was last given, kept off the secure frames. A plan sets
@@ -451,11 +486,14 @@ function B:Apply(frame, plan)
 			last[attribute.key] = value
 		end
 	end
-	-- Clicks act on release; only an armed summon also needs its button's press.
+	self.Hover:Apply(frame, plan.hover)
+	-- Mouse clicks act on release; only an armed summon also needs its button's
+	-- press. The wheel and the keys act on their press.
 	local button = frame:GetAttribute("ufcg-summon-button")
-	if presses[frame] ~= button then
-		if button then frame:RegisterForClicks("AnyUp", button .. "Down") else frame:RegisterForClicks("AnyUp") end
-		presses[frame] = button
+	local press = plan.hover.bind and "AnyDown" or button and button .. "Down"
+	if presses[frame] ~= press then
+		if press then frame:RegisterForClicks("AnyUp", press) else frame:RegisterForClicks("AnyUp") end
+		presses[frame] = press
 	end
 end
 

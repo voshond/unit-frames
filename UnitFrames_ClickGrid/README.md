@@ -113,6 +113,14 @@ client after adding it. For local builds and incremental updates, see the
   stay inactive. Spell/talent/spec/macro updates rebuild bindings outside
   combat. With Clique loaded, Clique owns clicks
   and this addon's binding editor does not control live actions.
+- **Wheel and keys**: the same actions, modifiers and friendly/hostile split on
+  the mouse wheel (up and down) and on ten keys. They work while the cursor is
+  over a member, a member's target or a pet of the panel, also in combat;
+  everywhere else, and in combinations without an action, they keep their
+  normal job. Pick **Wheel**, **Keys 1-5** or **Keys 6-10** above the grid, and
+  choose each slot's key under **Key** in the settings. They act on the press,
+  mouse buttons on the release. A cell that hides gives the keys back at once.
+  If a cell appears under a still cursor, move the cursor to use them.
 - **Smart resurrect** (Click spells page, on by default): a left click on a dead
   friendly member, or on a member's target, casts a resurrection instead of
   the click's binding. Out of combat it casts the class spell (Resurrection,
@@ -120,13 +128,15 @@ client after adding it. For local builds and incremental updates, see the
   trigger button and modifiers, switch either phase off, or type another
   spell for it. Spells cast by name, so the highest known rank is used.
   A secure pre-click wrapper decides when you click, so it works in combat.
+  The trigger can also be the wheel or a key.
   Released ghosts and living members keep the normal binding. The grid's
   note shows the active spells.
 - **Smart summon** (Click spells page, on by default): a Warlock's middle click
   on a living party or raid member casts Ritual of Summoning on them instead
   of the click's binding. The ritual acts on your target, so pressing the
   button targets the member and releasing it casts; the member stays your
-  target. Set its own trigger button and modifiers, or type
+  target. Set its own trigger button (a mouse button, not the wheel or a key)
+  and modifiers, or type
   another spell. Dead members, units outside the group and the player keep
   the normal binding. Both smart casts are saved per character and
   specialization, like the bindings.
@@ -254,6 +264,9 @@ Before relying on the panel for healing, verify on the actual Forever client:
    and out of combat, with each trigger button and modifier. Smart summon on
    party and raid members, that one click summons the clicked unit with no
    target or another target selected, and that the player and dead members keep their binding.
+   Wheel and key casts over a member, a target and a pet, in and out of combat:
+   one cast per wheel step and key press, camera zoom and action bars back
+   after leaving, and no key held when a member under the cursor leaves in combat.
 3. Targets appearing/disappearing, native buff slots, aura timers/counts/dispel
    colors, private auras, status transitions and opaque values during combat.
 4. Full-health/damaged shields in both placements, style/theme/profile switches,

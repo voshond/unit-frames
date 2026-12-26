@@ -97,7 +97,8 @@ See the [settings guide](USER_GUIDE.md) for individual options and examples.
 
 **ClickGrid** adds a party and raid panel where you can cast spells by clicking
 group members. Choose your spells and mouse buttons, including combinations
-with Shift, Ctrl and Alt.
+with Shift, Ctrl and Alt. The mouse wheel and ten keys can cast on the member
+under your cursor too.
 
 It includes member targets, buffs and debuffs, role icons and ready checks.
 You assign the healing spells yourself; if you use Clique, Clique handles

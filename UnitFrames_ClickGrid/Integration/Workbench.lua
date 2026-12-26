@@ -158,7 +158,12 @@ function CG:RegisterBindingEntry(wb)
 		}, B.actionSchema)
 	end
 	local schema = {
-		{ key = "button", type = "select", label = "Mouse button", default = 1, values = B.buttonValues },
+		{ key = "button", type = "select", label = "Input", default = 1, values = B.inputValues,
+			tooltip = "A mouse button, the mouse wheel or a key. The wheel and keys work while the cursor is over a member,"
+				.. " a member's target or a pet of the group panel. Everywhere else they keep their normal job." },
+		{ key = "hoverkey", type = "select", label = "Key", default = "none", values = B.keyValues,
+			tooltip = "The key this slot uses, with each modifier that has an action below.",
+			hidden = function(c) return not B.inputs[c.button].slot end },
 		{ key = "modifier", type = "select", label = "Modifiers", default = "none", values = B.modifierValues },
 		{ key = "friendly", type = "group", label = "Friendly unit", schema = ReactionSchema("friendly") },
 		{ key = "hostile", type = "group", label = "Hostile unit", schema = ReactionSchema("hostile") },
@@ -175,8 +180,9 @@ function CG:RegisterBindingEntry(wb)
 	end
 	local function Selected()
 		local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
-		local selected = UF.Util.Copy(all["button" .. editor.button][editor.modifier])
+		local selected = UF.Util.Copy(all[B.inputs[editor.button].key][editor.modifier])
 		selected.button, selected.modifier = editor.button, editor.modifier
+		selected.hoverkey = all.hoverkeys[B.inputs[editor.button].key]
 		for key in pairs(smart) do selected[key] = all[key] end
 		for _, reaction in ipairs({ "friendly", "hostile" }) do
 			local choice = selected[reaction]
@@ -192,12 +198,15 @@ function CG:RegisterBindingEntry(wb)
 	}
 	-- The grid fills the stage: column widths and row heights follow it, between
 	-- these bounds; the stage scale only zooms the content.
-	local NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP, ICON_SIZE, RANK_WIDTH = 66, 16, 84, 3, 12, 26
+	local SWITCH_HEIGHT, NOTE_HEIGHT, HEADER_HEIGHT, LABEL_WIDTH, GAP, ICON_SIZE, RANK_WIDTH = 30, 66, 16, 84, 3, 12, 26
 	local MIN_WIDTH, MIN_HEIGHT, MAX_HEIGHT = 64, 30, 52
+	-- The grid shows one group of inputs, the edited one's; its columns are reused.
+	local COLUMNS = 0
+	for _, inputs in ipairs(B.inputGroups) do COLUMNS = math.max(COLUMNS, inputs.count) end
 	wb:Register({ id = "clickgrid.bindings", name = "Click spells", category = "Party & raid (ClickGrid)", fillStage = true,
-		scope = "Current ClickGrid specialization; friendly and hostile clicks",
+		scope = "Current ClickGrid specialization; friendly and hostile clicks, wheel and keys",
 		settingsTargets = function() return { { id = "style", schema = schema } } end,
-		destinations = { { label = "Click-spell binding editor", aliases = "left click heal friendly hostile specialization drag drop spell macro",
+		destinations = { { label = "Click-spell binding editor", aliases = "left click mouse wheel key keybind hover heal friendly hostile specialization drag drop spell macro",
 			pageId = "@bindings", hint = "Select a grid cell to edit its friendly or hostile action for the current specialization. Clique may own live clicks." } },
 		size = { 700, 460 }, refreshOn = { "ClickGridConfigChanged", "ClickGridBindingsCompiled" },
 		keepStage = true,
@@ -211,6 +220,15 @@ function CG:RegisterBindingEntry(wb)
 			note:SetPoint("TOPLEFT")
 			note:SetPoint("TOPRIGHT")
 			note:SetHeight(NOTE_HEIGHT)
+			local groups = {}
+			for index, inputs in ipairs(B.inputGroups) do groups[index] = { value = index, label = inputs.label } end
+			handle.switch = UI:SegmentButton(frame, { options = groups, value = 1, size = "sm",
+				onChange = function(_, group)
+					editor.button, handle.message = B.inputGroups[group].first, nil
+					wb:RefreshInspector()
+					handle:Apply()
+				end })
+			handle.switch:SetPoint("TOPLEFT", frame, "TOPLEFT", LABEL_WIDTH + GAP, -NOTE_HEIGHT)
 
 			-- Spells dropped onto a line, or a click while carrying one, bind that
 			-- line's cell and reaction at once; the line's slot clears the cursor only
@@ -238,7 +256,7 @@ function CG:RegisterBindingEntry(wb)
 			end
 			local function ShowTooltip(tooltip, line)
 				local info = line.info
-				tooltip:SetText(B.buttons[line.button] .. " / " .. line.title, 1, 1, 1)
+				tooltip:SetText(B:InputLabel(line.button, handle.resolved) .. " / " .. line.title, 1, 1, 1)
 				tooltip:AddLine(info.name, 1, 1, 1)
 				local r, g, b = UI:ColorRGBA(info.inactive and "danger" or "textMuted")
 				tooltip:AddLine(info.status, r, g, b)
@@ -247,8 +265,8 @@ function CG:RegisterBindingEntry(wb)
 			end
 			-- One reaction of a cell: its tag, a compact drop slot, then the rank a
 			-- spell casts. The whole row right of the tag takes drops and clicks.
-			local function CreateLine(cell, button, modifier, reaction)
-				local line = { button = button, modifier = modifier[1], reaction = reaction.key,
+			local function CreateLine(cell, modifier, reaction)
+				local line = { modifier = modifier[1], reaction = reaction.key,
 					title = modifier[2] .. " / " .. reaction.label }
 				line.frame = CreateFrame("Frame", nil, cell)
 				line.tag = UI:Text(line.frame, { text = reaction.tag, style = "small", color = reaction.color })
@@ -282,19 +300,16 @@ function CG:RegisterBindingEntry(wb)
 			local function Label(justify)
 				return UI:Text(frame, { style = "small", justify = justify })
 			end
-			for column, name in ipairs(B.buttons) do
-				handle.columns[column] = Label("CENTER")
-				handle.columns[column]:SetText(name)
-			end
+			for column = 1, COLUMNS do handle.columns[column] = Label("CENTER") end
 			for row, modifier in ipairs(B.modifiers) do
 				handle.rows[row] = Label("RIGHT")
 				handle.rows[row]:SetText((modifier[2]:gsub(" %+ ", "+")))
-				for column in ipairs(B.buttons) do
+				for column = 1, COLUMNS do
 					local cell = CreateFrame("Frame", nil, frame)
 					cell.box = UI:Box(cell, { fill = "surface", border = "border" })
 					cell.lines = {}
 					for _, reaction in ipairs(REACTIONS) do
-						cell.lines[reaction.key] = CreateLine(cell, column, modifier, reaction)
+						cell.lines[reaction.key] = CreateLine(cell, modifier, reaction)
 					end
 					handle.cells[row .. ":" .. column] = cell
 				end
@@ -302,9 +317,9 @@ function CG:RegisterBindingEntry(wb)
 
 			function handle:Layout()
 				local width, height = frame:GetSize()
-				local columns, rows = #B.buttons, #B.modifiers
+				local columns, rows = COLUMNS, #B.modifiers
 				local cellWidth = math.max(MIN_WIDTH, math.floor((width - LABEL_WIDTH - GAP * columns) / columns))
-				local top = NOTE_HEIGHT + 4 + HEADER_HEIGHT
+				local top = NOTE_HEIGHT + SWITCH_HEIGHT + HEADER_HEIGHT
 				local cellHeight = math.floor((height - top - GAP * rows) / rows)
 				cellHeight = math.min(MAX_HEIGHT, math.max(MIN_HEIGHT, cellHeight))
 				local lineHeight = math.floor((cellHeight - 2) / 2)
@@ -319,7 +334,7 @@ function CG:RegisterBindingEntry(wb)
 					label:ClearAllPoints()
 					label:SetPoint("RIGHT", frame, "TOPLEFT", LABEL_WIDTH, -y - cellHeight / 2)
 					label:SetWidth(LABEL_WIDTH)
-					for column in ipairs(B.buttons) do
+					for column = 1, columns do
 						local cell = self.cells[row .. ":" .. column]
 						cell:ClearAllPoints()
 						cell:SetPoint("TOPLEFT", frame, "TOPLEFT", LABEL_WIDTH + GAP + (column - 1) * (cellWidth + GAP), -y)
@@ -339,20 +354,29 @@ function CG:RegisterBindingEntry(wb)
 			function handle:Apply()
 				local owner = B:IsExternal() and "Clique owns live clicks. These saved bindings are inactive while Clique is loaded."
 					or "Drop a spell or macro from your spellbook, action bars or macro window onto a friendly (F) or hostile (H)"
-						.. " line, or click a line to edit it. All bindings are applied on mouse release."
+						.. " line, or click a line to edit it. Mouse buttons act on release, the wheel and keys on their press."
 				local errors = CG.bindingErrors or {}
 				local all = UF.Schema.Resolve(B.schema, CG.Config:GetBindings())
+				self.resolved = all
 				note:SetText(owner .. "\nSpecialization: " .. CG.Config:SpecKey() .. ((CG.pending or CG.pendingBindings) and " — changes pending until combat ends" or "")
 					.. "\n" .. B:DescribeSmart(B.SMART[1], all.resurrect) .. " · " .. B:DescribeSmart(B.SMART[2], all.summon)
 					.. (#errors > 0 and "\n" .. errors[1] .. (#errors > 1 and " (and " .. (#errors - 1) .. " more inactive bindings)" or "") or "")
 					.. (self.message and "\n|cffff5a4d" .. self.message .. "|r" or ""))
+				local group = B:InputGroup(editor.button)
+				local inputs = B.inputGroups[group]
+				self.switch:SetValue(group)
+				for column, label in ipairs(self.columns) do
+					label:SetText(column <= inputs.count and B:InputLabel(inputs.first + column - 1, all) or "")
+				end
 				for row, modifier in ipairs(B.modifiers) do
-					for column in ipairs(B.buttons) do
-						local cell = self.cells[row .. ":" .. column]
-						local selected = editor.button == column and editor.modifier == modifier[1]
+					for column = 1, COLUMNS do self.cells[row .. ":" .. column]:SetShown(column <= inputs.count) end
+					for column = 1, inputs.count do
+						local cell, button = self.cells[row .. ":" .. column], inputs.first + column - 1
+						local selected = editor.button == button and editor.modifier == modifier[1]
 						cell.box:SetColors(false, selected and "accent" or "border")
 						for _, reaction in ipairs(REACTIONS) do
-							local line, choice = cell.lines[reaction.key], all["button" .. column][modifier[1]][reaction.key]
+							local line, choice = cell.lines[reaction.key], all[B.inputs[button].key][modifier[1]][reaction.key]
+							line.button = button
 							line.info = B:Describe(choice)
 							line.slot:SetValue(choice)
 							ShowRank(line, line.info.rank)
@@ -375,16 +399,21 @@ function CG:RegisterBindingEntry(wb)
 			return { schema = schema,
 				get = function(path)
 					if path == "button" or path == "modifier" then return editor[path] end
+					local key = B.inputs[editor.button].key
+					if path == "hoverkey" then return UF.Util.GetPath(CG.Config:GetBindings(), "hoverkeys." .. key) end
 					if SmartPath(path) then return UF.Util.GetPath(CG.Config:GetBindings(), path) end
 					-- A drop slot is overridden when its whole group is.
 					path = path:gsub("%.drop$", "")
-					return UF.Util.GetPath(CG.Config:GetBindings(), "button" .. editor.button .. "." .. editor.modifier .. "." .. path)
+					return UF.Util.GetPath(CG.Config:GetBindings(), key .. "." .. editor.modifier .. "." .. path)
 				end,
 				-- Returns the save result: drop slots clear the cursor only on success
 				-- and show their own rejection reason.
 				set = function(path, value)
 					local ok, reason = true, nil
 					if path == "button" or path == "modifier" then editor[path] = value or (path == "button" and 1 or "none")
+					elseif path == "hoverkey" then
+						ok, reason = CG.Config:SetHoverKey(editor.button, value)
+						if not ok then Report(reason) end
 					elseif SmartPath(path) then
 						ok, reason = CG.Config:SetSmart(SmartPath(path), value)
 						if not ok then Report(reason) end

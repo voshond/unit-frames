@@ -104,6 +104,7 @@ function CG:ApplyBindings(notify)
 	self.bindingErrors = errors
 	-- An equal plan stays the same object, which frames that have it skip.
 	if not self.Bindings.SamePlan(self.bindingPlan, plan) then self.bindingPlan = plan end
+	if not self.Bindings:IsExternal() then self.Bindings.Hover:Arm(self.panel, plan.hover.bind) end
 	self:BindFrames(1)
 	if notify then UF.Events:Fire("ClickGridBindingsCompiled") end
 end
