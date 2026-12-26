@@ -69,6 +69,7 @@ local function LiveHealth(overrides, settings)
 		ns.oUF.Private = { GameVersion = { Forever = true } }
 		assert(loadfile("UnitFrames/Libs/oUF/elements/health.lua"))("UnitFrames", ns)
 		local element = ns.oUF.elements.Health
+		function frame:RegisterEvent() end -- one update by hand, no events
 		element.enable(frame, "player")
 		element.update(frame, "ForceUpdate", "player")
 		return frame
