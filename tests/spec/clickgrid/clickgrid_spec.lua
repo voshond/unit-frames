@@ -186,7 +186,7 @@ describe("ClickGrid companion", function()
 				+ CG.Layout.TitleHeight(cfg.titles) + 2 * cfg.border.padding
 		end
 		assert.equals(Height(2), CG.panel:GetHeight())
-		assert.equals("[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [group:party] party2; solo",
+		assert.equals("[@party4,exists] party5; [@party3,exists] party4; [@party2,exists] party3; [@party1,exists] party2; solo",
 			CG.panel.__state.drivers.roster)
 		assert.equals(5, CG.headers.party:GetAttribute("unitsPerColumn"))
 		assert.is_not_nil(CG.headers.party:GetAttribute("child5"))
@@ -222,7 +222,7 @@ describe("ClickGrid companion", function()
 		local header = CG.headers.raid
 		assert.is_not_nil(header:GetAttribute("child40"))
 		assert.equals("custom hide", CG.headers.group1.visibility)
-		assert.equals("custom [group:raid] show; hide", header.visibility)
+		assert.equals("custom [@raid1,exists] show; hide", header.visibility)
 		assert.is_true(CG.Config:Set("panel.columns", 1))
 		assert.equals(10, CG.Config:Resolved().panel.rows)
 		assert.equals(10, header:GetAttribute("unitsPerColumn"))
