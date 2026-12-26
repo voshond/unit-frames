@@ -48,9 +48,12 @@ local RESURRECTION_COLOR = CreateColor(0, 1, 0, 1)
 --[[
 UFCG_DeathIndicator: a texture shown while the unit is dead or a ghost.
 Releasing changes health, so UNIT_HEALTH also covers other members becoming
-ghosts. An opaque state counts as alive, like oUF's opaque leader flag.
+ghosts; it comes in bursts and redraws once per rendered frame. An opaque
+state counts as alive, like oUF's opaque leader flag.
 ]]
-local function UpdateDeath(frame)
+local DEATH_UNITLESS_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
+
+local function ShowDeath(frame)
 	local element, unit = frame.UFCG_DeathIndicator, frame.__unit
 	local dead, ghost = false, false
 	if unit then dead, ghost = UnitIsDead(unit), UnitIsGhost(unit) end
@@ -68,19 +71,35 @@ local function UpdateDeath(frame)
 	if element.PostUpdate then element:PostUpdate(dead, ghost) end
 end
 
+local deathQueue = UF.FrameQueue:New(function(frame)
+	if frame.UFCG_DeathIndicator then ShowDeath(frame) end
+end)
+
+local function UpdateDeath(frame)
+	deathQueue:Remove(frame)
+	ShowDeath(frame)
+end
+
+local function QueueDeath(frame)
+	deathQueue:Add(frame)
+end
+
 local function EnableDeath(frame)
 	if not frame.UFCG_DeathIndicator then return end
 	frame.UFCG_DeathIndicator.deathPresent = nil
-	frame:RegisterEvent("UNIT_HEALTH", UpdateDeath)
+	frame:RegisterEvent("UNIT_HEALTH", QueueDeath)
 	frame:RegisterEvent("UNIT_CONNECTION", UpdateDeath)
-	for _, event in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
+	for _, event in ipairs(DEATH_UNITLESS_EVENTS) do
 		frame:RegisterEvent(event, UpdateDeath, true)
 	end
 	return true
 end
 
 local function DisableDeath(frame)
-	for _, event in ipairs({ "UNIT_HEALTH", "UNIT_CONNECTION", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
+	deathQueue:Remove(frame)
+	frame:UnregisterEvent("UNIT_HEALTH", QueueDeath)
+	frame:UnregisterEvent("UNIT_CONNECTION", UpdateDeath)
+	for _, event in ipairs(DEATH_UNITLESS_EVENTS) do
 		frame:UnregisterEvent(event, UpdateDeath)
 	end
 	local element = frame.UFCG_DeathIndicator
