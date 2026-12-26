@@ -107,17 +107,28 @@ oUF:AddElement("UF_Resting", UpdateResting, EnableResting, DisableResting)
 UF_UnitState: the dead/ghost and offline looks (frame.UF_UnitState =
 UnitFrame), read by Drivers.UnitState. Releasing changes health before the
 ghost state, so the player's death events and unit flags redraw it too.
+UNIT_HEALTH comes in bursts: it redraws once per rendered frame.
 ]]
-local UNIT_STATE_UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_CONNECTION" }
+local UNIT_STATE_UNIT_EVENTS = { "UNIT_FLAGS", "UNIT_CONNECTION" }
 local UNIT_STATE_PLAYER_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
+
+local unitStateQueue = ns.FrameQueue:New(function(self)
+	if self.UF_UnitState then self.UF_UnitState:SetUnitState(Drivers.UnitState(self.__unit)) end
+end)
 
 local function UpdateUnitState(self, _, unit)
 	if unit and unit ~= self.__unit then return end
+	unitStateQueue:Remove(self)
 	self.UF_UnitState:SetUnitState(Drivers.UnitState(self.__unit))
+end
+
+local function QueueUnitState(self, _, unit)
+	if unit == self.__unit then unitStateQueue:Add(self) end
 end
 
 local function EnableUnitState(self)
 	if not self.UF_UnitState then return end
+	self:RegisterEvent("UNIT_HEALTH", QueueUnitState)
 	for _, event in ipairs(UNIT_STATE_UNIT_EVENTS) do
 		self:RegisterEvent(event, UpdateUnitState)
 	end
@@ -128,6 +139,8 @@ local function EnableUnitState(self)
 end
 
 local function DisableUnitState(self)
+	unitStateQueue:Remove(self)
+	self:UnregisterEvent("UNIT_HEALTH", QueueUnitState)
 	for _, event in ipairs(UNIT_STATE_UNIT_EVENTS) do
 		self:UnregisterEvent(event, UpdateUnitState)
 	end
@@ -138,6 +151,28 @@ local function DisableUnitState(self)
 end
 
 oUF:AddElement("UF_UnitState", UpdateUnitState, EnableUnitState, DisableUnitState)
+
+--[[
+UF_HealthColor: recolours a class-coloured health bar when the unit's name
+arrives (frame.UF_HealthColor = UnitFrame), which may be when the client
+learns its class, as in Blizzard's CompactUnitFrame. The Health element
+colours the bar on every other occasion, so a full update does nothing here.
+]]
+local function UpdateHealthColor(self, event, unit)
+	if event == "UNIT_NAME_UPDATE" then ns.HealthUpdate.UpdateColor(self, event, unit) end
+end
+
+local function EnableHealthColor(self)
+	if not self.UF_HealthColor then return end
+	self:RegisterEvent("UNIT_NAME_UPDATE", UpdateHealthColor)
+	return true
+end
+
+local function DisableHealthColor(self)
+	self:UnregisterEvent("UNIT_NAME_UPDATE", UpdateHealthColor)
+end
+
+oUF:AddElement("UF_HealthColor", UpdateHealthColor, EnableHealthColor, DisableHealthColor)
 
 --[[
 UF_Threat: the threat glow (frame.UF_Threat = UnitFrame), read by

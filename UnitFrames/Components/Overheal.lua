@@ -25,6 +25,8 @@ Native calculators feed it, so Lua never reads a health or heal value:
                  the artwork: invisible 0..1 status bars are filled by any
                  amount, and the fade and light are anchored to their fills, so
                  they have no size while nothing is incoming.
+That is one heal prediction per calculator. SHARE_PREDICTION reads the raw
+amount and every level from the health update's own prediction instead.
 Bar owns the instance (Bar spec.overheal) and calls Apply; the health driver
 calls Update from the oUF health update, previews call Update or ShowSample.
 
@@ -32,6 +34,11 @@ Overheal:New(bar)
 ]]
 local Overheal = ns.Object:Extend("Overheal")
 ns.Overheal = Overheal
+
+-- Off until a client test shows that GetIncomingHeals follows options changed
+-- after the prediction (the API documentation says it calculates "according
+-- to the configured options"). The test is in DEVELOPMENT.md, "Health updates".
+Overheal.SHARE_PREDICTION = false
 
 -- threshold: share of maximum health the heal has to reach past full health.
 -- reach: share of the configured length. paint/light: share of the colour's
@@ -208,20 +215,48 @@ function Overheal:GetCalculator(index)
 	return calculator
 end
 
+local function ShowLevel(level, clamped, amount)
+	level.gate:SetAlphaFromBoolean(clamped, 1, 0)
+	level.fade:SetValue(amount)
+	level.light:SetValue(amount)
+end
+
+-- Reads every boundary from one filled calculator, then puts back the options
+-- its owner set. Shields must not move the boundaries, so maximum health is
+-- the plain one meanwhile.
+function Overheal:UpdateShared(calculator)
+	local maximumMode = calculator:GetMaximumHealthMode()
+	local clampMode, overflow = calculator:GetIncomingHealClampMode(), calculator:GetIncomingHealOverflowPercent()
+	calculator:SetMaximumHealthMode(Enum.UnitMaximumHealthMode.Default)
+	calculator:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MaximumHealth)
+	local amount = calculator:GetIncomingHeals()
+	calculator:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MissingHealth)
+	for index = 1, self.count do
+		calculator:SetIncomingHealOverflowPercent(Overheal.LEVELS[index].threshold)
+		local _, _, _, clamped = calculator:GetIncomingHeals()
+		ShowLevel(self.levels[index], clamped, amount)
+	end
+	calculator:SetMaximumHealthMode(maximumMode)
+	calculator:SetIncomingHealClampMode(clampMode)
+	calculator:SetIncomingHealOverflowPercent(overflow)
+end
+
 -- Live: `unit` may have secret health and heals. Every result goes straight
--- into a widget.
-function Overheal:Update(unit)
+-- into a widget. `calculator` holds the health update's prediction of `unit`.
+function Overheal:Update(unit, calculator)
 	if not self.enabled then return end
+	if Overheal.SHARE_PREDICTION and calculator then
+		self:UpdateShared(calculator)
+		return
+	end
 	local raw = self:GetCalculator(0)
 	UnitGetDetailedHealPrediction(unit, "player", raw)
 	local amount = raw:GetIncomingHeals()
 	for index = 1, self.count do
-		local level, calculator = self.levels[index], self:GetCalculator(index)
-		UnitGetDetailedHealPrediction(unit, "player", calculator)
-		local _, _, _, clamped = calculator:GetIncomingHeals()
-		level.gate:SetAlphaFromBoolean(clamped, 1, 0)
-		level.fade:SetValue(amount)
-		level.light:SetValue(amount)
+		local own = self:GetCalculator(index)
+		UnitGetDetailedHealPrediction(unit, "player", own)
+		local _, _, _, clamped = own:GetIncomingHeals()
+		ShowLevel(self.levels[index], clamped, amount)
 	end
 end
 
