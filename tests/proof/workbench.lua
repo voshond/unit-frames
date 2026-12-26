@@ -61,16 +61,23 @@ local function GroupTools(leader, open)
 	end
 end
 
--- The click-spell grid with a bound, an inactive and the default actions,
+-- The click-spell grid with a bound, an inactive and the default actions, the
+-- same spell at its highest rank and at a kept lower one,
 -- and the inspector's drop slot for the selected cell.
 local function ClickSpells(part)
 	return function()
 		local _, cg, workbench = Helpers.LoadClickGrid(true)
 		LibStub("FramesUI-1.0").motion = false
 		Helpers.Mock.unknownSpells[139] = true
+		Helpers.Mock.rankedSpells.Heal = { 2054, 2055, 6063 }
 		cg.Config:SetAction(1, "none", "friendly", { action = "spell", spell = "2061" })
 		cg.Config:SetAction(2, "shift", "friendly", { action = "spell", spell = "139" })
+		cg.Config:SetAction(1, "shift", "friendly", { action = "spell", spell = "6063", rank = "highest" })
+		cg.Config:SetAction(1, "ctrl", "friendly", { action = "spell", spell = "2055", rank = "exact" })
 		workbench:Open("clickgrid.bindings")
+		if part == "rank" then
+			workbench.styleTarget.set("modifier", "ctrl")
+		end
 		if part == "grid" then
 			workbench.handle.frame:SetSize(700, 460)
 			return workbench.handle.frame
@@ -81,7 +88,7 @@ local function ClickSpells(part)
 		content:SetParent(UIParent)
 		content:ClearAllPoints()
 		content:SetPoint("TOPLEFT")
-		content:SetSize(320, part == "announce" and 420 or 200)
+		content:SetSize(320, part == "announce" and 420 or 240)
 		workbench.inspector:Refresh()
 		return content
 	end
@@ -167,6 +174,7 @@ return {
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-binding-slot", build = ClickSpells("slot") },
+	{ name = "clickgrid-binding-rank", build = ClickSpells("rank") },
 	{ name = "clickgrid-announce", build = ClickSpells("announce") },
 	{ name = "clickgrid-buffs-outside", build = BuffShowcase(1) },
 	{ name = "clickgrid-buffs-inside", build = BuffShowcase(2) },
