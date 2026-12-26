@@ -24,7 +24,9 @@ local LEVEL_BAND = 6
 
 function Slots:OnCreate(parent, spec)
 	self.root = parent
-	self.frame = CreateFrame("Frame", nil, parent)
+	-- One look follows the health fill, whose geometry can be secret: its button
+	-- needs the forbidden layout aspect, which it takes from this parent.
+	self.frame = CreateFrame("Frame", nil, parent, "DisableUntrustedLayoutScriptsTemplate")
 	self.frame:SetAllPoints(parent)
 	self.native = spec.live ~= false
 	self.buttons, self.samples = {}, {}
