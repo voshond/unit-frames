@@ -945,13 +945,14 @@ the prediction. To test it, cast a heal on yourself at full health and run
 this before the cast ends:
 
 ```
-/run local c=CreateUnitHealPredictionCalculator()c:SetIncomingHealClampMode(1)UnitGetDetailedHealPrediction("player","player",c)for _,p in ipairs{1,1.25,1.5}do c:SetIncomingHealOverflowPercent(p)print(p,c:GetIncomingHeals())end
+/run local c=CreateUnitHealPredictionCalculator()UnitGetDetailedHealPrediction("player","player",c)for p=3,6 do c:SetIncomingHealClampMode(p<4 and 1 or 0)c:SetIncomingHealOverflowPercent(p/4)print(c:GetIncomingHeals())end
 ```
 
-The switch may go on when the first amount is 0 and the next amounts grow with
-the percentage up to the heal. Three equal amounts mean that the client keeps
-the first result: remove the switch then. The heal must be larger than a
-quarter of maximum health to tell the last two apart.
+It prints the raw amount first, then the amounts for 100, 125 and 150 percent
+of maximum health. The switch may go on when these are the whole heal, 0, and
+then at most 25 and 50 percent of maximum health. Four equal lines mean that
+the client keeps the first result: remove the switch then. Use a heal larger
+than a quarter of maximum health to tell the last two apart.
 
 The numbers of the fake raid fight before and after this change are still to
 be recorded here.
