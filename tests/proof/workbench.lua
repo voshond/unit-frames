@@ -16,6 +16,38 @@ local function ClickGridPreview(entry)
 	end
 end
 
+-- The target mark on member 4 beside every other cell highlight: threat on
+-- member 1, dispel glows on members 1 to 3, mouseover on member 5.
+local function TargetMark(style, threatStyle)
+	return function()
+		local _, cg, workbench = Helpers.LoadClickGrid(true)
+		cg.Config:Set("indicators.target", true)
+		cg.Config:Set("indicators.targetStyle", style)
+		cg.Config:Set("indicators.threat", true)
+		cg.Config:Set("indicators.threatStyle", threatStyle)
+		cg.Config:Set("indicators.dispel", true)
+		workbench:Open("clickgrid.panel")
+		workbench.handle.cells[5].member:SetHovered(true)
+		return workbench.handle.frame
+	end
+end
+
+-- An inline pet as the current target, inside its member's cell.
+local function PetTargetMark(style)
+	return function()
+		local ns, cg = Helpers.LoadClickGrid()
+		cg.Config:Set("indicators.target", true)
+		cg.Config:Set("indicators.targetStyle", style)
+		local cell = cg.headers.party:GetAttribute("child1")
+		for _, frame in ipairs({ cell.Member, cell.Pet }) do
+			frame:Show()
+			ns.Units:ShowSample(frame.uf, ns.Util.Copy(ns.Units.SAMPLE))
+		end
+		cg:GetGridButton(cell.Pet).targetMark:SetTargeted(true)
+		return cell
+	end
+end
+
 local function DruidMemberHeals()
 	local _, _, workbench = Helpers.LoadClickGrid(true)
 	UnitClass = function() return "Druid", "DRUID", 11 end
@@ -184,6 +216,10 @@ return {
 	{ name = "workbench-player", build = UnitPreview("unit.player") },
 	{ name = "workbench-target", build = UnitPreview("unit.target") },
 	{ name = "clickgrid-panel", build = ClickGridPreview("clickgrid.panel") },
+	{ name = "clickgrid-target-mark-corners", build = TargetMark("corners", "highlight") },
+	{ name = "clickgrid-target-mark-outline", build = TargetMark("outline", "glow") },
+	{ name = "clickgrid-target-mark-pet-corners", build = PetTargetMark("corners") },
+	{ name = "clickgrid-target-mark-pet-outline", build = PetTargetMark("outline") },
 	{ name = "clickgrid-member-heals", build = DruidMemberHeals },
 	{ name = "clickgrid-bindings", build = ClickSpells("grid") },
 	{ name = "clickgrid-bindings-wheel", build = ClickSpells("wheel") },

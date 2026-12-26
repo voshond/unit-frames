@@ -152,6 +152,17 @@ local function Hidden() return true end
 local CELL_DISPEL_SCHEMA = UF.Schema.Override(UF.Schema.Override(CELL_GLOW_SCHEMA, "size", { hidden = Hidden }),
 	"corners", { hidden = Hidden })
 
+-- The current target's mark, on member and pet bars (Indicators/TargetMark.lua).
+local function NoTarget(c) return not c.target end
+CG.TargetMarkSchema = {
+	{ key = "target", type = "toggle", label = "Current target", default = false,
+		tooltip = "Marks the member or pet you have targeted. Works in combat." },
+	{ key = "targetStyle", type = "select", label = "Target mark style", default = "corners",
+		values = { { "corners", "Corner brackets" }, { "outline", "Full outline" } }, hidden = NoTarget,
+		tooltip = "Corner brackets mark the four corners of the cell. Full outline draws a line around the whole cell, inside its edge." },
+	{ key = "targetColor", type = "color", label = "Target mark colour", default = { 1, 1, 1, 1 }, hidden = NoTarget },
+}
+
 CG.IndicatorSchema = UF.Schema.Concat(
 	Placed("role", "Group role", "Role icon", "NAME", 2,
 		"An ordinary unassigned role (including solo) takes no space. Opaque roles keep their slot."),
@@ -165,6 +176,7 @@ CG.IndicatorSchema = UF.Schema.Concat(
 			hidden = function(c) return not c.resurrection end },
 	},
 	Placed("summon", "Summon", "Summon icon", "TOP", 7, "Shows pending, accepted or declined summons."),
+	CG.TargetMarkSchema,
 	{
 		{ key = "threat", type = "toggle", label = "Threat", default = false },
 		{ key = "threatStyle", type = "select", label = "Threat style", default = "highlight",

@@ -20,6 +20,11 @@ function CG:AddMemberExtras(uf, button, live)
 	return status, slots
 end
 
+-- The current target's mark, on member and pet bars.
+function CG:AddTargetMark(uf, button, live)
+	return uf:Own(self.TargetMark:New(button, self.Config:GetIndicators(), { unitFrame = uf, live = live }))
+end
+
 -- Frame-free style schema of a member/target bar (cached).
 function CG:StyleSchema(kind)
 	self.styleSchemas = self.styleSchemas or {}
@@ -68,8 +73,9 @@ function CG:TargetsShown()
 end
 
 -- ClickGrid's own state per unit button, kept off the secure buttons:
--- { kind = "member" or "target", status, slots, empty } (members have
--- status and slots, targets their empty state).
+-- { kind = "member", "target" or "pet", status, slots, targetMark, empty }
+-- (members have status and slots, targets their empty state, members and
+-- pets the target mark).
 local buttons = {}
 
 function CG:GetGridButton(frame)
@@ -94,6 +100,7 @@ function CG:StyleFrame(frame, kind)
 		button.status, button.slots = CG:AddMemberExtras(frame.uf, frame, true)
 		UF.Units.SetElement(frame, "UFCG_Slots", button.slots)
 	end
+	if not target then button.targetMark = CG:AddTargetMark(frame.uf, frame, true) end
 	CG.frames[#CG.frames + 1] = frame
 	if kind == "pet" then self:WatchPetHover(frame) end
 end

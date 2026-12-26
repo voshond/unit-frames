@@ -19,6 +19,7 @@ Auras\Slots.lua
 Auras\Presets.lua
 Auras\Showcase.lua
 Indicators\Status.lua
+Indicators\TargetMark.lua
 Groups\Targets.xml
 Groups\Layout.lua
 Groups\PetLayout.lua

@@ -37,6 +37,7 @@ function Preview:CreateCell()
 	end
 	-- Plain samples drive ordinary buttons and never touch restricted live art.
 	local cell = { frame = host, member = member, target = target, slots = slots, status = status,
+		targetMark = CG:AddTargetMark(member, member:GetFrame(), false),
 		empty = CG.EmptyTarget:New(host, target:GetFrame()) }
 	self.cells[#self.cells + 1] = cell
 	return cell
@@ -93,6 +94,7 @@ function Preview:ChangeSource(source)
 			if castbar then castbar:Hide() end
 		end
 		cell.status:HideIndicators()
+		cell.targetMark:ShowSample(false)
 	end
 end
 
@@ -118,6 +120,8 @@ end
 
 -- Every fourth member from the second has no target, showing the empty state.
 local SAMPLE_NO_TARGET = 2
+-- The member shown as your target: no sample threat or dispellable debuff.
+local SAMPLE_TARGETED = 4
 function Preview:FeedCell(cell, index, live, unit)
 	UF.Perf:Count("previewFeed")
 	if live then
@@ -125,6 +129,7 @@ function Preview:FeedCell(cell, index, live, unit)
 		cell.slots:SetEnabled(present and cell.slots.resolved.enabled)
 		if present then cell.slots:SetUnit(unit) end
 		cell.status:HideIndicators()
+		cell.targetMark:ShowSample(false)
 		if CG.metrics.target.shown then self:ShowLive(cell.target, unit and unit .. "target", cell) end
 	else
 		if cell.sampleIndex ~= index then
@@ -139,6 +144,7 @@ function Preview:FeedCell(cell, index, live, unit)
 		cell.slots:SetEnabled(cell.slots.resolved.enabled)
 		cell.slots:ShowSample(values)
 		cell.status:ShowSample(index, self.data.readyCheck == "check", values)
+		cell.targetMark:ShowSample(index == SAMPLE_TARGETED)
 		local targeted = index % 4 ~= SAMPLE_NO_TARGET
 		if CG.metrics.target.shown then
 			cell.target:GetFrame():SetShown(targeted)

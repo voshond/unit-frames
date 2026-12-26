@@ -432,6 +432,9 @@ default in a faint white; **Mouseover colour** picks the colour and opacity.
 It works in combat and copies with **Copy player style**. ClickGrid member,
 target and pet bars use the same setting in their own bar styles.
 
+ClickGrid can also mark your current target among the member and pet bars:
+**Indicators & states > Current target**, off by default.
+
 ## Range fading
 
 Each frame's **Out-of-range opacity** section offers an opt-in fade with

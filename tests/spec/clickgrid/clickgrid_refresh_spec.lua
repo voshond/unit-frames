@@ -41,6 +41,7 @@ describe("ClickGrid targeted refresh", function()
 		end
 		local button = CG:GetGridButton(frame)
 		if button.status then state.status = UF.Util.Copy(button.status.resolved) end
+		if button.targetMark then state.targetMark = UF.Util.Copy(button.targetMark.resolved) end
 		if button.slots then state.slots = UF.Util.Copy(button.slots.resolved) end
 		return state
 	end
