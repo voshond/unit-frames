@@ -29,6 +29,7 @@ local function DurationFormatter()
 	end
 	return durationFormatter
 end
+AuraIcon.DurationFormatter = DurationFormatter
 
 AuraIcon.TEXT_POSITIONS = {
 	{ "TOPLEFT", "Inside: top left" }, { "TOP", "Inside: top" }, { "TOPRIGHT", "Inside: top right" },
@@ -133,6 +134,23 @@ function AuraIcon.DispelCurve(colors, alpha)
 	return curve
 end
 
+-- Hands the artwork to the engine, which fills it with the button's aura.
+-- A button that shows another look meanwhile (ClickGrid's markers) lets go
+-- of it with Unbind: the engine drives one duration text per button.
+function AuraIcon.Bind(button)
+	button:SetIcon(button.ufIcon)
+	button:SetDurationCooldown(button.ufCooldown)
+	button:SetApplicationCount(button.ufCount, {})
+	button:SetDurationText(button.ufTime, { textFormatter = DurationFormatter() })
+end
+
+function AuraIcon.Unbind(button)
+	button:ClearIcon()
+	button:ClearDurationCooldown()
+	button:ClearApplicationCount()
+	button:ClearDurationText()
+end
+
 -- kind: the owner's key for this button's settings ("buffs", "slot1", ...).
 -- opts: harmful (debuff art and dispel tint), clickThrough, cancelBuffs,
 -- metricsRegion (a plain owner frame at the icon's scale).
@@ -150,12 +168,10 @@ function AuraIcon.Create(button, kind, preview, opts)
 
 	local icon = iconFrame:CreateTexture(nil, "ARTWORK")
 	button.ufIcon = icon
-	if not preview then button:SetIcon(icon) end
 
 	local cooldown = CreateFrame("Cooldown", nil, iconFrame, "CooldownFrameTemplate")
 	cooldown:SetHideCountdownNumbers(true)
 	button.ufCooldown = cooldown
-	if not preview then button:SetDurationCooldown(cooldown) end
 	-- A plain frame of the owner's, at the icon's scale: FramesUI border
 	-- metrics are measured on it, never on the native button.
 	button.ufMetricsRegion = opts.metricsRegion
@@ -169,10 +185,8 @@ function AuraIcon.Create(button, kind, preview, opts)
 	-- font string itself (no holder frame).
 	button.ufCount = cover:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	button.ufCount:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -2, 2)
-	if not preview then button:SetApplicationCount(button.ufCount, {}) end
-
 	button.ufTime = cover:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-	if not preview then button:SetDurationText(button.ufTime, { textFormatter = DurationFormatter() }) end
+	if not preview then AuraIcon.Bind(button) end
 
 	button.ufDispelTextures = {}
 	button.ufCancels = opts.cancelBuffs and not button.ufHarmful or false

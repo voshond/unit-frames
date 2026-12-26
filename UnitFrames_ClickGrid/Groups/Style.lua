@@ -2,8 +2,8 @@ local _, CG = ...
 local UF, oUF = CG.UF, CG.UF.oUF
 CG.STYLE = "UnitFramesClickGrid"
 
--- Fixed slots share the member's aura artwork config (including its on/off
--- state) and add their own slot groups; both resolve against the theme.
+-- Buff markers share the member's aura artwork config (including its on/off
+-- state) and add their own groups; both resolve against the theme.
 local function BuildSlotConfig(_, _, slots, uf)
 	return UF.Util.Merge(UF.Util.Copy(uf:ChildConfig("auras")), UF.Util.Copy(slots or {}))
 end
@@ -12,11 +12,11 @@ function CG:SlotConfig(uf)
 	return UF.Schema.Memo(BuildSlotConfig, uf:GetSchema(), uf.config, self.Config:Get().slots, uf)
 end
 
--- Status indicators and fixed slots belong to the member UnitFrame, sharing
+-- Status indicators and buff markers belong to the member UnitFrame, sharing
 -- its combat deferral, theme management and release.
 function CG:AddMemberExtras(uf, button, live)
 	local status = uf:Own(self.Status:New(button, self.Config:GetIndicators(), { unitFrame = uf, live = live }))
-	local slots = uf:Own(self.Slots:New(button, self:SlotConfig(uf)))
+	local slots = uf:Own(self.Slots:New(button, self:SlotConfig(uf), { unitFrame = uf, live = live }))
 	return status, slots
 end
 

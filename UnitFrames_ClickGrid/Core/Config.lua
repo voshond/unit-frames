@@ -9,7 +9,7 @@ Config.schema = {
 		schema = UF.Components.Backdrop.schema },
 	{ key = "titles", type = "group", label = "Group / column titles", schema = CG.TitleSchema },
 	{ key = "indicators", type = "group", label = "Status indicators", schema = CG.IndicatorSchema },
-	{ key = "slots", type = "group", label = "Fixed friendly buff slots", schema = CG.SlotSchema },
+	{ key = "slots", type = "group", label = "Buff markers", schema = CG.SlotSchema },
 }
 
 -- Old profiles kept uniform padding in Panel layout. Read/import an
@@ -52,10 +52,10 @@ local function MigrateProfile(profile)
 	Config.MigrateHover(profile)
 end
 
--- Fixed slots also need parseable spell IDs, beyond the schema's types.
+-- Buff markers also need parseable spell IDs, beyond the schema's types.
 local function CheckSlots(candidate)
 	for _, slot in pairs(UF.Schema.Resolve(CG.SlotSchema, candidate.slots)) do
-		local ids, reason = CG.Slots.ParseIDs(slot.spell)
+		local ids, reason = CG.Markers.ParseIDs(slot.spell)
 		if not ids then return false, reason end
 	end
 	return true
