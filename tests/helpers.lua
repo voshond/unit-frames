@@ -283,6 +283,41 @@ function Helpers.InstallSmartClicks(cg)
 	return keys, grouped
 end
 
+-- A party for the missing raid buffs: the player's class, the first ranks they
+-- know and the other members' classes. Everyone is in range and plain (the
+-- client hides nothing out of combat), and the cells show the party. Returns
+-- the state the stubs read: known[id], reagents[spell name], range[unit].
+function Helpers.InstallRaidBuffs(cg, class, known, members)
+	local State = require("wowmock.state")
+	local api = { known = {}, reagents = {}, range = {} }
+	for _, id in ipairs(known) do api.known[id] = true end
+	State.Clear()
+	State.SetUnit("player", { class = class })
+	local group = {}
+	for index, member in ipairs(members) do group[index] = { name = "Member" .. index, class = member } end
+	State.SetGroup({ members = group })
+	_G.UnitClass = function(unit)
+		local record = State.Get(unit)
+		if record then return record.class, record.class end
+	end
+	_G.UnitIsUnit = function(a, b) return State.Get(a) == State.Get(b) end
+	_G.UnitName = function(unit)
+		local record = State.Get(unit)
+		return record and record.name
+	end
+	_G.CheckInteractDistance = function(unit) return api.range[unit] ~= false end
+	_G.PlayerInCombat = function() return Mock.inCombat == true end
+	_G.SPELL_FAILED_LINE_OF_SIGHT = "Target not in line of sight"
+	_G.GetBindingText = function(key) return key end
+	C_SpellBook.IsSpellKnown = function(id) return api.known[id] == true end
+	C_Spell.IsSpellInRange = function(_, unit) return api.range[unit] ~= false end
+	C_Spell.IsConsumableSpell = function(name) return api.reagents[name] ~= nil end
+	C_Spell.GetSpellCastCount = function(name) return api.reagents[name] or 0 end
+	cg.headers.party:Assign(1, "player")
+	for index = 1, #members do cg.headers.party:Assign(index + 1, "party" .. index) end
+	return api
+end
+
 -- One click of the smart wrapper as the client runs it (OnClick's pre-body).
 function Helpers.SmartClick(cg, frame, button, down)
 	return Mock.RunRestrictedSnippet(cg.panel, "local button, down = ...\n" .. cg.Bindings.SMART_CLICK, frame, button, down == true)
