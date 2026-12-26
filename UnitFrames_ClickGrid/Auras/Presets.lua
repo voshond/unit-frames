@@ -178,6 +178,21 @@ local function FromReady(slot, id, class)
 	return false
 end
 
+local function Belongs(slot, id, class)
+	return SlotPreset(slot) == byId[id] or FromReady(slot, id, class)
+end
+
+-- How many markers outside this set a placement would drop from the list.
+function Presets.Dropped(id, placement, slots, class)
+	local count = 0
+	if #Presets.Markers(id, placement, class) == 0 then return count end
+	for index = 1, CG.Markers.MAX do
+		local slot = slots[CG.Markers.Key(index)]
+		if CG.Markers.Exists(slot) and not Belongs(slot, id, class) then count = count + 1 end
+	end
+	return count
+end
+
 -- Writes the marker list: inside and markers replace it with theirs. The
 -- other placements, and a class with nothing to place, only switch off the
 -- markers that show this same set.
@@ -188,7 +203,7 @@ function Presets.EditSlots(slots, resolved, id, placement, class)
 		local slot = resolved and resolved[key]
 		if #placed > 0 then
 			slots[key] = placed[index]
-		elseif slot and CG.Markers.Exists(slot) and (SlotPreset(slot) == byId[id] or FromReady(slot, id, class)) then
+		elseif slot and CG.Markers.Exists(slot) and Belongs(slot, id, class) then
 			slots[key] = slots[key] or {}
 			slots[key].enabled = false
 		end

@@ -102,16 +102,28 @@ function Extras:ShowPanel(shown)
 	self.panel.frame:SetAlpha(Pending:GetExtra("groupPanel") and 1 or PANEL_OFF_ALPHA)
 end
 
--- The stage note: what a hovered extra adds, or how many are on.
+-- What applying the chosen extras would drop, as sentences.
+local function Warnings()
+	local text = ""
+	for _, extra in ipairs(Presets.extras) do
+		local warning = extra.warning and Presets.Available(extra, Pending) and extra.warning(Pending)
+		if warning then text = text .. " " .. warning end
+	end
+	return text
+end
+
+-- The stage note: what a hovered extra adds, or how many are on. A warning
+-- shows in both cases: the pointer is on the placement when it comes up.
 function Extras:Describe(extra)
 	self.described = extra
 	self:ShowPanel(extra ~= nil and extra.panel == true)
 	if not extra then
-		self.stage.note:SetText(("%d of %d extras on. Point at a switch to see what it adds."):format(self.on or 0, self.count or 0))
+		self.stage.note:SetText(("%d of %d extras on. Point at a switch to see what it adds."):format(self.on or 0, self.count or 0)
+			.. Warnings())
 		return
 	end
 	local where = extra.standalone and " It sits in the middle of your screen; place it in Edit Mode." or ""
-	self.stage.note:SetText(extra.hint .. where)
+	self.stage.note:SetText(extra.hint .. where .. Warnings())
 end
 
 -- Places the shown groups under the suggestion, two switches to a row; the

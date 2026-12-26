@@ -314,21 +314,24 @@ local function GroupBuffs()
 	return clickGrid and clickGrid.BuffPresets or nil
 end
 
--- A switch of ClickGrid's panel settings. It shows what Apply leaves behind:
--- the section to be written, else a new profile's defaults or the settings of
--- the current profile. Like the heals, it writes a section only when chosen.
-local function PanelExtra(key, extra)
+-- A switch of ClickGrid's settings, by its section and key. It shows what Apply
+-- leaves behind: the section to be written, else a new profile's defaults or
+-- the settings of the current profile. Like the heals, it writes a section only
+-- when chosen.
+local function PanelExtra(section, key, extra)
 	extra.group, extra.accent, extra.panel = "party", "group", true
-	extra.available = function() return GroupPanel() ~= nil end
+	local offered = extra.available
+	extra.available = function() return GroupPanel() ~= nil and (offered == nil or offered()) end
 	extra.write = function(style, value)
 		style.clickgrid = style.clickgrid or UF.Profiles.sections.clickgrid.export()
-		Util.SetPath(style.clickgrid, "settings.panel." .. key, value)
+		Util.SetPath(style.clickgrid, "settings." .. section .. "." .. key, value)
 	end
 	extra.read = function(_, pending)
-		local clickGrid, section = GroupPanel(), pending:Style().clickgrid
+		local clickGrid, written = GroupPanel(), pending:Style().clickgrid
 		if not clickGrid then return false end
-		if not section and not pending.newProfile then return clickGrid.Config:Resolved().panel[key] end
-		return UF.Schema.Resolve(clickGrid.LayoutSchema, section and section.settings.panel)[key]
+		if not written and not pending.newProfile then return clickGrid.Config:Resolved()[section][key] end
+		local schema = UF.Schema.Find(clickGrid.Config.schema, section).schema
+		return UF.Schema.Resolve(schema, written and written.settings[section])[key]
 	end
 	return extra
 end
@@ -377,7 +380,14 @@ local groupHeals = { key = "groupHeals", label = "Heals on group frames", group 
 		if pending.extras.groupHeals ~= nil then return pending.extras.groupHeals end
 		return HealsPlacement() ~= nil
 	end,
-	choice = function() return HealsPlacement() or "outside" end }
+	choice = function() return HealsPlacement() or "outside" end,
+	-- A new profile leaves the current one's markers alone.
+	warning = function(pending)
+		if pending.newProfile or not pending.extras.groupHeals then return nil end
+		local count = GroupBuffs().Dropped("heals", pending:GetExtraChoice("groupHeals"),
+			UF.ClickGrid.Config:Resolved().slots, UF.BuffSpells.PlayerClass())
+		return count > 0 and ("This placement replaces %d of your own buff markers."):format(count) or nil
+	end }
 
 -- Extras by topic, in the order the page lists them.
 Presets.EXTRA_GROUPS = {
@@ -409,10 +419,13 @@ Presets.extras = {
 		accent = "group", hint = "Heals on their way, drawn after the health.", recommended = Healing }),
 	MainExtra("health.bar.segments.absorb.enabled", { key = "shields", label = "Shields", group = "healing", accent = "group",
 		hint = "Absorb shields on the health bar.", recommended = Healing }),
-	PanelExtra("enabled", { key = "groupPanel", label = "Group panel",
+	PanelExtra("panel", "enabled", { key = "groupPanel", label = "Group panel",
 		hint = "ClickGrid's party and raid cells: range fade, debuffs you can dispel, threat and click casting." }),
-	PanelExtra("hideBlizzardFrames", { key = "hideBlizzardGroups", label = "Hide Blizzard's frames",
+	PanelExtra("panel", "hideBlizzardFrames", { key = "hideBlizzardGroups", label = "Hide Blizzard's frames",
 		hint = "Hides Blizzard's party and raid frames while the group panel is on; a tab on the left screen edge has the raid tools. Switch it off to keep both." }),
+	PanelExtra("missingBuffs", "enabled", { key = "missingBuffs", label = "Missing raid buffs",
+		hint = "Out of combat, an icon for each of your raid buffs a member misses. A button and a key cast them one after the other.",
+		available = function() return GroupPanel().MissingBuffs.ClassHasBuffs(PlayerClass()) end }),
 	groupHeals,
 	UnitExtra("target", "health.bar.pendingDamage.enabled", { key = "dotDamage", label = "DoT damage", group = "attack",
 		hint = "Markers on the target's health for the damage your DoTs have left, with a skull when they will kill.",

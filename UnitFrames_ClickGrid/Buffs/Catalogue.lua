@@ -43,11 +43,11 @@ local BLESSED = {
 }
 local UNKNOWN_ICON = [[Interface\Icons\INV_Misc_QuestionMark]]
 
-local byRoot = {}
+local byRoot, casters = {}, {}
 for _, buff in ipairs(MissingBuffs.LIST) do
 	local family = UF.BuffCatalog.families[buff.id]
 	buff.class, buff.label = family.class, family.name
-	byRoot[buff.id] = buff
+	byRoot[buff.id], casters[buff.class] = buff, true
 	-- The catalogue keeps Prayer of Spirit among the ranks of Divine Spirit.
 	if buff.group then byRoot[UF.BuffCatalog.byId[buff.group]] = buff end
 end
@@ -56,6 +56,10 @@ end
 function MissingBuffs.FromSpell(spellID)
 	local root = UF.BuffCatalog.byId[spellID]
 	return root and byRoot[root]
+end
+
+function MissingBuffs.ClassHasBuffs(class)
+	return casters[class] == true
 end
 
 function MissingBuffs.Icon(buff)
@@ -114,7 +118,8 @@ MissingBuffs.schema = {
 		hidden = function(c) return not c.enabled or not c.groupVersion end },
 	{ key = "size", type = "range", label = "Icon size", min = 6, max = 32, step = 1, default = 12, hidden = Off },
 	{ key = "max", type = "range", label = "Maximum icons", min = 1, max = 6, step = 1, default = 4, hidden = Off },
-	{ key = "anchor", type = "select", label = "Icon position", default = "BOTTOMRIGHT", hidden = Off, values = {
+	-- The one corner the heal markers (BuffPresets.CORNERS) leave free.
+	{ key = "anchor", type = "select", label = "Icon position", default = "BOTTOMLEFT", hidden = Off, values = {
 		{ "TOPLEFT", "Top left" }, { "TOP", "Top" }, { "TOPRIGHT", "Top right" }, { "LEFT", "Left" }, { "CENTER", "Center" },
 		{ "RIGHT", "Right" }, { "BOTTOMLEFT", "Bottom left" }, { "BOTTOM", "Bottom" }, { "BOTTOMRIGHT", "Bottom right" },
 	} },

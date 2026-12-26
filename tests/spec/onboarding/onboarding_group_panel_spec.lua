@@ -84,4 +84,40 @@ describe("Getting started group panel #onboarding", function()
 		assert.is_true(pending:Apply())
 		assert.equals(2, Panel().columns, "other ClickGrid settings stay")
 	end)
+
+	it("offers the missing raid buffs to classes with raid buffs, off until chosen", function()
+		Load()
+		UnitClass = function() return "Rogue", "ROGUE", 4 end
+		local extra = ob.Presets.extrasByKey.missingBuffs
+		assert.is_false(ob.Presets.Available(extra, pending))
+		UnitClass = function() return "Mage", "MAGE", 8 end
+		assert.is_true(ob.Presets.Available(extra, pending))
+		assert.is_false(pending:GetExtra("missingBuffs"))
+		pending:SetExtra("missingBuffs", true)
+		assert.is_true(pending:Apply())
+		assert.is_true(cg.Config:Resolved().missingBuffs.enabled)
+		assert.is_true(Panel().enabled, "the panel's settings stay")
+	end)
+
+	it("warns before a heals placement replaces your own markers", function()
+		Load()
+		UnitClass = function() return "Druid", "DRUID", 11 end
+		-- A mage's Arcane Intellect is no heal of the druid.
+		cg.Config:Set("slots.slot1", { enabled = true, listed = true, spell = "1459" })
+		ns.Onboarding:Open()
+		ns.Onboarding:Go(3)
+		local note = ob.Steps.Extras.stage.note
+		local function Warned() return note:GetText():find("replaces 1 of your own buff markers", 1, true) ~= nil end
+		pending:SetNewProfile(false)
+		pending:SetExtraChoice("groupHeals", "bar")
+		assert.is_false(Warned())
+		pending:SetExtraChoice("groupHeals", "inside")
+		assert.is_true(Warned())
+		pending:SetExtraChoice("groupHeals", "markers")
+		assert.is_true(Warned())
+		pending:SetNewProfile(true)
+		ob.Steps.Extras:Refresh()
+		assert.is_false(Warned(), "the current profile keeps its markers")
+		ns.Onboarding:Close()
+	end)
 end)
