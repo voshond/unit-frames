@@ -44,7 +44,6 @@ local function EveryUnit(config)
 end
 
 -- A width and the health and power heights; power 0 switches the power bar off.
--- Health is switched on: the pet frame ships without rows.
 local function Size(width, health, power)
 	local config = { width = width, health = { enabled = true, height = health } }
 	config.power = power > 0 and { enabled = true, height = power } or { enabled = false }
@@ -192,8 +191,10 @@ Presets.list = {
 		} },
 	{ id = "micro", name = "Micro", tags = { "One row", "Tiny" },
 		pitch = "One slim health row per frame, the name and percentage on it. Power is optional, under Detailed.",
+		-- The pet keeps a thin power strip: its power decides what it can do next.
 		layout = { units = Units(Merged(Size(150, 14, 0), { health = Row(9, 9) }),
-			Merged(Size(100, 12, 0), { health = Row(8, 8) })) },
+			Merged(Size(100, 12, 0), { health = Row(8, 8) }),
+			{ pet = Merged(Size(100, 12, 3), { power = NO_POWER_TEXT }) }) },
 		appearance = {
 			theme = Merged(PIXEL, { barTexture = "Solid", backgroundColor = { 0.05, 0.05, 0.07, 0.9 } }),
 			units = EveryUnit(COMPACT),
