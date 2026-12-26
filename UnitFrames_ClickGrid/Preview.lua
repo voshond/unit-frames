@@ -190,6 +190,8 @@ function Preview:Values(index, value)
 	value.showCast = false
 	value.health = value.healthMax * (self.data.source == "animated" and (0.2 + 0.8 * (math.sin(self.time + index) + 1) / 2)
 		or (index == 1 and 1 or 0.35 + 0.6 * ((index * 7) % 10) / 10))
+	-- Every member but the first, so the panel shows both sides of the limit.
+	if self.data.lowHealth and self.data.source == "static" and index > 1 then value.health = value.healthMax * 0.2 end
 	value.absorb = value.healthMax * 0.2
 	value.heal = value.healthMax * (SAMPLE_HEALS[index] or UF.Units.SAMPLE.heal / UF.Units.SAMPLE.healthMax)
 	value.raidTarget = index == 1 and 8 or nil

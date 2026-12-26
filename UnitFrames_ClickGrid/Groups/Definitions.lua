@@ -15,6 +15,8 @@ local member = UF.Units:Derive("pet", {
 	raidTarget = { defaults = { enabled = true, size = 12 } },
 	-- Mouse-transparent so hover and mouseover casts still reach the member.
 	categoryAuras = { noMouse = true, defaults = { anchor = "CENTER", size = 18 } },
+	-- Steady: a pulse would keep one animation running per raid member.
+	lowHealth = { defaults = { pulse = false, corners = "sharp" } },
 })
 -- Replaces the pet's aura defaults as a whole.
 member.auras.defaults = {
